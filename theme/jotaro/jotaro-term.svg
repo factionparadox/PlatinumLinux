@@ -30,14 +30,18 @@
   <path d="M262 330 C 272 312, 292 318, 288 340 C 284 356, 262 352, 262 330 Z" fill="#7a66cc"/>
 
   <!-- arms -->
-  <path class="o" d="M112 262 C 82 268, 78 300, 104 306" fill="#a08ee6"/>
-  <path class="o" d="M288 262 C 318 268, 322 300, 296 306" fill="#a08ee6"/>
+  <path class="o" d="M122 246 C 92 250, 62 286, 60 314 C 58 336, 88 342, 100 322 C 108 306, 116 290, 124 282" fill="#a08ee6"/>
+  <path class="o" d="M278 246 C 308 250, 338 286, 340 314 C 342 336, 312 342, 300 322 C 292 306, 284 290, 276 282" fill="#a08ee6"/>
 
   <!-- feet, sticking forward, gold hoof pads -->
-  <ellipse class="o" style="stroke-width:10" cx="150" cy="378" rx="44" ry="30" fill="#a08ee6"/>
-  <ellipse class="o" style="stroke-width:8" cx="250" cy="378" rx="44" ry="30" fill="#a08ee6"/>
-  <ellipse cx="150" cy="384" rx="26" ry="16" fill="#e0ae2a"/>
-  <ellipse cx="250" cy="384" rx="26" ry="16" fill="#e0ae2a"/>
+  <g transform="rotate(-24 146 376)">
+    <ellipse class="o" style="stroke-width:10" cx="146" cy="376" rx="44" ry="30" fill="#a08ee6"/>
+    <ellipse cx="146" cy="382" rx="26" ry="16" fill="#e0ae2a"/>
+  </g>
+  <g transform="rotate(24 254 376)">
+    <ellipse class="o" style="stroke-width:8" cx="254" cy="376" rx="44" ry="30" fill="#a08ee6"/>
+    <ellipse cx="254" cy="382" rx="26" ry="16" fill="#e0ae2a"/>
+  </g>
 
   <!-- red scarf -->
   <path class="o" d="M128 212 C 170 236, 230 236, 272 212 L 276 236 C 230 258, 170 258, 124 236 Z" fill="#c8372b"/>
