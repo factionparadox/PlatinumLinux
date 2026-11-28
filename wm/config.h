@@ -23,6 +23,7 @@ static const char *browsercmd[]= { "firefox-bin", NULL };
 static const char *searchcmd[] = { "platinum-search", NULL };
 static const char *lockcmd[]   = { "slock", NULL };
 static const char *suspendcmd[]= { "platinum-suspend", NULL };
+static const char *hibernatecmd[]= { "platinum-hibernate", NULL };
 static const char *shotcmd[]   = { "platinum-shot", NULL };
 static const char *wificmd[]   = { "platinum-wifi", NULL };
 static const char *mountcmd[]  = { "platinum-mount", NULL };
@@ -61,6 +62,7 @@ static const Key keys[] = {
 	{ SUPER,       XK_q,          killclient, {0} },
 	{ SUPER,       XK_x,          spawn,      {.v = lockcmd} },
 	{ SUPER,       XK_z,          spawn,      {.v = suspendcmd} },
+	{ SUPER|SHIFT, XK_z,          spawn,      {.v = hibernatecmd} },
 	{ SUPER|SHIFT, XK_s,          spawn,      {.v = shotcmd} },
 	{ CTRL|SUPER|SHIFT, XK_Escape, quit,      {0} },
 

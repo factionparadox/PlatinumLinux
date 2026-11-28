@@ -13,7 +13,7 @@ say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
 
-need_root() { [ "$(id -u)" -eq 0 ] || die "run this as root: sudo $0"; }
+need_root() { [ "$(id -u)" -eq 0 ] || die "run this as root (or use ./star, which asks for you)"; }
 
 done_stamp() { [ -e "$STAMPS/$1" ]; }
 mark_done()  { mkdir -p "$STAMPS"; touch "$STAMPS/$1"; }
