@@ -82,7 +82,6 @@
                      C 164 224, 132 216, 128 192 C 124 168, 148 150, 200 150 Z" fill="#f4bfd3"/>
   <ellipse cx="174" cy="184" rx="9" ry="12" fill="#8c4a66"/>
   <ellipse cx="226" cy="184" rx="9" ry="12" fill="#8c4a66"/>
-  <!-- little smile -->
-  <path class="o" style="stroke-width:6" d="M186 206 C 194 214, 206 214, 214 206" fill="none"/>
+  <!-- no mouth: stoic, like his namesake -->
   </g>
 </svg>
