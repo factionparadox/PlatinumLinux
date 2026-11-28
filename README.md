@@ -67,6 +67,15 @@ Run it from the repo folder (it asks for sudo itself).
 | `./star install` | put the latest image on the spare A/B slot |
 | `./star clean` | remove packages nothing needs |
 | `./star status` | which build stages are done |
+| `./star stop` | **Time Stop**: the full update ceremony (below) |
+| `./star records` | list Time Stop's before/after records |
+
+**Time Stop** (`star stop`, also `star za-warudo`) is Platinum's big update.
+Time stops, the build is recorded (every package and version, Platinum's list,
+the repo commit, kernel config and image version), everything is updated and the
+image remade, then it's recorded again and you get a list of what changed. If
+the update fails, nothing is touched and time simply resumes. Add `--install`
+to put the new image on the spare slot at the end.
 
 Because the system is sealed, packages are added at build time and arrive with
 the next image, the same way a macOS update replaces the whole system.
