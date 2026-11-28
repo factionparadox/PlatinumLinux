@@ -5,10 +5,10 @@ MANPREFIX ?= $(PREFIX)/share/man
 CC ?= cc
 PKG_CONFIG ?= pkg-config
 CFLAGS ?= -O2 -pipe
-CPPFLAGS += -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
+override CPPFLAGS += -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
 	-D_POSIX_C_SOURCE=200809L -DVERSION=\"$(VERSION)\"
-CFLAGS += -std=c99 -pedantic -Wall $(shell $(PKG_CONFIG) --cflags x11 xft fontconfig)
-LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft fontconfig)
+override CFLAGS += -std=c99 -pedantic -Wall $(shell $(PKG_CONFIG) --cflags x11 xft fontconfig)
+override LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft fontconfig)
 
 OBJ = platinummenu.o drw.o util.o
 
