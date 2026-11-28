@@ -26,7 +26,7 @@ rescue() {
 # find a partition by its GPT name (PARTNAME in sysfs), waiting for the disk
 bypart() {
 	tries=0
-	while [ "$tries" -lt 50 ]; do
+	while [ "$tries" -lt 100 ]; do
 		for u in /sys/class/block/*/uevent; do
 			if grep -qx "PARTNAME=$1" "$u"; then
 				echo "/dev/$(sed -n 's/^DEVNAME=//p' "$u")"
@@ -78,8 +78,9 @@ if [ "$live" = no ]; then
 	fi
 fi
 
-rootdev="$(bypart "$rootname")" || rescue "can't find the system partition $rootname"
-mount -t erofs -o ro "$rootdev" /newroot || rescue "can't mount $rootdev"
+# keep trying (a rescue shell in between) rather than fall through and panic
+until rootdev="$(bypart "$rootname")"; do rescue "can't find the system partition $rootname"; done
+until mount -t erofs -o ro "$rootdev" /newroot; do rescue "can't mount $rootdev"; done
 
 umount /proc /sys
 mount --move /dev /newroot/dev 2>/dev/null || umount /dev
