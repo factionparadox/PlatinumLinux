@@ -18,10 +18,12 @@ srcdisk="/dev/$(lsblk -no PKNAME "$src")"
 kernel=/usr/share/platinum/platinum.efi
 
 say "Which disk should Platinum Linux go on?"
-disk="$(lsblk -dpno NAME,SIZE,MODEL,TYPE | awk -v s="$srcdisk" '$NF == "disk" && $1 != s' \
-	| sed 's/ disk$//' | fzy -p "Disk: " -l 10)" || exit 0
-disk="${disk%% *}"
-[ -b "$disk" ] || exit 0
+disks="$(lsblk -dpno NAME,SIZE,MODEL,TYPE | awk -v s="$srcdisk" '$NF == "disk" && $1 != s' | sed 's/ *disk$//')"
+[ -n "$disks" ] || fail "No disks found (other than this USB stick)."
+echo "$disks" | awk '{printf "  %d) %s\n", NR, $0}'
+printf 'Number: '; read -r n
+disk="$(echo "$disks" | sed -n "${n}p" | awk '{print $1}')"
+[ -b "$disk" ] || fail "That isn't one of the disks listed."
 
 part() { lsblk -rpno NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l {print $1; exit}'; }
 
