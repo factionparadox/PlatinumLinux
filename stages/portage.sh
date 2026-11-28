@@ -35,6 +35,8 @@ stage_portage() {
 		sync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64-v3/
 	EOF
 
+	resolve_march
+
 	say "Fetching the Gentoo package tree (signed snapshot)"
 	in_chroot "emerge-webrsync -q"
 

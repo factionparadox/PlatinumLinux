@@ -39,6 +39,7 @@ fill_binpkgs() {
 
 stage_world() {
 	mount_chroot "$ROOT"
+	resolve_march
 
 	# compile in RAM: faster, and spares the SSD (32 GB RAM leaves plenty)
 	mkdir -p "$ROOT/var/tmp/portage"
