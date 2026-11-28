@@ -31,7 +31,6 @@ media-gfx/maim
 app-misc/mc
 app-misc/tmux
 app-misc/fastfetch
-app-shells/fzy
 # Sound and video
 sys-apps/dbus
 media-video/pipewire

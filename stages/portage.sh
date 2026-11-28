@@ -49,7 +49,10 @@ stage_portage() {
 
 	say "Detecting this CPU's instruction sets"
 	in_chroot "emerge --oneshot --noreplace app-portage/cpuid2cpuflags"
-	echo "*/* $(in_chroot cpuid2cpuflags)" > "$ROOT/etc/portage/package.use/00cpu-flags"
+	local flags
+	flags="$(in_chroot cpuid2cpuflags)"
+	flags="${flags#\*/\* }"   # newer versions print the */* prefix themselves
+	echo "*/* $flags" > "$ROOT/etc/portage/package.use/00cpu-flags"
 	cat "$ROOT/etc/portage/package.use/00cpu-flags"
 
 	say "Checking the whole package plan before compiling anything"
