@@ -70,12 +70,15 @@ Run it from the repo folder (it asks for sudo itself).
 | `./star stop` | **Time Stop**: the full update ceremony (below) |
 | `./star records` | list Time Stop's before/after records |
 
-**Time Stop** (`star stop`, also `star za-warudo`) is Platinum's big update.
-Time stops, the build is recorded (every package and version, Platinum's list,
-the repo commit, kernel config and image version), everything is updated and the
-image remade, then it's recorded again and you get a list of what changed. If
-the update fails, nothing is touched and time simply resumes. Add `--install`
-to put the new image on the spare slot at the end.
+**Time Stop** (`star stop`, also `star za-warudo`) is Platinum's full rebuild.
+It says "ZA WARUDO! Toki wo tomare!", records the build (every package and
+version, Platinum's list, the repo commit, kernel config and image version),
+then recompiles everything from scratch, kernel included, and makes a new image
+and live USB. The new build is recorded again, and the record plus a list of
+what changed is committed to `records/` in this repo, so every image has a
+history. If anything fails, nothing is touched and time simply resumes. Add
+`--install` to put the new image on the spare slot at the end. For quick
+updates that only rebuild what changed, use `star update`.
 
 Because the system is sealed, packages are added at build time and arrive with
 the next image, the same way a macOS update replaces the whole system.

@@ -13,9 +13,9 @@
 #   star install           put the latest image on this laptop (spare A/B slot)
 #   star clean             remove packages nothing needs any more
 #   star status            which build stages are done
-#   star stop [--install]  Time Stop: the full update ceremony. Records the
-#                          system, updates, remakes the image, records again and
-#                          shows what changed. --install also puts it on the laptop.
+#   star stop [--install]  Time Stop: recompile everything from scratch (kernel
+#                          too), make a new image, record it and commit the record
+#                          to the repo. --install also puts it on the laptop.
 #   star records           list the before/after records Time Stop has made
 #
 # Packages can be short names ("htop") or full ones ("sys-process/htop").
@@ -87,6 +87,21 @@ update() {
 	remake_image
 }
 
+# run git as the person who called sudo, so the repo doesn't fill with root files
+as_user() {
+	if [ -n "${SUDO_USER:-}" ]; then sudo -u "$SUDO_USER" "$@"; else "$@"; fi
+}
+
+recompile_everything() {
+	say "Refreshing the package tree"
+	in_chroot "emerge-webrsync -q" || return 1
+	say "Recompiling every package from source (this takes hours)"
+	in_chroot "emerge --emptytree --usepkg=n @world @platinum" || return 1
+	in_chroot "emerge --depclean -q" || warn "depclean reported problems; carrying on"
+	. "$REPO/stages/world.sh"
+	fill_binpkgs
+}
+
 time_stop() {
 	local stamp pre post install=no
 	[ "${1:-}" = "--install" ] && install=yes
@@ -99,15 +114,30 @@ time_stop() {
 	say "Time has stopped. Recording the world as it is."
 	pre="$(record "$stamp-before")"
 
-	if ! refresh_packages; then
+	if ! recompile_everything; then
 		umount_chroot "$ROOT"; trap - EXIT
 		warn "The update failed. Time resumes; your image and laptop are untouched."
 		warn "The before-record is in $pre"
 		exit 1
 	fi
 	umount_chroot "$ROOT"; trap - EXIT
+	say "Recompiling the kernel"
+	"$REPO/build.sh" kernel
 	remake_image
 	post="$(record "$stamp-after")"
+
+	# commit the new build's record to the repo, so every image has a history
+	local dest="$REPO/records/$stamp"
+	mkdir -p "$dest"
+	cp "$post"/* "$dest/"
+	diff "$pre/packages.txt" "$post/packages.txt" > "$dest/changes.diff" || true
+	[ -n "${SUDO_USER:-}" ] && chown -R "$SUDO_USER:" "$REPO/records"
+	local ident=()
+	as_user git -C "$REPO" config user.name >/dev/null || ident=(-c user.name=star -c user.email=star@platinum.local)
+	as_user git -C "$REPO" add records
+	as_user git -C "$REPO" "${ident[@]}" commit -q -m "Time Stop $stamp: image $(cat "$OUT/VERSION")" \
+		&& say "Committed the build record: records/$stamp (push when you like)" \
+		|| warn "Couldn't commit the record; it's saved in records/$stamp"
 
 	say "What changed while time was stopped:"
 	diff "$pre/packages.txt" "$post/packages.txt" \
