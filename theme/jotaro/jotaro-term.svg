@@ -5,7 +5,13 @@
     <style>
       .o { stroke: #111; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
     </style>
+    <!-- hand-drawn wobble: nudges every edge by a smooth noise field -->
+    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
   </defs>
+  <g filter="url(#wobble)">
 
   <!-- shadow -->
   
@@ -15,7 +21,7 @@
   <path class="o" style="stroke-width:6" d="M340 272 C 326 262, 330 244, 340 248 C 344 236, 356 240, 352 252 C 362 254, 358 272, 340 272 Z" fill="#e0ae2a"/>
 
   <!-- body: a squashy plush blob -->
-  <path class="o" d="M110 300 C 100 230, 150 205, 200 205 C 250 205, 300 230, 290 300
+  <path class="o" style="stroke-width:11" d="M110 300 C 100 230, 150 205, 200 205 C 250 205, 300 230, 290 300
                      C 300 360, 260 392, 200 392 C 140 392, 100 360, 110 300 Z" fill="#a08ee6"/>
   <!-- tummy patch -->
   <path d="M160 300 C 160 270, 240 270, 240 300 C 245 345, 155 345, 160 300 Z" fill="#cfc4f6"/>
@@ -28,8 +34,8 @@
   <path class="o" d="M288 262 C 318 268, 322 300, 296 306" fill="#a08ee6"/>
 
   <!-- feet, sticking forward, gold hoof pads -->
-  <ellipse class="o" cx="150" cy="378" rx="44" ry="30" fill="#a08ee6"/>
-  <ellipse class="o" cx="250" cy="378" rx="44" ry="30" fill="#a08ee6"/>
+  <ellipse class="o" style="stroke-width:10" cx="150" cy="378" rx="44" ry="30" fill="#a08ee6"/>
+  <ellipse class="o" style="stroke-width:8" cx="250" cy="378" rx="44" ry="30" fill="#a08ee6"/>
   <ellipse cx="150" cy="384" rx="26" ry="16" fill="#e0ae2a"/>
   <ellipse cx="250" cy="384" rx="26" ry="16" fill="#e0ae2a"/>
 
@@ -48,7 +54,7 @@
   <path class="o" style="stroke-width:6" d="M260 70 C 268 44, 260 24, 250 18 C 244 34, 238 50, 232 64 Z" fill="#e0ae2a"/>
 
   <!-- head: big and round, slightly wider than tall -->
-  <path class="o" d="M200 52 C 280 52, 316 100, 312 150 C 308 205, 262 226, 200 226
+  <path class="o" style="stroke-width:12" d="M200 52 C 280 52, 316 100, 312 150 C 308 205, 262 226, 200 226
                      C 138 226, 92 205, 88 150 C 84 100, 120 52, 200 52 Z" fill="#a08ee6"/>
 
   <!-- tuft of fringe -->
@@ -68,10 +74,11 @@
   <circle cx="240" cy="132" r="4.5" fill="#fff"/>
 
   <!-- big soft muzzle -->
-  <path class="o" d="M200 150 C 252 150, 276 168, 272 192 C 268 216, 236 224, 200 224
+  <path class="o" style="stroke-width:8" d="M200 150 C 252 150, 276 168, 272 192 C 268 216, 236 224, 200 224
                      C 164 224, 132 216, 128 192 C 124 168, 148 150, 200 150 Z" fill="#f4bfd3"/>
   <ellipse cx="174" cy="184" rx="9" ry="12" fill="#8c4a66"/>
   <ellipse cx="226" cy="184" rx="9" ry="12" fill="#8c4a66"/>
   <!-- little smile -->
   <path class="o" style="stroke-width:6" d="M186 206 C 194 214, 206 214, 214 206" fill="none"/>
+  </g>
 </svg>
