@@ -2,7 +2,7 @@
 #
 # It's a GPT disk image rather than a classic ISO: an EFI partition with the
 # Limine boot menu and the kernel, plus the sealed system image as its own
-# partition. That lets the kernel mount the root directly, with no initramfs.
+# partition. The kernel's built-in initramfs finds the platinum-live partition by name.
 # Flash it with:  sudo dd if=out/platinum-live.img of=/dev/sdX bs=4M conv=fsync
 # shellcheck shell=bash
 
@@ -29,6 +29,18 @@ stage_live() {
 	cat > "$tmp/limine.conf" <<-EOF
 		timeout: 3
 		interface_branding: Platinum Linux
+		interface_branding_colour: 4B3F9E
+		interface_help_hidden: yes
+		wallpaper: boot():/platinum-boot.png
+		wallpaper_style: stretched
+		term_background: FF000000
+		term_foreground: 222222
+		term_background_bright: E4E4E4
+		term_foreground_bright: 000000
+		term_palette: 222222;B22222;2E7D32;8B5A00;4B3F9E;6A3FA0;00707F;5A5A5A
+		term_palette_bright: 8A8A8A;D04040;3FA046;C89B00;8787FF;9A6FD0;30A0B0;FFFFFF
+		term_margin: 96
+		term_margin_gradient: 0
 
 		/Platinum Linux
 		    protocol: linux
@@ -48,8 +60,10 @@ stage_live() {
 		&& mcopy -i /tmp/esp.img /usr/share/limine/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI \
 		&& mcopy -i /tmp/esp.img platinum.efi ::/platinum.efi"
 	cp "$tmp/limine.conf" "$ROOT/tmp/limine.conf"
+	cp "$REPO/theme/boot/limine-wallpaper.png" "$ROOT/tmp/platinum-boot.png"
 	in_chroot "mcopy -i /tmp/esp.img /tmp/limine.conf ::/limine.conf \
-		&& mcopy -i /tmp/esp.img /tmp/limine.conf ::/EFI/BOOT/limine.conf"
+		&& mcopy -i /tmp/esp.img /tmp/limine.conf ::/EFI/BOOT/limine.conf \
+		&& mcopy -i /tmp/esp.img /tmp/platinum-boot.png ::/platinum-boot.png"
 
 	say "Laying out the disk image"
 	root_mib=$(( ( $(stat -c %s "$erofs") + mib - 1 ) / mib + 16 ))
@@ -63,7 +77,7 @@ stage_live() {
 	EOF
 	dd if="$ROOT/tmp/esp.img" of="$img" bs=1M seek=1 conv=notrunc status=none
 	dd if="$erofs" of="$img" bs=1M seek=$(( 1 + esp_mib )) conv=notrunc status=none
-	rm -f "$ROOT/tmp/esp.img" "$ROOT/tmp/limine.conf"
+	rm -f "$ROOT/tmp/esp.img" "$ROOT/tmp/limine.conf" "$ROOT/tmp/platinum-boot.png"
 
 	say "Live USB image: $img ($(du -h "$img" | cut -f1))"
 	say "Flash it with: sudo dd if=$img of=/dev/sdX bs=4M conv=fsync status=progress"

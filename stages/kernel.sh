@@ -42,7 +42,7 @@ stage_kernel() {
 
 	say "Checking the options Platinum can't boot without"
 	local missing="" opt
-	for opt in EFI_STUB BLK_DEV_NVME EROFS_FS DM_CRYPT BLK_DEV_INITRD OVERLAY_FS \
+	for opt in EFI_STUB BLK_DEV_NVME EROFS_FS DM_CRYPT BLK_DEV_INITRD OVERLAY_FS USB_STORAGE BLK_DEV_SD \
 	           EXT4_FS DEVTMPFS HIBERNATION KEYBOARD_ATKBD USB_HID DRM_SIMPLEDRM; do
 		grep -q "^CONFIG_$opt=y" "$ROOT/usr/src/linux/.config" || missing="$missing $opt"
 	done
