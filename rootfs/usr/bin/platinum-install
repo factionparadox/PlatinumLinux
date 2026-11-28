@@ -24,12 +24,16 @@ disk="${disk%% *}"
 
 part() { lsblk -rpno NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l {print $1; exit}'; }
 
-if [ -n "$(part platinum-a)" ] && [ -n "$(part platinum-data)" ]; then
-	say "$disk already has Platinum partitions. Reinstalling into slot A; your files are kept."
+if [ -n "$(part platinum-a)" ] && [ -n "$(part platinum-home)" ]; then
+	say "$disk already has Platinum Linux. Reinstalling into slot A."
+	echo "  Your /home partition is never touched."
 	printf 'Type YES to continue: '; read -r ok; [ "$ok" = YES ] || exit 0
+	printf 'Also reset system settings (Wi-Fi networks, /etc changes)? [y/N] '; read -r reset
+	case "$reset" in y|Y) mkfs.ext4 -q -F -L platinum-data "$(part platinum-data)" ;; esac
 else
 	say "This ERASES ALL OF $disk and sets it up for Platinum Linux:"
-	echo "  EFI 512 MB, system slots A and B 12 GB each, the rest for your files."
+	echo "  EFI 512 MB, system slots A and B 12 GB each, swap 32 GB (hibernation),"
+	echo "  system settings 8 GB, and the rest for /home."
 	printf 'Type ERASE to continue: '; read -r ok; [ "$ok" = ERASE ] || exit 0
 	wipefs -aq "$disk"
 	sfdisk -q "$disk" <<-PART
@@ -37,12 +41,16 @@ else
 		size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
 		size=12GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-a"
 		size=12GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-b"
-		type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-data"
+		size=32GiB, type=0657FD6D-A4AB-43C4-84E5-0933C84B4F4F, name="platinum-swap"
+		size=8GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-data"
+		type=933AC7E1-2EB4-4F13-B844-0E14E2AEF915, name="platinum-home"
 	PART
 	partprobe "$disk" 2>/dev/null || blockdev --rereadpt "$disk"
 	sleep 2
 	mkfs.vfat -F 32 -n EFI "$(part EFI)" >/dev/null
+	mkswap -q -L platinum-swap "$(part platinum-swap)"
 	mkfs.ext4 -q -L platinum-data "$(part platinum-data)"
+	mkfs.ext4 -q -L platinum-home "$(part platinum-home)"
 fi
 
 a="$(part platinum-a)"
@@ -60,12 +68,15 @@ cp "$kernel" "$mnt/EFI/Platinum/platinum-a.efi"
 sync; umount "$mnt"; rmdir "$mnt"
 
 say "Adding Platinum A to the boot menu"
+resume=""
+swp="$(part platinum-swap)"
+[ -b "$swp" ] && resume="resume=PARTUUID=$(blkid -c /dev/null -s PARTUUID -o value "$swp")"
 for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum A\b.*/\1/p'); do
 	efibootmgr -q -b "$n" -B
 done
 efibootmgr -q -c -d "$disk" -p "$(cat "/sys/class/block/$(basename "$esp")/partition")" \
 	-L "Platinum A" -l '\EFI\Platinum\platinum-a.efi' \
-	-u "root=PARTUUID=$(blkid -c /dev/null -s PARTUUID -o value "$a") ro rootfstype=erofs rootwait init=/sbin/platinum-init net.ifnames=0 platinum.slot=a quiet"
+	-u "root=PARTUUID=$(blkid -c /dev/null -s PARTUUID -o value "$a") ro rootfstype=erofs rootwait $resume init=/sbin/platinum-init net.ifnames=0 platinum.slot=a quiet"
 
 say "Done. Remove the USB stick and restart."
 printf 'Press Return to close.'; read -r _

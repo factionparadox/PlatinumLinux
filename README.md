@@ -42,7 +42,7 @@ That runs six stages and picks up where it left off if interrupted:
 | `image` | assembles the sealed image from the binary packages; asks for your password once |
 | `live` | builds the live USB image, `out/platinum-live.img` |
 
-Re-run one stage with `sudo ./build.sh image`; see progress with `sudo ./build.sh list`.
+Re-run one stage with `./build.sh image` as root; see progress with `./star status`.
 Settings (username, keyboard, DPI) are in `build.conf`.
 
 Rebuilds are incremental: every compiled package is kept, so only what changed
@@ -51,7 +51,8 @@ gets compiled again.
 ## star
 
 `star` is Platinum's package manager: Portage underneath, plain words on top.
-Run it from the repo folder (it asks for sudo itself).
+Run it from the repo folder. It asks for root itself, with doas on Platinum
+(sudo on other systems, such as the one you first build on).
 
 | Command | Does |
 |---|---|
@@ -85,7 +86,7 @@ the next image, the same way a macOS update replaces the whole system.
 
 ## Disk layout
 
-`install.sh` needs four GPT partitions on the SSD. It finds them by name, and it
+`install.sh` needs six GPT partitions on the SSD. It finds them by name, and it
 never creates or resizes partitions itself:
 
 | Name (PARTLABEL) | Size | Purpose |
@@ -93,7 +94,11 @@ never creates or resizes partitions itself:
 | your existing EFI partition | – | kernels go in `EFI/Platinum/` |
 | `platinum-a` | 12 GB | system slot A |
 | `platinum-b` | 12 GB | system slot B |
-| `platinum-data` | the rest | /home, settings, logs (formatted on first install) |
+| `platinum-swap` | 32 GB | swap, and where hibernation saves memory |
+| `platinum-data` | 8 GB | system settings and logs (/etc and /var changes) |
+| `platinum-home` | the rest | your files. Never touched by updates or reinstalls |
+
+Empty partitions are formatted on first install, after you type FORMAT.
 
 ## Before installing: Secure Boot
 
@@ -110,7 +115,8 @@ sudo dd if=out/platinum-live.img of=/dev/sdX bs=4M conv=fsync status=progress
 
 Boot it with F12, then search (Super+Space) for **Install Platinum Linux**. It
 asks which disk to use, then either erases it and lays out the partitions, or
-reinstalls into an existing Platinum layout and keeps your files. Everything it
+reinstalls into an existing Platinum layout. /home is never touched, and you can
+optionally reset system settings at the same time. Everything it
 needs is already on the stick.
 
 The live system runs entirely in RAM, so nothing you do there touches the disk
@@ -119,7 +125,7 @@ until you install.
 ## Install alongside your current Linux
 
 ```sh
-sudo ./install.sh
+./star install
 ```
 
 It writes the image to the spare slot, copies the kernel to the EFI partition,
@@ -143,6 +149,7 @@ boot menu (F12 at power-on).
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |
 | Super+X / Super+Z | lock / sleep |
+| Super+Shift+Z | hibernate (saves to swap, powers off) |
 | Super+Shift+S | screenshot a region |
 | Ctrl+Super+Shift+Esc | log out |
 

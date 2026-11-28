@@ -22,7 +22,11 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
-if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
+# Platinum uses doas; on other Linux systems (like the one you build on) fall back to sudo
+if [ "$(id -u)" -ne 0 ]; then
+	if command -v doas >/dev/null; then exec doas "$0" "$@"; else exec sudo "$0" "$@"; fi
+fi
+CALLER="${DOAS_USER:-${SUDO_USER:-}}"
 . lib/common.sh
 
 SET="$REPO/portage/sets/platinum"
@@ -87,9 +91,9 @@ update() {
 	remake_image
 }
 
-# run git as the person who called sudo, so the repo doesn't fill with root files
+# run git as the person who called doas/sudo, so the repo doesn't fill with root files
 as_user() {
-	if [ -n "${SUDO_USER:-}" ]; then sudo -u "$SUDO_USER" "$@"; else "$@"; fi
+	if [ -n "$CALLER" ]; then runuser -u "$CALLER" -- "$@"; else "$@"; fi
 }
 
 recompile_everything() {
@@ -131,7 +135,7 @@ time_stop() {
 	mkdir -p "$dest"
 	cp "$post"/* "$dest/"
 	diff "$pre/packages.txt" "$post/packages.txt" > "$dest/changes.diff" || true
-	[ -n "${SUDO_USER:-}" ] && chown -R "$SUDO_USER:" "$REPO/records"
+	[ -n "$CALLER" ] && chown -R "$CALLER:" "$REPO/records"
 	local ident=()
 	as_user git -C "$REPO" config user.name >/dev/null || ident=(-c user.name=star -c user.email=star@platinum.local)
 	as_user git -C "$REPO" add records

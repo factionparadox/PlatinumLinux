@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Platinum Linux builder.
 #
-#   sudo ./build.sh            run every stage that hasn't finished yet
-#   sudo ./build.sh <stage>    re-run one stage (and nothing else)
-#   sudo ./build.sh list       show the stages and which are done
+#   ./build.sh            run every stage that hasn't finished yet
+#   ./build.sh <stage>    re-run one stage (and nothing else)
+#   ./build.sh list       show the stages and which are done
+# Run as root; ./star build does this for you.
 #
 # Stages: stage3 portage world kernel image live
 set -euo pipefail
@@ -11,7 +12,7 @@ set -euo pipefail
 
 STAGE_LIST="stage3 portage world kernel image live"
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 run_stage() {
 	local s="$1"
@@ -32,7 +33,7 @@ case "${1:-all}" in
 		for s in $STAGE_LIST; do
 			if done_stamp "$s"; then say "Stage $s already done, skipping"; else run_stage "$s"; fi
 		done
-		say "All done. Image and kernel are in $OUT. Install with: sudo ./install.sh"
+		say "All done. Image and kernel are in $OUT. Install with: ./star install"
 		;;
 	list)
 		for s in $STAGE_LIST; do

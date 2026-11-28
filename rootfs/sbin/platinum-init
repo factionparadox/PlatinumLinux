@@ -24,8 +24,14 @@ for d in etc var; do
 	mount -t overlay overlay \
 		-o "lowerdir=/$d,upperdir=/data/overlay/$d/upper,workdir=/data/overlay/$d/work" "/$d"
 done
-mkdir -p /data/home
-mount --bind /data/home /home
+# /home has its own partition, so reinstalls and settings resets never touch it
+home=""
+grep -qw 'platinum.live=1' /proc/cmdline || \
+	home="$(blkid -c /dev/null -t PARTLABEL=platinum-home -o device 2>/dev/null | head -n1)"
+if [ -z "$home" ] || ! mount -t ext4 -o noatime "$home" /home; then
+	mkdir -p /data/home
+	mount --bind /data/home /home
+fi
 mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
 
 # first boot: give the user a home from the skeleton

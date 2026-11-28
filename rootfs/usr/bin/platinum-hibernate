@@ -1,0 +1,14 @@
+#!/bin/sh
+# Lock, then hibernate: memory is saved to the swap partition and the laptop
+# powers off completely. It comes back exactly where you left it.
+if ! grep -q '^/dev' /proc/swaps; then
+	platinummenu -p "Can't hibernate: no swap partition is active" </dev/null >/dev/null
+	exit 1
+fi
+if ! tr ' ' '\n' < /proc/cmdline | grep -q '^resume='; then
+	platinummenu -p "Can't hibernate: this boot entry has no resume= (reinstall to fix)" </dev/null >/dev/null
+	exit 1
+fi
+slock &
+sleep 1
+echo disk > /sys/power/state

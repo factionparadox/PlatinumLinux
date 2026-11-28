@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Install the built image into the spare A/B slot and add it to the firmware's
-# boot menu. Run on the Framework, as root:  sudo ./install.sh
+# boot menu. Run on the Framework:  ./star install
 #
 # Needs these GPT partitions (see README, "Disk layout"):
 #   platinum-a, platinum-b   system slots, 12 GB each
-#   platinum-data            your files and settings (ext4)
+#   platinum-swap            32 GB, for hibernation
+#   platinum-data            system settings and logs (ext4)
+#   platinum-home            your files (ext4)
 #   the EFI system partition you already have
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
@@ -12,16 +14,19 @@ need_root
 
 IMG="$OUT/platinum-root.erofs"
 KERNEL="$OUT/platinum.efi"
-[ -s "$IMG" ] && [ -s "$KERNEL" ] || die "nothing to install yet; run: sudo ./build.sh"
+[ -s "$IMG" ] && [ -s "$KERNEL" ] || die "nothing to install yet; run: ./star build"
 for t in blkid lsblk efibootmgr dd; do command -v "$t" >/dev/null || die "missing $t"; done
 
 bylabel() { blkid -c /dev/null -t "PARTLABEL=$1" -o device 2>/dev/null | head -n1; }
 A="$(bylabel platinum-a)"; B="$(bylabel platinum-b)"; DATA="$(bylabel platinum-data)"
+HOMEP="$(bylabel platinum-home)"; SWAP="$(bylabel platinum-swap)"
 ESP="$(lsblk -rpno NAME,PARTTYPE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
 missing=""
 [ -n "$A" ] || missing="$missing platinum-a"
 [ -n "$B" ] || missing="$missing platinum-b"
 [ -n "$DATA" ] || missing="$missing platinum-data"
+[ -n "$HOMEP" ] || missing="$missing platinum-home"
+[ -n "$SWAP" ] || missing="$missing platinum-swap"
 [ -n "$ESP" ] || missing="$missing EFI-system-partition"
 [ -z "$missing" ] || die "missing partitions:$missing (see README, 'Disk layout')"
 
@@ -31,12 +36,18 @@ if [ "$current" = a ]; then slot=b; dev="$B"; else slot=a; dev="$A"; fi
 SLOT="$(echo "$slot" | tr a-z A-Z)"
 say "Installing $(cat "$OUT/VERSION" 2>/dev/null || echo build) into slot $SLOT ($dev)"
 
-# Data partition: format only if it has no filesystem yet, and only on a typed yes
-if [ -z "$(blkid -c /dev/null -s TYPE -o value "$DATA")" ]; then
-	warn "$DATA (platinum-data) is empty. It will be formatted as ext4."
+# Format data, home and swap only if they're still empty, and only on a typed yes
+fresh=""
+for p in "$DATA" "$HOMEP" "$SWAP"; do
+	[ -z "$(blkid -c /dev/null -s TYPE -o value "$p")" ] && fresh="$fresh $p"
+done
+if [ -n "$fresh" ]; then
+	warn "These partitions are empty and will be formatted:$fresh"
 	read -rp "Type FORMAT to continue: " ok
 	[ "$ok" = FORMAT ] || die "stopped"
-	mkfs.ext4 -q -L platinum-data "$DATA"
+	case " $fresh " in *" $DATA "*) mkfs.ext4 -q -L platinum-data "$DATA" ;; esac
+	case " $fresh " in *" $HOMEP "*) mkfs.ext4 -q -L platinum-home "$HOMEP" ;; esac
+	case " $fresh " in *" $SWAP "*) mkswap -q -L platinum-swap "$SWAP" ;; esac
 fi
 
 size_img=$(stat -c %s "$IMG")
@@ -62,7 +73,8 @@ say "Boot menu entry"
 disk="/dev/$(lsblk -no PKNAME "$ESP")"
 partnum="$(cat "/sys/class/block/$(basename "$ESP")/partition")"
 partuuid="$(blkid -c /dev/null -s PARTUUID -o value "$dev")"
-cmdline="root=PARTUUID=$partuuid ro rootfstype=erofs rootwait init=/sbin/platinum-init net.ifnames=0 platinum.slot=$slot quiet"
+swapuuid="$(blkid -c /dev/null -s PARTUUID -o value "$SWAP")"
+cmdline="root=PARTUUID=$partuuid ro rootfstype=erofs rootwait resume=PARTUUID=$swapuuid init=/sbin/platinum-init net.ifnames=0 platinum.slot=$slot quiet"
 
 oldorder="$(efibootmgr | sed -n 's/^BootOrder: //p')"
 # replace any old entry for this slot
