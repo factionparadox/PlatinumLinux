@@ -1,14 +1,21 @@
 #!/bin/sh
-# Lock, then hibernate: memory is saved to the swap partition and the laptop
-# powers off completely. It comes back exactly where you left it.
+# Lock, then hibernate: memory is saved to the encrypted swap partition and
+# the laptop powers off completely. At power-on, your disk password unlocks
+# it and you're back where you left off.
+note() { platinummenu -p "$1" </dev/null >/dev/null; }
+
 if ! grep -q '^/dev' /proc/swaps; then
-	platinummenu -p "Can't hibernate: no swap partition is active" </dev/null >/dev/null
-	exit 1
+	note "Can't hibernate: no swap is active"; exit 1
 fi
-if ! tr ' ' '\n' < /proc/cmdline | grep -q '^resume='; then
-	platinummenu -p "Can't hibernate: this boot entry has no resume= (reinstall to fix)" </dev/null >/dev/null
-	exit 1
+if [ "$(cat /sys/power/resume 2>/dev/null)" = "0:0" ]; then
+	note "Can't hibernate: no resume device was set up at boot"; exit 1
 fi
-slock &
+# A new image waiting on the other slot would boot a different kernel, which
+# can't restore this one's memory, so the session would be lost.
+if efibootmgr 2>/dev/null | grep -q '^BootNext:'; then
+	note "An update is waiting to boot. Restart first, then hibernate."; exit 1
+fi
+
+platinum-lock &
 sleep 1
 echo disk > /sys/power/state

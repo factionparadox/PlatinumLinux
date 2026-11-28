@@ -1,0 +1,2 @@
+# platinum-lock: fingerprint unlock, running alongside the password box
+auth		required	pam_fprintd.so max-tries=1 timeout=10

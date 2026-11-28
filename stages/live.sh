@@ -23,7 +23,8 @@ stage_live() {
 	rm -rf "$tmp"; mkdir -p "$tmp"
 	rootuuid="$(cat /proc/sys/kernel/random/uuid)"
 	espuuid="$(cat /proc/sys/kernel/random/uuid)"
-	local cmdline="root=PARTUUID=$rootuuid ro rootfstype=erofs rootwait init=/sbin/platinum-init net.ifnames=0 platinum.live=1 quiet"
+	# the built-in initramfs mounts the "platinum-live" partition and skips unlocking
+	local cmdline="root=PARTUUID=$rootuuid ro platinum.live=1 net.ifnames=0 quiet"
 
 	cat > "$tmp/limine.conf" <<-EOF
 		timeout: 3

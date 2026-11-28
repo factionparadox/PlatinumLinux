@@ -3,3 +3,4 @@ wm/platinum-wm
 wm/*.o
 menu/platinummenu
 menu/*.o
+lock/platinum-lock

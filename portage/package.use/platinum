@@ -15,3 +15,7 @@ media-video/ffmpeg vaapi dav1d opus vorbis vpx -x264 -x265
 media-video/mpv vaapi pipewire -pulseaudio -lua
 # fonts
 media-libs/freetype harfbuzz
+sys-apps/busybox static
+# fingerprint: polkit only for fprintd, with the small JS engine
+sys-auth/polkit duktape -introspection
+sys-auth/fprintd pam

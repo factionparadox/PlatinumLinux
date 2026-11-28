@@ -12,7 +12,7 @@ doas -n /usr/bin/platinum-adopt $$ 2>/dev/null
 xrdb -merge "$HOME/.Xresources"
 setxkbmap "$PLATINUM_XKB_LAYOUT"
 xset s 300 300 dpms 600 900 1200
-xss-lock -- slock &
+xss-lock -- platinum-lock &
 
 eval "$(dbus-launch --sh-syntax --exit-with-session)"
 gentoo-pipewire-launcher &
