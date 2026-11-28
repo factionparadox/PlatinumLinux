@@ -43,9 +43,19 @@
     <ellipse cx="254" cy="382" rx="26" ry="16" fill="#e0ae2a"/>
   </g>
 
-  <!-- red scarf -->
-  <path class="o" d="M128 212 C 170 236, 230 236, 272 212 L 276 236 C 230 258, 170 258, 124 236 Z" fill="#c8372b"/>
-  <path class="o" d="M236 240 L 262 292 L 238 296 L 220 246 Z" fill="#c8372b"/>
+  <!-- red scarf: wraps the neck, knotted at the side, two tails -->
+  <!-- back tail, flapping out (darker, it's behind) -->
+  <path class="o" style="stroke-width:7" d="M252 250 C 272 262, 290 280, 302 300 L 296 306 L 288 300 L 282 310 C 272 292, 258 276, 244 262 Z" fill="#9e2a20"/>
+  <!-- band, following the curve of the neck -->
+  <path class="o" style="stroke-width:8" d="M122 214 C 160 240, 240 240, 278 214 C 284 224, 284 238, 276 246 C 236 268, 164 268, 124 246 C 116 238, 116 224, 122 214 Z" fill="#c8372b"/>
+  <!-- folds in the cloth -->
+  <path d="M150 236 C 170 248, 196 250, 214 248" stroke="#8e241a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M140 246 C 158 254, 176 256, 190 256" stroke="#8e241a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <!-- front tail, hanging down with a frayed end -->
+  <path class="o" style="stroke-width:7" d="M236 256 C 232 280, 244 300, 236 326 L 244 320 L 250 330 L 256 320 L 264 328 C 270 304, 262 280, 260 258 Z" fill="#c8372b"/>
+  <path d="M246 270 C 244 286, 250 300, 248 314" stroke="#8e241a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <!-- knot -->
+  <path class="o" style="stroke-width:7" d="M230 240 C 240 230, 262 232, 264 248 C 266 264, 244 268, 234 260 C 226 254, 224 246, 230 240 Z" fill="#d4453a"/>
 
   <!-- ears -->
   <path class="o" d="M98 120 C 60 104, 30 122, 34 138 C 40 156, 80 154, 104 146 Z" fill="#a08ee6"/>
