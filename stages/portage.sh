@@ -14,8 +14,8 @@ stage_portage() {
 	[ $(( ram_gb / 2 )) -lt "$jobs" ] && jobs=$(( ram_gb / 2 ))
 	[ "$jobs" -ge 1 ] || jobs=1
 	say "This machine: $(nproc) threads, ${ram_gb} GB RAM -> $jobs compile jobs"
-	grep -q 'Ultra 5 325H' /proc/cpuinfo \
-		|| warn "Not the Core Ultra 5 325H: -march=native will tune for $(sed -n 's/^model name\t: //p' /proc/cpuinfo | head -n1) instead"
+	grep -q 'Ultra 5 325' /proc/cpuinfo \
+		|| warn "Not the Core Ultra 5 325: -march=native will tune for $(sed -n 's/^model name\t: //p' /proc/cpuinfo | head -n1) instead"
 	cp "$REPO/portage/make.conf" "$ROOT/etc/portage/make.conf"
 	printf 'MAKEOPTS="-j%s -l%s"\n' "$jobs" "$jobs" >> "$ROOT/etc/portage/make.conf"
 	for d in package.use package.accept_keywords package.mask package.license sets repos.conf; do
