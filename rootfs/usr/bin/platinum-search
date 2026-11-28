@@ -12,7 +12,7 @@ apps() {
 	done | sort -u
 }
 
-choice="$({ apps; cat "$cache/index"; } | platinum-menu -l 15 -p "Find")" || exit 0
+choice="$({ apps; cat "$cache/index"; } | platinummenu -i -l 15 -p "Find")" || exit 0
 [ -n "$choice" ] || exit 0
 
 case "$choice" in

@@ -1,0 +1,71 @@
+#!/bin/sh
+# Install Platinum Linux from the live USB. Works offline: it copies the
+# system image this USB is running from, plus its kernel.
+[ -t 0 ] || exec st -t "Install Platinum Linux" -e doas "$0"
+[ "$(id -u)" -eq 0 ] || exec doas "$0"
+set -eu
+
+say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+fail() { printf '\n%s\n' "$*"; printf 'Press Return to close.'; read -r _; exit 1; }
+grep -qw 'platinum.live=1' /proc/cmdline || fail "This only runs from the Platinum live USB."
+
+# what we're running from
+rootuuid="$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^root=PARTUUID=//p')"
+src="$(blkid -c /dev/null -t PARTUUID="$rootuuid" -o device | head -n1)"
+[ -b "$src" ] || fail "Can't find the live system partition."
+srcdisk="/dev/$(lsblk -no PKNAME "$src")"
+kernel=/usr/share/platinum/platinum.efi
+
+say "Which disk should Platinum Linux go on?"
+disk="$(lsblk -dpno NAME,SIZE,MODEL,TYPE | awk -v s="$srcdisk" '$NF == "disk" && $1 != s' \
+	| sed 's/ disk$//' | fzf --prompt="Disk: " --reverse --height=40%)" || exit 0
+disk="${disk%% *}"
+[ -b "$disk" ] || exit 0
+
+part() { lsblk -rpno NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l {print $1; exit}'; }
+
+if [ -n "$(part platinum-a)" ] && [ -n "$(part platinum-data)" ]; then
+	say "$disk already has Platinum partitions. Reinstalling into slot A; your files are kept."
+	printf 'Type YES to continue: '; read -r ok; [ "$ok" = YES ] || exit 0
+else
+	say "This ERASES ALL OF $disk and sets it up for Platinum Linux:"
+	echo "  EFI 512 MB, system slots A and B 12 GB each, the rest for your files."
+	printf 'Type ERASE to continue: '; read -r ok; [ "$ok" = ERASE ] || exit 0
+	wipefs -aq "$disk"
+	sfdisk -q "$disk" <<-PART
+		label: gpt
+		size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
+		size=12GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-a"
+		size=12GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-b"
+		type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-data"
+	PART
+	partprobe "$disk" 2>/dev/null || blockdev --rereadpt "$disk"
+	sleep 2
+	mkfs.vfat -F 32 -n EFI "$(part EFI)" >/dev/null
+	mkfs.ext4 -q -L platinum-data "$(part platinum-data)"
+fi
+
+a="$(part platinum-a)"
+esp="$(lsblk -rpno NAME,PARTTYPE "$disk" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
+[ -b "$a" ] && [ -b "$esp" ] || fail "Partitions not found after setup."
+
+say "Copying the system (slot A)"
+dd if="$src" of="$a" bs=4M conv=fsync status=progress
+
+say "Installing the kernel"
+mnt="$(mktemp -d)"
+mount "$esp" "$mnt"
+mkdir -p "$mnt/EFI/Platinum"
+cp "$kernel" "$mnt/EFI/Platinum/platinum-a.efi"
+sync; umount "$mnt"; rmdir "$mnt"
+
+say "Adding Platinum A to the boot menu"
+for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum A\b.*/\1/p'); do
+	efibootmgr -q -b "$n" -B
+done
+efibootmgr -q -c -d "$disk" -p "$(cat "/sys/class/block/$(basename "$esp")/partition")" \
+	-L "Platinum A" -l '\EFI\Platinum\platinum-a.efi' \
+	-u "root=PARTUUID=$(blkid -c /dev/null -s PARTUUID -o value "$a") ro rootfstype=erofs rootwait init=/sbin/platinum-init net.ifnames=0 platinum.slot=a quiet"
+
+say "Done. Remove the USB stick and restart."
+printf 'Press Return to close.'; read -r _

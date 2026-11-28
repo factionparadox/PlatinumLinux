@@ -17,6 +17,11 @@ laptop only, sealed as a read-only image, with a Mac OS 9 Platinum desktop.
 - **App Nap.** Cards you aren't looking at move to a low-priority cgroup on the
   efficiency cores.
 - **Home card**: Midnight Commander in a Platinum skin, inside tmux.
+- **platinummenu**: our menu, reworked from suckless dmenu. Platinum colours and
+  ChicagoFLF built in, lists open as a centred dialog, and `-P` password mode
+  (used by the Wi-Fi picker).
+- **Live USB** with an offline installer: boots the same sealed image, Wi-Fi
+  works from boot, and nothing is downloaded during install.
 
 ## Build
 
@@ -26,7 +31,7 @@ On the Framework, from any Linux with working hardware (needs ~40 GB in /var/tmp
 git clone https://github.com/factionparadox/PlatinumLinux && cd PlatinumLinux && sudo ./build.sh
 ```
 
-That runs five stages and picks up where it left off if interrupted:
+That runs six stages and picks up where it left off if interrupted:
 
 | Stage | What it does |
 |---|---|
@@ -35,6 +40,7 @@ That runs five stages and picks up where it left off if interrupted:
 | `world` | compiles everything (the long one, several hours) |
 | `kernel` | builds a kernel from the drivers this laptop is using right now |
 | `image` | assembles the sealed image from the binary packages; asks for your password once |
+| `live` | builds the live USB image, `out/platinum-live.img` |
 
 Re-run one stage with `sudo ./build.sh image`; see progress with `sudo ./build.sh list`.
 Settings (username, keyboard, DPI) are in `build.conf`.
@@ -54,7 +60,28 @@ never creates or resizes partitions itself:
 | `platinum-b` | 12 GB | system slot B |
 | `platinum-data` | the rest | /home, settings, logs (formatted on first install) |
 
-## Install
+## Before installing: Secure Boot
+
+The kernel and the USB's boot menu aren't signed, so turn **Secure Boot off**
+in the Framework's BIOS setup (F2 at power-on) first.
+
+## Install from the live USB
+
+Flash it from any Linux:
+
+```sh
+sudo dd if=out/platinum-live.img of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Boot it with F12, then search (Super+Space) for **Install Platinum Linux**. It
+asks which disk to use, then either erases it and lays out the partitions, or
+reinstalls into an existing Platinum layout and keeps your files. Everything it
+needs is already on the stick.
+
+The live system runs entirely in RAM, so nothing you do there touches the disk
+until you install.
+
+## Install alongside your current Linux
 
 ```sh
 sudo ./install.sh

@@ -8,11 +8,14 @@ mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys  || mount -t sysfs sys /sys
 mountpoint -q /dev  || mount -t devtmpfs dev /dev
 
-data="$(blkid -c /dev/null -t PARTLABEL=platinum-data -o device 2>/dev/null | head -n1)"
+# The live USB never touches the disk: everything writable lives in RAM.
+data=""
+grep -qw 'platinum.live=1' /proc/cmdline || \
+	data="$(blkid -c /dev/null -t PARTLABEL=platinum-data -o device 2>/dev/null | head -n1)"
 if [ -n "$data" ] && mount -t ext4 -o noatime "$data" /data; then
 	:
 else
-	echo "platinum-init: no platinum-data partition, changes won't be kept" >&2
+	[ -n "$data" ] && echo "platinum-init: couldn't mount $data, changes won't be kept" >&2
 	mount -t tmpfs -o mode=755 tmpfs /data
 fi
 

@@ -5,11 +5,11 @@
 #   sudo ./build.sh <stage>    re-run one stage (and nothing else)
 #   sudo ./build.sh list       show the stages and which are done
 #
-# Stages: stage3 portage world kernel image
+# Stages: stage3 portage world kernel image live
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
 
-STAGE_LIST="stage3 portage world kernel image"
+STAGE_LIST="stage3 portage world kernel image live"
 
 usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
