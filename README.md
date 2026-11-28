@@ -28,7 +28,7 @@ laptop only, sealed as a read-only image, with a Mac OS 9 Platinum desktop.
 On the Framework, from any Linux with working hardware (needs ~40 GB in /var/tmp):
 
 ```sh
-git clone https://github.com/factionparadox/PlatinumLinux && cd PlatinumLinux && sudo ./build.sh
+git clone https://github.com/factionparadox/PlatinumLinux && cd PlatinumLinux && ./star build
 ```
 
 That runs six stages and picks up where it left off if interrupted:
@@ -47,6 +47,29 @@ Settings (username, keyboard, DPI) are in `build.conf`.
 
 Rebuilds are incremental: every compiled package is kept, so only what changed
 gets compiled again.
+
+## star
+
+`star` is Platinum's package manager: Portage underneath, plain words on top.
+Run it from the repo folder (it asks for sudo itself).
+
+| Command | Does |
+|---|---|
+| `./star build` | build everything that isn't built yet |
+| `./star update` | refresh packages, rebuild what changed, remake the image |
+| `./star ora` | `update`, with feeling |
+| `./star add htop` | add a package to Platinum and build it |
+| `./star remove htop` | take a package out |
+| `./star search word` | find packages |
+| `./star info htop` | what it is and which options it builds with |
+| `./star list` | Platinum's packages on top of the base system |
+| `./star image` | remake the sealed image and live USB |
+| `./star install` | put the latest image on the spare A/B slot |
+| `./star clean` | remove packages nothing needs |
+| `./star status` | which build stages are done |
+
+Because the system is sealed, packages are added at build time and arrive with
+the next image, the same way a macOS update replaces the whole system.
 
 ## Disk layout
 
