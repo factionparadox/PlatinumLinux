@@ -17,6 +17,7 @@
 #                          too), make a new image, record it and commit the record
 #                          to the repo. --install also puts it on the laptop.
 #   star records           list the before/after records Time Stop has made
+#   star backup            upload the current image to your private backups repo
 #
 # Packages can be short names ("htop") or full ones ("sys-process/htop").
 set -euo pipefail
@@ -31,7 +32,7 @@ CALLER="${DOAS_USER:-${SUDO_USER:-}}"
 
 SET="$REPO/portage/sets/platinum"
 
-help() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
+help() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; }
 
 need_built() {
 	done_stamp world || die "nothing built yet; run: star build"
@@ -158,6 +159,57 @@ time_stop() {
 	printf '\033[0m'
 }
 
+backup() {
+	local version tag dir notes files
+	[ -s "$OUT/platinum-root.erofs" ] && [ -s "$OUT/platinum.efi" ] || die "no image yet; run: star build"
+	command -v gh >/dev/null || die "needs the GitHub CLI: sudo apt install gh, then: gh auth login"
+	command -v zstd >/dev/null || die "needs zstd: sudo apt install zstd"
+	[ -n "$CALLER" ] || die "run star as your normal user (it asks for root itself)"
+	as_user gh auth status >/dev/null 2>&1 || die "log in to GitHub first: gh auth login"
+
+	# never upload to a public repo: the image holds your password hash
+	if [ "$(as_user gh api "repos/$BACKUP_REPO" --jq .private 2>/dev/null)" != "true" ]; then
+		die "$BACKUP_REPO doesn't exist or isn't private. Create it on GitHub as Private, tick 'Add a README', then retry."
+	fi
+
+	version="$(cat "$OUT/VERSION" 2>/dev/null || date -u +%Y-%m-%dT%H:%MZ)"
+	tag="platinum-$(echo "$version" | tr -d ':' )"
+	dir="$WORK/backup/$tag"
+	rm -rf "$dir"; mkdir -p "$dir"
+
+	say "Packing $tag"
+	cp "$OUT/platinum.efi" "$OUT/kernel.config" "$OUT/VERSION" "$dir/" 2>/dev/null || true
+	# GitHub release files max out at 2 GB, so split anything bigger
+	split -b 1900M -d -a 2 "$OUT/platinum-root.erofs" "$dir/platinum-root.erofs.part"
+	if [ -s "$OUT/platinum-live.img" ]; then
+		zstd -q -T0 -10 "$OUT/platinum-live.img" -o "$dir/platinum-live.img.zst"
+		split -b 1900M -d -a 2 "$dir/platinum-live.img.zst" "$dir/platinum-live.img.zst.part"
+		rm "$dir/platinum-live.img.zst"
+	fi
+	(cd "$dir" && sha256sum ./* > SHA256SUMS)
+	chown -R "$CALLER:" "$dir"
+
+	notes="$dir/NOTES.md"
+	cat > "$notes" <<-EOF
+		Platinum Linux image backup, built $version from commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null).
+
+		Private: this image contains your account and password hash.
+		Compiled for the Framework 13 Pro's CPU only.
+
+		Restore:
+		    cat platinum-root.erofs.part* > platinum-root.erofs
+		    cat platinum-live.img.zst.part* | zstd -d > platinum-live.img
+		    sha256sum -c SHA256SUMS   (checks the parts)
+	EOF
+	chown "$CALLER:" "$notes"
+
+	say "Uploading to $BACKUP_REPO (this takes a while)"
+	mapfile -t files < <(find "$dir" -type f ! -name NOTES.md | sort)
+	as_user gh release create "$tag" --repo "$BACKUP_REPO" --title "Platinum $version" \
+		--notes-file "$notes" "${files[@]}"
+	say "Backed up: https://github.com/$BACKUP_REPO/releases/tag/$tag"
+}
+
 cmd="${1:-help}"; shift || true
 case "$cmd" in
 	build)
@@ -222,6 +274,8 @@ case "$cmd" in
 		exec "$REPO/build.sh" list ;;
 	stop|time-stop|za-warudo|the-world)
 		time_stop "$@" ;;
+	backup)
+		backup ;;
 	records)
 		ls -1 "$RECORDS" 2>/dev/null || echo "No records yet; they're made by: star stop" ;;
 	help|-h|--help)
