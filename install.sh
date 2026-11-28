@@ -3,19 +3,20 @@
 # boot menu. Run on the Framework:  ./star install
 #
 # Needs these GPT partitions (see README, "Disk layout"):
-#   platinum-a, platinum-b   system slots, 12 GB each
-#   platinum-swap            32 GB, for hibernation
-#   platinum-data            system settings and logs (ext4)
-#   platinum-home            your files (ext4)
+#   platinum-a, platinum-b   system slots, 20 GB each
+#   platinum-swap            32 GB, for hibernation    (encrypted)
+#   platinum-data            system settings and logs   (encrypted)
+#   platinum-home            your files                 (encrypted)
 #   the EFI system partition you already have
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
+. "$(dirname "$0")/lib/luks.sh"
 need_root
 
 IMG="$OUT/platinum-root.erofs"
 KERNEL="$OUT/platinum.efi"
 [ -s "$IMG" ] && [ -s "$KERNEL" ] || die "nothing to install yet; run: ./star build"
-for t in blkid lsblk efibootmgr dd; do command -v "$t" >/dev/null || die "missing $t"; done
+for t in blkid lsblk efibootmgr dd cryptsetup; do command -v "$t" >/dev/null || die "missing $t"; done
 
 bylabel() { blkid -c /dev/null -t "PARTLABEL=$1" -o device 2>/dev/null | head -n1; }
 A="$(bylabel platinum-a)"; B="$(bylabel platinum-b)"; DATA="$(bylabel platinum-data)"
@@ -36,18 +37,20 @@ if [ "$current" = a ]; then slot=b; dev="$B"; else slot=a; dev="$A"; fi
 SLOT="$(echo "$slot" | tr a-z A-Z)"
 say "Installing $(cat "$OUT/VERSION" 2>/dev/null || echo build) into slot $SLOT ($dev)"
 
-# Format data, home and swap only if they're still empty, and only on a typed yes
+# Encrypt and format swap, data and home only if they're still empty, on a typed yes
 fresh=""
 for p in "$DATA" "$HOMEP" "$SWAP"; do
 	[ -z "$(blkid -c /dev/null -s TYPE -o value "$p")" ] && fresh="$fresh $p"
 done
 if [ -n "$fresh" ]; then
-	warn "These partitions are empty and will be formatted:$fresh"
+	warn "These partitions are empty and will be encrypted and formatted:$fresh"
 	read -rp "Type FORMAT to continue: " ok
 	[ "$ok" = FORMAT ] || die "stopped"
-	case " $fresh " in *" $DATA "*) mkfs.ext4 -q -L platinum-data "$DATA" ;; esac
-	case " $fresh " in *" $HOMEP "*) mkfs.ext4 -q -L platinum-home "$HOMEP" ;; esac
-	case " $fresh " in *" $SWAP "*) mkswap -q -L platinum-swap "$SWAP" ;; esac
+	ask_passphrase
+	case " $fresh " in *" $SWAP "*) luks_make "$SWAP" swap swap ;; esac
+	case " $fresh " in *" $DATA "*) luks_make "$DATA" data ext4 ;; esac
+	case " $fresh " in *" $HOMEP "*) luks_make "$HOMEP" home ext4 ;; esac
+	PASS=""
 fi
 
 size_img=$(stat -c %s "$IMG")
@@ -73,8 +76,8 @@ say "Boot menu entry"
 disk="/dev/$(lsblk -no PKNAME "$ESP")"
 partnum="$(cat "/sys/class/block/$(basename "$ESP")/partition")"
 partuuid="$(blkid -c /dev/null -s PARTUUID -o value "$dev")"
-swapuuid="$(blkid -c /dev/null -s PARTUUID -o value "$SWAP")"
-cmdline="root=PARTUUID=$partuuid ro rootfstype=erofs rootwait resume=PARTUUID=$swapuuid init=/sbin/platinum-init net.ifnames=0 platinum.slot=$slot quiet"
+# the built-in initramfs finds partitions by name, unlocks them and resumes
+cmdline="root=PARTUUID=$partuuid ro platinum.slot=$slot net.ifnames=0 quiet"
 
 oldorder="$(efibootmgr | sed -n 's/^BootOrder: //p')"
 # replace any old entry for this slot

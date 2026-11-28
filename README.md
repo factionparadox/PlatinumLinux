@@ -20,6 +20,10 @@ laptop only, sealed as a read-only image, with a Mac OS 9 Platinum desktop.
 - **platinummenu**: our menu, reworked from suckless dmenu. Platinum colours and
   ChicagoFLF built in, lists open as a centred dialog, and `-P` password mode
   (used by the Wi-Fi picker).
+- **Encrypted**: swap, settings and /home are LUKS2. One password at power-on
+  unlocks all three (or resumes from hibernation), then you're logged straight in.
+- **platinum-lock**: an OS 9-style lock dialog that takes your password or
+  your fingerprint. The fingerprint also works for doas.
 - **Live USB** with an offline installer: boots the same sealed image, Wi-Fi
   works from boot, and nothing is downloaded during install.
 
@@ -92,13 +96,28 @@ never creates or resizes partitions itself:
 | Name (PARTLABEL) | Size | Purpose |
 |---|---|---|
 | your existing EFI partition | – | kernels go in `EFI/Platinum/` |
-| `platinum-a` | 12 GB | system slot A |
-| `platinum-b` | 12 GB | system slot B |
-| `platinum-swap` | 32 GB | swap, and where hibernation saves memory |
-| `platinum-data` | 8 GB | system settings and logs (/etc and /var changes) |
-| `platinum-home` | the rest | your files. Never touched by updates or reinstalls |
+| `platinum-a` | 20 GB | system slot A |
+| `platinum-b` | 20 GB | system slot B |
+| `platinum-swap` | 32 GB | encrypted swap, and where hibernation saves memory |
+| `platinum-data` | 8 GB | encrypted system settings and logs (/etc and /var changes) |
+| `platinum-home` | the rest | encrypted /home. Never touched by updates or reinstalls |
 
-Empty partitions are formatted on first install, after you type FORMAT.
+Empty partitions are encrypted and formatted on first install, after you type
+FORMAT and choose the disk password.
+
+## Booting and unlocking
+
+There's no bootloader: the firmware starts the kernel directly (pick Platinum
+A or B with F12). A tiny initramfs built into the kernel asks for your disk
+password once, unlocks swap, settings and /home, then either resumes from
+hibernation or starts the system and logs you in. The system image itself
+isn't encrypted; it's only the OS, and everything personal is on the
+encrypted partitions.
+
+A fingerprint can't unlock the disk (the reader only answers "match" or "no
+match", so there's no key to decrypt with), so it's used after boot instead:
+search for **Set Up Fingerprint** to enrol, then touch the reader to unlock
+the lock screen or approve doas.
 
 ## Before installing: Secure Boot
 
@@ -149,7 +168,7 @@ boot menu (F12 at power-on).
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |
 | Super+X / Super+Z | lock / sleep |
-| Super+Shift+Z | hibernate (saves to swap, powers off) |
+| Super+Shift+Z | hibernate (saves to encrypted swap, powers off) |
 | Super+Shift+S | screenshot a region |
 | Ctrl+Super+Shift+Esc | log out |
 
@@ -173,6 +192,9 @@ First version, not yet booted on real hardware. Known limits for now:
 - Graphics, Wi-Fi and audio drivers are modules loaded by udev, because they
   need firmware from the disk. Next step: build them in with the firmware
   embedded, then swap udev for libudev-zero.
+- The fingerprint reader on the 13 Pro hasn't been confirmed with libfprint
+  yet; the 13's Goodix reader is supported. Without a reader, platinum-lock
+  and doas simply ask for the password.
 - The whole of `linux-firmware` is in the image; it'll be trimmed to the files
   this laptop uses.
 - Panther Lake is new, so graphics and video decoding depend on recent kernel,

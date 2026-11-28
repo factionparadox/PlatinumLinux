@@ -30,6 +30,10 @@ stage_kernel() {
 	in_chroot "emerge --update --noreplace sys-kernel/gentoo-sources"
 	in_chroot "eselect kernel set \$(eselect kernel list | awk '/linux-/{n=\$1} END{gsub(/[\\[\\]]/,\"\",n); print n}')"
 
+	say "Building the early-boot initramfs (unlock and resume)"
+	in_chroot "emerge --update --noreplace sys-apps/busybox sys-fs/cryptsetup sys-apps/file"
+	in_chroot "/platinum/initramfs/build-initramfs.sh /var/tmp/platinum-initramfs >/dev/null"
+
 	say "Configuring for this laptop only"
 	in_chroot "cd /usr/src/linux && cp /hw/base.config .config \
 		&& make -s LSMOD=/hw/lsmod.txt localmodconfig </dev/null \

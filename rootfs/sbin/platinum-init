@@ -1,7 +1,9 @@
 #!/bin/sh
-# Platinum Linux early init. The root filesystem is a sealed, read-only image;
-# this mounts the writable data partition, lays /etc and /var over the image,
-# puts /home on it, then hands over to the real init (OpenRC via sysvinit).
+# Platinum Linux second-stage init. The initramfs built into the kernel has
+# already unlocked the encrypted partitions (/dev/mapper/platinum-*) and
+# mounted the sealed, read-only system image as /. This mounts the settings
+# partition, lays /etc and /var over the image, mounts /home, then hands over
+# to the real init (OpenRC via sysvinit).
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 mountpoint -q /proc || mount -t proc proc /proc
@@ -9,9 +11,14 @@ mountpoint -q /sys  || mount -t sysfs sys /sys
 mountpoint -q /dev  || mount -t devtmpfs dev /dev
 
 # The live USB never touches the disk: everything writable lives in RAM.
+# encrypted partitions appear as /dev/mapper/platinum-*; unencrypted ones by name
+pick() {
+	if [ -e "/dev/mapper/platinum-$1" ]; then echo "/dev/mapper/platinum-$1"
+	else blkid -c /dev/null -t "PARTLABEL=platinum-$1" -o device 2>/dev/null | head -n1; fi
+}
+live=no; grep -qw 'platinum.live=1' /proc/cmdline && live=yes
 data=""
-grep -qw 'platinum.live=1' /proc/cmdline || \
-	data="$(blkid -c /dev/null -t PARTLABEL=platinum-data -o device 2>/dev/null | head -n1)"
+[ "$live" = yes ] || data="$(pick data)"
 if [ -n "$data" ] && mount -t ext4 -o noatime "$data" /data; then
 	:
 else
@@ -26,8 +33,7 @@ for d in etc var; do
 done
 # /home has its own partition, so reinstalls and settings resets never touch it
 home=""
-grep -qw 'platinum.live=1' /proc/cmdline || \
-	home="$(blkid -c /dev/null -t PARTLABEL=platinum-home -o device 2>/dev/null | head -n1)"
+[ "$live" = yes ] || home="$(pick home)"
 if [ -z "$home" ] || ! mount -t ext4 -o noatime "$home" /home; then
 	mkdir -p /data/home
 	mount --bind /data/home /home

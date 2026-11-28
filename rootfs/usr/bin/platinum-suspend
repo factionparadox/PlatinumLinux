@@ -1,5 +1,5 @@
 #!/bin/sh
 # Lock, then sleep.
-slock &
+platinum-lock &
 sleep 1
 echo mem > /sys/power/state
