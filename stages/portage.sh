@@ -7,7 +7,15 @@ stage_portage() {
 	mount_chroot "$ROOT"
 
 	say "Installing Platinum's Portage configuration"
+	# one compile job per thread, but no more than RAM allows (~2 GB a job)
+	local ram_gb
+	ram_gb=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 ))
 	jobs="$(nproc)"
+	[ $(( ram_gb / 2 )) -lt "$jobs" ] && jobs=$(( ram_gb / 2 ))
+	[ "$jobs" -ge 1 ] || jobs=1
+	say "This machine: $(nproc) threads, ${ram_gb} GB RAM -> $jobs compile jobs"
+	grep -q 'Ultra 5 325H' /proc/cpuinfo \
+		|| warn "Not the Core Ultra 5 325H: -march=native will tune for $(sed -n 's/^model name\t: //p' /proc/cpuinfo | head -n1) instead"
 	cp "$REPO/portage/make.conf" "$ROOT/etc/portage/make.conf"
 	printf 'MAKEOPTS="-j%s -l%s"\n' "$jobs" "$jobs" >> "$ROOT/etc/portage/make.conf"
 	for d in package.use package.accept_keywords package.mask package.license sets repos.conf; do
@@ -29,4 +37,16 @@ stage_portage() {
 	echo "C.UTF-8 UTF-8" >> "$ROOT/etc/locale.gen"
 	in_chroot "locale-gen -q && eselect locale set $LOCALE >/dev/null"
 	ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$ROOT/etc/localtime"
+
+	say "Detecting this CPU's instruction sets"
+	in_chroot "emerge --oneshot --noreplace app-portage/cpuid2cpuflags"
+	echo "*/* $(in_chroot cpuid2cpuflags)" > "$ROOT/etc/portage/package.use/00cpu-flags"
+	cat "$ROOT/etc/portage/package.use/00cpu-flags"
+
+	say "Checking the whole package plan before compiling anything"
+	if ! in_chroot "emerge --pretend --update --deep --newuse @world @platinum >/tmp/plan.txt 2>&1"; then
+		cat "$ROOT/tmp/plan.txt"
+		die "Portage can't resolve the package plan (see above). Fix the USE flags, then re-run: sudo ./build.sh portage"
+	fi
+	say "$(grep -c '^\[' "$ROOT/tmp/plan.txt" || true) packages to build"
 }

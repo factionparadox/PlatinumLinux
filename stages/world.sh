@@ -40,6 +40,11 @@ fill_binpkgs() {
 stage_world() {
 	mount_chroot "$ROOT"
 
+	# compile in RAM: faster, and spares the SSD (32 GB RAM leaves plenty)
+	mkdir -p "$ROOT/var/tmp/portage"
+	mountpoint -q "$ROOT/var/tmp/portage" \
+		|| mount -t tmpfs -o size=16G,uid=250,gid=250,mode=775 tmpfs "$ROOT/var/tmp/portage"
+
 	say "Rebuilding the base system with Platinum's settings"
 	in_chroot "emerge --update --deep --newuse --keep-going @world"
 
@@ -52,4 +57,5 @@ stage_world() {
 	in_chroot "emerge --depclean -q" || warn "depclean reported problems; carrying on"
 
 	fill_binpkgs
+	umount "$ROOT/var/tmp/portage" 2>/dev/null || true
 }

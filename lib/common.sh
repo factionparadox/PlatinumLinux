@@ -34,7 +34,7 @@ mount_chroot() {
 
 umount_chroot() {
 	local r="$1" m
-	for m in platinum run dev sys proc; do
+	for m in var/tmp/portage platinum run dev sys proc; do
 		mountpoint -q "$r/$m" && umount -R "$r/$m" 2>/dev/null || true
 	done
 }
