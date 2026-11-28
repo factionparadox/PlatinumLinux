@@ -29,15 +29,15 @@ stage_live() {
 	cat > "$tmp/limine.conf" <<-EOF
 		timeout: 3
 		interface_branding: Platinum Linux
-		interface_branding_colour: 4B3F9E
+		interface_branding_colour: 2E2570
 		interface_help_hidden: yes
 		wallpaper: boot():/platinum-boot.png
 		wallpaper_style: stretched
 		term_background: FF000000
-		term_foreground: 222222
+		term_foreground: 111111
 		term_background_bright: E4E4E4
 		term_foreground_bright: 000000
-		term_palette: 222222;B22222;2E7D32;8B5A00;4B3F9E;6A3FA0;00707F;5A5A5A
+		term_palette: 111111;8B1A1A;1E5E22;6B4500;2E2570;6A3FA0;00707F;5A5A5A
 		term_palette_bright: 8A8A8A;D04040;3FA046;C89B00;8787FF;9A6FD0;30A0B0;FFFFFF
 		term_margin: 96
 		term_margin_gradient: 0
