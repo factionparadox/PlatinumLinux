@@ -48,7 +48,7 @@ stage_world() {
 	# Mesa's Intel driver needs LLVM and Clang to build its shader compiler.
 	# They're huge, so take Gentoo's signed prebuilt packages for them.
 	say "Fetching prebuilt LLVM and Clang (Gentoo binary packages)"
-	in_chroot "emerge --oneshot --getbinpkg=y --usepkg=y llvm-core/llvm llvm-core/clang llvm-runtimes/libclc" \
+	in_chroot "emerge --oneshot --getbinpkg=y --usepkg=y llvm-core/llvm:22 llvm-core/clang:22 llvm-runtimes/libclc" \
 		|| warn "couldn't fetch them all prebuilt; Portage will compile what's missing"
 
 	say "Rebuilding the base system with Platinum's settings"
