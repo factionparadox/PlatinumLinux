@@ -1,0 +1,34 @@
+#!/bin/sh
+# Search the whole computer: apps first, then your files.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/platinum"
+[ -s "$cache/index" ] || platinum-index
+
+apps() {
+	for f in /usr/share/applications/*.desktop "$HOME"/.local/share/applications/*.desktop; do
+		[ -r "$f" ] || continue
+		grep -q '^NoDisplay=true' "$f" && continue
+		name="$(grep -m1 '^Name=' "$f" | cut -d= -f2-)"
+		[ -n "$name" ] && printf 'App: %s\n' "$name"
+	done | sort -u
+}
+
+choice="$({ apps; cat "$cache/index"; } | platinum-menu -l 15 -p "Find")" || exit 0
+[ -n "$choice" ] || exit 0
+
+case "$choice" in
+	"App: "*)
+		name="${choice#App: }"
+		for f in /usr/share/applications/*.desktop "$HOME"/.local/share/applications/*.desktop; do
+			[ -r "$f" ] || continue
+			if grep -qx "Name=$name" "$f"; then
+				cmd="$(grep -m1 '^Exec=' "$f" | cut -d= -f2- | sed 's/ %[a-zA-Z]//g')"
+				exec sh -c "$cmd"
+			fi
+		done
+		;;
+	*)
+		exec platinum-open "$(printf '%s' "$choice" | sed "s|^~|$HOME|")"
+		;;
+esac
+# refresh the index quietly for next time
+platinum-index &

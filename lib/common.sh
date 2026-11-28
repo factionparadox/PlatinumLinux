@@ -1,0 +1,47 @@
+# Shared helpers for Platinum Linux build scripts. Sourced, not run.
+# shellcheck shell=bash
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../build.conf
+. "$REPO/build.conf"
+
+ROOT="$WORK/root"          # the Gentoo build system
+OUT="$REPO/out"
+STAMPS="$WORK/stamps"
+
+say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*" >&2; }
+die()  { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
+
+need_root() { [ "$(id -u)" -eq 0 ] || die "run this as root: sudo $0"; }
+
+done_stamp() { [ -e "$STAMPS/$1" ]; }
+mark_done()  { mkdir -p "$STAMPS"; touch "$STAMPS/$1"; }
+
+# Mount what a chroot needs. Safe to call more than once.
+mount_chroot() {
+	local r="$1"
+	mountpoint -q "$r/proc" || mount -t proc proc "$r/proc"
+	mountpoint -q "$r/sys"  || mount --rbind /sys "$r/sys"
+	mountpoint -q "$r/sys"  && mount --make-rslave "$r/sys"
+	mountpoint -q "$r/dev"  || mount --rbind /dev "$r/dev"
+	mountpoint -q "$r/dev"  && mount --make-rslave "$r/dev"
+	mountpoint -q "$r/run"  || mount --bind /run "$r/run"
+	mkdir -p "$r/platinum"
+	mountpoint -q "$r/platinum" || mount --bind "$REPO" "$r/platinum"
+	cp -L /etc/resolv.conf "$r/etc/resolv.conf"
+}
+
+umount_chroot() {
+	local r="$1" m
+	for m in platinum run dev sys proc; do
+		mountpoint -q "$r/$m" && umount -R "$r/$m" 2>/dev/null || true
+	done
+}
+
+# Run a command inside the build chroot with a clean environment.
+in_chroot() {
+	chroot "$ROOT" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" \
+		PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+		/bin/bash -c "source /etc/profile; $*"
+}

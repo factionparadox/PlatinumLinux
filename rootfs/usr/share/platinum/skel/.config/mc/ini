@@ -1,0 +1,8 @@
+[Midnight-Commander]
+skin=platinum
+use_internal_edit=true
+confirm_exit=false
+
+[Layout]
+keybar_visible=true
+menubar_visible=true

@@ -1,0 +1,2 @@
+# net.ifnames=0 on the kernel command line makes the Wi-Fi card wlan0
+wpa_supplicant_args="-i wlan0"

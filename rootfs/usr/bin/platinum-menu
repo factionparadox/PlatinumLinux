@@ -1,0 +1,4 @@
+#!/bin/sh
+# dmenu in Platinum colours. Arguments are passed through.
+exec dmenu -i -fn "ChicagoFLF:size=10" \
+	-nb "#DCDCDC" -nf "#000000" -sb "#9999FF" -sf "#000000" "$@"

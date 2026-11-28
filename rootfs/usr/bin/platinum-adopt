@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run via doas at login: put the desktop session into the App Nap cgroup,
+# so the user can move their own apps between visible and hidden.
+pid="$1"
+case "$pid" in ''|*[!0-9]*) exit 1 ;; esac
+[ "$(stat -c %U "/proc/$pid")" = "${DOAS_USER:-x}" ] || exit 1
+echo "$pid" > /sys/fs/cgroup/platinum/visible/cgroup.procs

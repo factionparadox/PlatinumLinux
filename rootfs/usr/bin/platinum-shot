@@ -1,0 +1,5 @@
+#!/bin/sh
+# Screenshot a region to ~/Pictures and the clipboard.
+dir="$HOME/Pictures"; mkdir -p "$dir"
+f="$dir/Screenshot $(date '+%Y-%m-%d %H.%M.%S').png"
+maim -s "$f" && xclip -selection clipboard -t image/png -i "$f"

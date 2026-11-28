@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rebuild the list of files in your home for search. Hidden files are skipped.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/platinum"
+mkdir -p "$cache"
+find "$HOME" -xdev \( -name '.*' -prune \) -o -print 2>/dev/null \
+	| sed "s|^$HOME|~|" > "$cache/index.new" && mv "$cache/index.new" "$cache/index"

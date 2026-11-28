@@ -1,0 +1,12 @@
+#!/bin/sh
+# platinum-brightness +5 | -5   (percent steps)
+for d in /sys/class/backlight/*; do
+	[ -w "$d/brightness" ] || continue
+	max="$(cat "$d/max_brightness")"; cur="$(cat "$d/brightness")"
+	step=$(( max * ${1#[+-]} / 100 ))
+	case "$1" in -*) new=$(( cur - step )) ;; *) new=$(( cur + step )) ;; esac
+	[ "$new" -lt 1 ] && new=1
+	[ "$new" -gt "$max" ] && new="$max"
+	echo "$new" > "$d/brightness"
+	break
+done
