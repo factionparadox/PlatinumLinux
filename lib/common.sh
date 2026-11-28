@@ -45,3 +45,19 @@ in_chroot() {
 		PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
 		/bin/bash -c "source /etc/profile; $*"
 }
+
+# -march=native breaks GCC's own build on hybrid Intel chips (P-cores and
+# E-cores report different cache sizes, gcc bug 111768). Resolve native to
+# the CPU's real name, e.g. -march=pantherlake, which is the same code
+# without the cache-size details.
+resolve_march() {
+	local march
+	march="$(in_chroot "gcc -march=native -E -v - </dev/null 2>&1" \
+		| grep -o -- '-march=[a-z0-9_-]*' | grep -v '=native' | head -n1)"
+	if [ -n "$march" ]; then
+		sed -i "s/-march=native/$march/" "$ROOT/etc/portage/make.conf"
+		say "Compiling for this CPU as $march"
+	else
+		warn "couldn't resolve -march=native; leaving it as is"
+	fi
+}
