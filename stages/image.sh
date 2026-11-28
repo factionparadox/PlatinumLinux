@@ -59,9 +59,10 @@ stage_image() {
 	sed -i "s/^keymap=.*/keymap=\"$KEYMAP\"/" "$img/etc/conf.d/keymaps"
 	ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$img/etc/localtime"
 	printf '%s UTF-8\nC.UTF-8 UTF-8\n' "$LOCALE" > "$img/etc/locale.gen"
-	chroot "$img" locale-gen -q
+	# locale-gen and env-update live in the build root, not the image
+	in_chroot "locale-gen -q --prefix /image"
 	printf 'LANG="%s"\nLC_COLLATE="C.UTF-8"\n' "$LOCALE" > "$img/etc/env.d/02locale"
-	chroot "$img" env-update >/dev/null 2>&1 || true
+	in_chroot "ROOT=/image env-update" >/dev/null
 	echo "agetty_options=\"--autologin $USERNAME --noclear\"" > "$img/etc/conf.d/agetty.tty1"
 	if grep -q 'rc_cgroup_mode=' "$img/etc/rc.conf"; then
 		sed -i 's/^#*rc_cgroup_mode=.*/rc_cgroup_mode="unified"/' "$img/etc/rc.conf"
@@ -73,6 +74,10 @@ stage_image() {
 	for s in udev udev-trigger; do chroot "$img" rc-update -q add "$s" sysinit || true; done
 	for s in dbus wpa_supplicant dhcpcd acpid local; do chroot "$img" rc-update -q add "$s" default || true; done
 	for t in 2 3 4 5 6; do chroot "$img" rc-update -q del "agetty.tty$t" default 2>/dev/null || true; done
+
+	for t in rc-update useradd passwd chpasswd; do
+		chroot "$img" /bin/sh -c "command -v $t" >/dev/null || die "$t missing from the image"
+	done
 
 	say "Your user: $USERNAME"
 	chroot "$img" useradd -M -u 1000 -U -G wheel,video,audio,input -s /bin/bash "$USERNAME"
