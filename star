@@ -13,6 +13,10 @@
 #   star install           put the latest image on this laptop (spare A/B slot)
 #   star clean             remove packages nothing needs any more
 #   star status            which build stages are done
+#   star stop [--install]  Time Stop: the full update ceremony. Records the
+#                          system, updates, remakes the image, records again and
+#                          shows what changed. --install also puts it on the laptop.
+#   star records           list the before/after records Time Stop has made
 #
 # Packages can be short names ("htop") or full ones ("sys-process/htop").
 set -euo pipefail
@@ -23,7 +27,7 @@ if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
 
 SET="$REPO/portage/sets/platinum"
 
-help() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+help() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
 
 need_built() {
 	done_stamp world || die "nothing built yet; run: star build"
@@ -49,17 +53,75 @@ remake_image() {
 	say "New image ready. Put it on the laptop with: star install"
 }
 
-update() {
-	need_built
+RECORDS="$WORK/records"
+
+# Snapshot of the build: every package and version, Platinum's list, the
+# repo commit, the kernel config and the image version.
+record() {
+	local dir="$RECORDS/$1"
+	mkdir -p "$dir"
+	(cd "$ROOT/var/db/pkg" && ls -d */* 2>/dev/null) > "$dir/packages.txt"
+	cp "$SET" "$dir/platinum-set.txt"
+	cp "$REPO/build.conf" "$dir/build.conf"
+	git -C "$REPO" rev-parse --short HEAD > "$dir/commit.txt" 2>/dev/null || true
+	cp "$OUT/kernel.config" "$dir/kernel.config" 2>/dev/null || true
+	cp "$OUT/VERSION" "$dir/image-version.txt" 2>/dev/null || true
+	echo "$dir"
+}
+
+refresh_packages() {
 	say "Refreshing the package tree"
-	in_chroot "emerge-webrsync -q"
+	# explicit returns: errexit is off when this runs inside "if ! ..."
+	in_chroot "emerge-webrsync -q" || return 1
 	say "Rebuilding whatever changed"
-	in_chroot "emerge --update --deep --newuse @world @platinum"
+	in_chroot "emerge --update --deep --newuse @world @platinum" || return 1
 	in_chroot "emerge --depclean -q" || warn "depclean reported problems; carrying on"
 	. "$REPO/stages/world.sh"
 	fill_binpkgs
+}
+
+update() {
+	need_built
+	refresh_packages
 	umount_chroot "$ROOT"; trap - EXIT
 	remake_image
+}
+
+time_stop() {
+	local stamp pre post install=no
+	[ "${1:-}" = "--install" ] && install=yes
+	need_built
+	stamp="$(date +%Y%m%d-%H%M%S)"
+
+	printf '\033[1;33m'
+	echo "ZA WARUDO!  Toki wo tomare!"
+	printf '\033[0m'
+	say "Time has stopped. Recording the world as it is."
+	pre="$(record "$stamp-before")"
+
+	if ! refresh_packages; then
+		umount_chroot "$ROOT"; trap - EXIT
+		warn "The update failed. Time resumes; your image and laptop are untouched."
+		warn "The before-record is in $pre"
+		exit 1
+	fi
+	umount_chroot "$ROOT"; trap - EXIT
+	remake_image
+	post="$(record "$stamp-after")"
+
+	say "What changed while time was stopped:"
+	diff "$pre/packages.txt" "$post/packages.txt" \
+		| sed -n 's/^< /  - /p; s/^> /  + /p' || true
+	[ -n "$(diff "$pre/packages.txt" "$post/packages.txt")" ] || echo "  nothing; already up to date"
+
+	if [ "$install" = yes ]; then
+		"$REPO/install.sh"
+	else
+		say "Put it on the laptop with: star install"
+	fi
+	printf '\033[1;33m'
+	echo "Toki wa ugoki dasu. Time moves again."
+	printf '\033[0m'
 }
 
 cmd="${1:-help}"; shift || true
@@ -124,6 +186,10 @@ case "$cmd" in
 		in_chroot "emerge --depclean" ;;
 	status)
 		exec "$REPO/build.sh" list ;;
+	stop|time-stop|za-warudo|the-world)
+		time_stop "$@" ;;
+	records)
+		ls -1 "$RECORDS" 2>/dev/null || echo "No records yet; they're made by: star stop" ;;
 	help|-h|--help)
 		help ;;
 	*)
