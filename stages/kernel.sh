@@ -36,9 +36,19 @@ stage_kernel() {
 
 	say "Configuring for this laptop only"
 	in_chroot "cd /usr/src/linux && cp /hw/base.config .config \
-		&& make -s LSMOD=/hw/lsmod.txt localmodconfig </dev/null \
+		&& yes '' | make -s LSMOD=/hw/lsmod.txt localmodconfig >/dev/null \
 		&& scripts/kconfig/merge_config.sh -m .config /platinum/kernel/platinum.config >/dev/null \
 		&& make -s olddefconfig"
+
+	say "Checking the options Platinum can't boot without"
+	local missing="" opt
+	for opt in EFI_STUB BLK_DEV_NVME EROFS_FS DM_CRYPT BLK_DEV_INITRD OVERLAY_FS \
+	           EXT4_FS DEVTMPFS HIBERNATION KEYBOARD_ATKBD USB_HID DRM_SIMPLEDRM; do
+		grep -q "^CONFIG_$opt=y" "$ROOT/usr/src/linux/.config" || missing="$missing $opt"
+	done
+	grep -q '^CONFIG_INITRAMFS_SOURCE="/var/tmp/platinum-initramfs/initramfs.list"' \
+		"$ROOT/usr/src/linux/.config" || missing="$missing INITRAMFS_SOURCE"
+	[ -z "$missing" ] || die "kernel config is missing:$missing"
 
 	say "Compiling the kernel"
 	in_chroot "cd /usr/src/linux && make -s -j\$(nproc) bzImage modules"
