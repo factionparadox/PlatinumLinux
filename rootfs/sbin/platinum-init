@@ -1,0 +1,36 @@
+#!/bin/sh
+# Platinum Linux early init. The root filesystem is a sealed, read-only image;
+# this mounts the writable data partition, lays /etc and /var over the image,
+# puts /home on it, then hands over to the real init (OpenRC via sysvinit).
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys  || mount -t sysfs sys /sys
+mountpoint -q /dev  || mount -t devtmpfs dev /dev
+
+data="$(blkid -c /dev/null -t PARTLABEL=platinum-data -o device 2>/dev/null | head -n1)"
+if [ -n "$data" ] && mount -t ext4 -o noatime "$data" /data; then
+	:
+else
+	echo "platinum-init: no platinum-data partition, changes won't be kept" >&2
+	mount -t tmpfs -o mode=755 tmpfs /data
+fi
+
+for d in etc var; do
+	mkdir -p "/data/overlay/$d/upper" "/data/overlay/$d/work"
+	mount -t overlay overlay \
+		-o "lowerdir=/$d,upperdir=/data/overlay/$d/upper,workdir=/data/overlay/$d/work" "/$d"
+done
+mkdir -p /data/home
+mount --bind /data/home /home
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
+
+# first boot: give the user a home from the skeleton
+. /etc/platinum.conf
+if [ -n "$PLATINUM_USER" ] && [ ! -d "/home/$PLATINUM_USER" ]; then
+	cp -a /usr/share/platinum/skel "/home/$PLATINUM_USER"
+	chown -R "$PLATINUM_USER:$PLATINUM_USER" "/home/$PLATINUM_USER"
+	chmod 700 "/home/$PLATINUM_USER"
+fi
+
+exec /sbin/init "$@"

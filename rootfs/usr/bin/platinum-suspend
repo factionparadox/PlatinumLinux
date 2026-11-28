@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lock, then sleep.
+slock &
+sleep 1
+echo mem > /sys/power/state

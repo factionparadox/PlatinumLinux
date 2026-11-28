@@ -1,0 +1,17 @@
+#!/bin/sh
+# A/B boot slots.
+#   platinum-slot           show which slot is running
+#   platinum-slot confirm   make the running slot the default (run at boot)
+slot="$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^platinum.slot=//p')"
+case "$1" in
+	"")
+		echo "Running slot: ${slot:-unknown}"
+		efibootmgr | grep -i "Platinum" ;;
+	confirm)
+		[ -n "$slot" ] || exit 0
+		num="$(efibootmgr | sed -n "s/^Boot\([0-9A-F]\{4\}\)\* Platinum $(echo "$slot" | tr a-z A-Z)\b.*/\1/p")"
+		[ -n "$num" ] || exit 0
+		order="$(efibootmgr | sed -n 's/^BootOrder: //p' | tr ',' '\n' | grep -v "^$num$" | paste -sd,)"
+		efibootmgr -q -o "$num${order:+,$order}" ;;
+	*) echo "usage: platinum-slot [confirm]" >&2; exit 1 ;;
+esac

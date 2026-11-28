@@ -1,0 +1,3 @@
+#!/bin/sh
+# The Home card: Midnight Commander inside tmux (for fzf pop-ups).
+exec tmux new-session -A -s home mc

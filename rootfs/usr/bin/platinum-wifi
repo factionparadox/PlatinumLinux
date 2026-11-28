@@ -1,0 +1,30 @@
+#!/bin/sh
+# Pick a Wi-Fi network and connect. Opens in its own card.
+[ -t 0 ] || exec st -t "Wi-Fi" -e "$0"
+iface=wlan0
+w() { wpa_cli -i "$iface" "$@"; }
+
+echo "Scanning..."
+w scan >/dev/null
+sleep 4
+ssid="$(w scan_results | tail -n +2 | awk -F'\t' '$5 != "" {print $5}' | sort -u \
+	| fzf --prompt="Network: " --height=100% --reverse)" || exit 0
+[ -n "$ssid" ] || exit 0
+
+printf 'Password for %s (leave empty if open): ' "$ssid"
+stty -echo; read -r pass; stty echo; echo
+
+id="$(w add_network | tail -n1)"
+w set_network "$id" ssid "\"$ssid\"" >/dev/null
+if [ -n "$pass" ]; then
+	w set_network "$id" psk "\"$pass\"" >/dev/null
+else
+	w set_network "$id" key_mgmt NONE >/dev/null
+fi
+w enable_network "$id" >/dev/null
+w select_network "$id" >/dev/null
+w save_config >/dev/null
+echo "Connecting to $ssid..."
+sleep 5
+w status | grep -q '^wpa_state=COMPLETED' && echo "Connected." || echo "Not connected yet; check the password."
+sleep 2

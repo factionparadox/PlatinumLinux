@@ -1,0 +1,45 @@
+# Platinum Linux package set: everything in the image beyond @system.
+# Kernel, firmware, boot
+sys-kernel/linux-firmware
+sys-fs/erofs-utils
+sys-boot/efibootmgr
+sys-apps/pciutils
+sys-apps/usbutils
+# Power
+sys-power/acpid
+# Network
+net-wireless/wpa_supplicant
+net-misc/dhcpcd
+# X11
+x11-base/xorg-server
+x11-apps/xinit
+x11-apps/xrdb
+x11-apps/xset
+x11-apps/setxkbmap
+x11-apps/xprop
+x11-drivers/xf86-input-libinput
+x11-libs/libXft
+x11-terms/st
+x11-misc/dmenu
+x11-misc/slock
+x11-misc/xss-lock
+x11-misc/xclip
+media-gfx/maim
+# Home card
+app-misc/mc
+app-misc/tmux
+app-shells/fzf
+# Sound and video
+sys-apps/dbus
+media-video/pipewire
+media-video/wireplumber
+media-libs/libva-intel-media-driver
+media-video/ffmpeg
+media-video/mpv
+# Apps
+www-client/firefox-bin
+app-admin/doas
+app-editors/nano
+# Fonts and theme
+media-fonts/fira-mono
+media-fonts/chicagoflf

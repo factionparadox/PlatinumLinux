@@ -1,0 +1,13 @@
+# X without logind: the X server runs setuid
+x11-base/xorg-server suid -xvfb
+# Intel graphics needs no LLVM, so LLVM and Clang never get built
+media-libs/mesa -llvm vaapi
+# PipeWire replaces PulseAudio as the sound server
+media-video/pipewire sound-server
+# st is configured at build time with the Platinum colours and Fira Mono
+x11-terms/st savedconfig
+# GPU video decoding for Firefox
+media-video/ffmpeg vaapi
+media-video/mpv vaapi -lua
+# fonts
+media-libs/freetype harfbuzz
