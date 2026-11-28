@@ -20,8 +20,8 @@ x11-apps/xprop
 x11-drivers/xf86-input-libinput
 x11-libs/libXft
 x11-terms/st
-x11-misc/dmenu
 x11-misc/slock
+sys-fs/dosfstools
 x11-misc/xss-lock
 x11-misc/xclip
 media-gfx/maim

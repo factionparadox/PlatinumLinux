@@ -12,14 +12,18 @@ stage_image() {
 	mkdir -p "$img"
 	in_chroot "ROOT=/image emerge --usepkgonly --with-bdeps=n --quiet @system @platinum"
 
-	say "Adding kernel modules and platinum-wm"
+	say "Adding kernel modules, platinum-wm and platinummenu"
 	in_chroot "cd /usr/src/linux && make -s INSTALL_MOD_PATH=/image INSTALL_MOD_STRIP=1 modules_install"
-	in_chroot "make -s -C /platinum/wm clean install PREFIX=/usr DESTDIR=/image \
-		CFLAGS='-march=native -O2 -pipe' && make -s -C /platinum/wm clean"
+	for prog in wm menu; do
+		in_chroot "make -s -C /platinum/$prog clean install PREFIX=/usr DESTDIR=/image \
+			CFLAGS='-march=native -O2 -pipe' && make -s -C /platinum/$prog clean"
+	done
 
 	say "Adding Platinum's files"
 	(cd "$REPO/rootfs" && tar --owner=0 --group=0 -cf - .) | tar -xpf - -C "$img"
 	mkdir -p "$img/data" "$img/media/usb"
+	# the installer on the live USB copies this kernel to the new disk
+	install -Dm644 "$OUT/platinum.efi" "$img/usr/share/platinum/platinum.efi"
 	printf 'Xft.dpi: %s\nXft.antialias: true\nXft.hinting: true\nXft.hintstyle: hintslight\nXft.rgba: rgb\nXcursor.size: %s\n' \
 		"$DPI" "$(( DPI / 4 ))" > "$img/usr/share/platinum/skel/.Xresources"
 	cat > "$img/etc/platinum.conf" <<-EOF

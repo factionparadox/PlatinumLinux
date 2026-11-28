@@ -1,18 +1,22 @@
 #!/bin/sh
-# Pick a Wi-Fi network and connect. Opens in its own card.
-[ -t 0 ] || exec st -t "Wi-Fi" -e "$0"
+# Pick a Wi-Fi network and connect, all in platinummenu.
 iface=wlan0
 w() { wpa_cli -i "$iface" "$@"; }
+note() { platinummenu -p "$1" </dev/null >/dev/null; }
 
-echo "Scanning..."
-w scan >/dev/null
-sleep 4
-ssid="$(w scan_results | tail -n +2 | awk -F'\t' '$5 != "" {print $5}' | sort -u \
-	| fzf --prompt="Network: " --height=100% --reverse)" || exit 0
+w scan >/dev/null || { note "Wi-Fi isn't running"; exit 1; }
+sleep 3
+# strongest signal first: "SSID  (72%)"
+pick="$(w scan_results | tail -n +2 | awk -F'\t' '$5 != "" {
+		q = 2 * ($3 + 100); if (q > 100) q = 100; if (q < 0) q = 0
+		if (!($5 in best) || q > best[$5]) best[$5] = q
+	} END { for (s in best) printf "%d\t%s\n", best[s], s }' \
+	| sort -rn | awk -F'\t' '{printf "%s  (%d%%)\n", $2, $1}' \
+	| platinummenu -i -l 12 -p "Wi-Fi")" || exit 0
+ssid="${pick%  (*}"
 [ -n "$ssid" ] || exit 0
 
-printf 'Password for %s (leave empty if open): ' "$ssid"
-stty -echo; read -r pass; stty echo; echo
+pass="$(platinummenu -P -p "Password for $ssid (empty if open)")" || exit 0
 
 id="$(w add_network | tail -n1)"
 w set_network "$id" ssid "\"$ssid\"" >/dev/null
@@ -24,7 +28,11 @@ fi
 w enable_network "$id" >/dev/null
 w select_network "$id" >/dev/null
 w save_config >/dev/null
-echo "Connecting to $ssid..."
-sleep 5
-w status | grep -q '^wpa_state=COMPLETED' && echo "Connected." || echo "Not connected yet; check the password."
-sleep 2
+
+for _ in 1 2 3 4 5 6 7 8; do
+	sleep 1
+	if w status | grep -q '^wpa_state=COMPLETED'; then
+		note "Connected to $ssid"; exit 0
+	fi
+done
+note "Couldn't connect to $ssid. Check the password."
