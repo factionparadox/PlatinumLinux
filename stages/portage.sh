@@ -26,6 +26,15 @@ stage_portage() {
 	[ -e "$ROOT/etc/portage/repos.conf/gentoo.conf" ] || \
 		cp "$ROOT/usr/share/portage/config/repos.conf" "$ROOT/etc/portage/repos.conf/gentoo.conf"
 
+	# Gentoo's official binary packages, built for x86-64-v3 (AVX2, which this
+	# CPU has). Only used for LLVM and Clang, which Mesa's Intel driver needs.
+	mkdir -p "$ROOT/etc/portage/binrepos.conf"
+	cat > "$ROOT/etc/portage/binrepos.conf/gentoobinhost.conf" <<-EOF
+		[gentoobinhost]
+		priority = 1
+		sync-uri = https://distfiles.gentoo.org/releases/amd64/binpackages/23.0/x86-64-v3/
+	EOF
+
 	say "Fetching the Gentoo package tree (signed snapshot)"
 	in_chroot "emerge-webrsync -q"
 
@@ -46,7 +55,7 @@ stage_portage() {
 	say "Checking the whole package plan before compiling anything"
 	if ! in_chroot "emerge --pretend --update --deep --newuse @world @platinum >/tmp/plan.txt 2>&1"; then
 		cat "$ROOT/tmp/plan.txt"
-		die "Portage can't resolve the package plan (see above). Fix the USE flags, then re-run: sudo ./build.sh portage"
+		die "Portage can't resolve the package plan (see above). Send this to be fixed, then re-run: ./star build"
 	fi
 	say "$(grep -c '^\[' "$ROOT/tmp/plan.txt" || true) packages to build"
 }

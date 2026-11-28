@@ -6,9 +6,10 @@ laptop only, sealed as a read-only image, with a Mac OS 9 Platinum desktop.
 
 - **Sealed system.** The OS is one read-only EROFS image. Updates write a new
   image to the spare slot (A/B); if it doesn't boot, the old one is still there.
-- **Built from source** on the Framework, tuned with `-march=native`. Firefox and
-  Rust come prebuilt (`firefox-bin`, `rust-bin`); Mesa is built without LLVM, so
-  LLVM and Clang never get built.
+- **Built from source** on the Framework, tuned with `-march=native`. The big
+  ones come prebuilt: Firefox (`firefox-bin`), Rust (`rust-bin`), and LLVM and
+  Clang (Gentoo's signed x86-64-v3 binary packages; Mesa's Intel driver needs
+  them for its shader compiler).
 - **No systemd.** OpenRC, with Gentoo's standalone udev for now.
 - **X11, no compositor.** Nothing redraws when nothing changes.
 - **platinum-wm**: our own window manager in C. Every window is a **card**, each
