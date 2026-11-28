@@ -12,16 +12,16 @@ awk '
 }
 /^static const char \*colorname\[\] = \{/ {
 	print "static const char *colorname[] = {"
-	print "\t/* Platinum: black text on white, muted OS 9 colours */"
+	print "\t/* Platinum: black text on soft platinum grey, muted OS 9 colours */"
 	print "\t\"#000000\", \"#AA0000\", \"#007700\", \"#806000\","
-	print "\t\"#2222AA\", \"#882288\", \"#006677\", \"#AAAAAA\","
+	print "\t\"#2222AA\", \"#882288\", \"#006677\", \"#555555\","
 	print "\t\"#6E6E6E\", \"#DD2222\", \"#119911\", \"#AA8800\","
-	print "\t\"#5555CC\", \"#9999FF\", \"#0099AA\", \"#DCDCDC\","
+	print "\t\"#5555CC\", \"#7777DD\", \"#0099AA\", \"#222222\","
 	print "\t[255] = 0,"
 	print "\t\"#000000\", /* 256: cursor */"
 	print "\t\"#9999FF\", /* 257: reverse cursor */"
 	print "\t\"#000000\", /* 258: foreground */"
-	print "\t\"#FFFFFF\", /* 259: background */"
+	print "\t\"#E4E4E4\", /* 259: background */"
 	print "};"
 	skip = 1
 	next
