@@ -19,7 +19,7 @@ kernel=/usr/share/platinum/platinum.efi
 
 say "Which disk should Platinum Linux go on?"
 disk="$(lsblk -dpno NAME,SIZE,MODEL,TYPE | awk -v s="$srcdisk" '$NF == "disk" && $1 != s' \
-	| sed 's/ disk$//' | fzf --prompt="Disk: " --reverse --height=40%)" || exit 0
+	| sed 's/ disk$//' | fzy -p "Disk: " -l 10)" || exit 0
 disk="${disk%% *}"
 [ -b "$disk" ] || exit 0
 

@@ -1,6 +1,7 @@
 # X without logind: the X server runs setuid
 x11-base/xorg-server suid -xvfb
-# Intel graphics needs no LLVM, so LLVM and Clang never get built
+# No LLVM software rendering in Mesa (Intel's own shader compiler still uses
+# LLVM at build time; that comes prebuilt)
 media-libs/mesa -llvm vaapi
 # PipeWire is the sound server, and also answers apps that speak PulseAudio
 media-video/pipewire sound-server
@@ -19,3 +20,5 @@ sys-apps/busybox static
 # fingerprint: polkit only for fprintd, with the small JS engine
 sys-auth/polkit duktape -introspection
 sys-auth/fprintd pam
+# libfprint's build needs GObject introspection data from glib
+dev-libs/glib introspection

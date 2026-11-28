@@ -30,7 +30,7 @@ media-gfx/maim
 # Home card
 app-misc/mc
 app-misc/tmux
-app-shells/fzf
+app-shells/fzy
 # Sound and video
 sys-apps/dbus
 media-video/pipewire

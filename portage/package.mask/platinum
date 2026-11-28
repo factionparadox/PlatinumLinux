@@ -1,2 +1,5 @@
 # Use rust-bin instead of compiling Rust
 dev-lang/rust
+# Mesa's Intel shader compiler (mesa_clc) is built against LLVM 22;
+# keep libclc on the same LLVM so the two match
+>=llvm-runtimes/libclc-23
