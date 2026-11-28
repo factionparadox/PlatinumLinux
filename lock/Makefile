@@ -3,8 +3,8 @@ PREFIX ?= /usr
 CC ?= cc
 PKG_CONFIG ?= pkg-config
 CFLAGS ?= -O2 -pipe
-CFLAGS += -std=c99 -pedantic -Wall -Wextra -D_DEFAULT_SOURCE $(shell $(PKG_CONFIG) --cflags x11 xft)
-LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft) -lpam
+override CFLAGS += -std=c99 -pedantic -Wall -Wextra -D_DEFAULT_SOURCE $(shell $(PKG_CONFIG) --cflags x11 xft)
+override LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft) -lpam
 
 all: platinum-lock
 

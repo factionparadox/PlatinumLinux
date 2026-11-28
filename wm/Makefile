@@ -4,9 +4,9 @@ PREFIX ?= /usr
 CC ?= cc
 PKG_CONFIG ?= pkg-config
 CFLAGS ?= -O2 -pipe
-CFLAGS += -std=c99 -pedantic -Wall -Wextra -D_DEFAULT_SOURCE -DVERSION=\"$(VERSION)\" \
+override CFLAGS += -std=c99 -pedantic -Wall -Wextra -D_DEFAULT_SOURCE -DVERSION=\"$(VERSION)\" \
 	$(shell $(PKG_CONFIG) --cflags x11 xft)
-LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft)
+override LDLIBS += $(shell $(PKG_CONFIG) --libs x11 xft)
 
 all: platinum-wm
 
