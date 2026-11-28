@@ -25,6 +25,16 @@ stage_image() {
 	# the installer on the live USB copies this kernel to the new disk
 	install -Dm644 "$OUT/platinum.efi" "$img/usr/share/platinum/platinum.efi"
 	install -Dm644 "$REPO/lib/luks.sh" "$img/usr/share/platinum/luks.sh"
+	install -Dm644 "$REPO/theme/jotaro/jotaro.ansi" "$img/usr/share/platinum/jotaro.ansi"
+	rm -f "$img/etc/os-release"
+	cat > "$img/etc/os-release" <<-EOF
+		NAME="Platinum Linux"
+		PRETTY_NAME="Platinum Linux"
+		ID=platinum
+		ID_LIKE=gentoo
+		HOME_URL="https://github.com/factionparadox/PlatinumLinux"
+		LOGO=platinum
+	EOF
 	printf 'Xft.dpi: %s\nXft.antialias: true\nXft.hinting: true\nXft.hintstyle: hintslight\nXft.rgba: rgb\nXcursor.size: %s\n' \
 		"$DPI" "$(( DPI / 4 ))" > "$img/usr/share/platinum/skel/.Xresources"
 	cat > "$img/etc/platinum.conf" <<-EOF
