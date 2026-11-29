@@ -21,9 +21,7 @@ stage_image() {
 
 	say "Adding Platinum's files"
 	(cd "$REPO/rootfs" && tar --owner=0 --group=0 -cf - .) | tar -xpf - -C "$img"
-	# baselayout only makes these when building stage tarballs (USE=build)
-	mkdir -p "$img"/{proc,sys,dev,run,tmp,home,mnt,root,data,media/usb,var/tmp}
-	chmod 1777 "$img/tmp" "$img/var/tmp"; chmod 700 "$img/root"
+	mkdir -p "$img/data" "$img/media/usb"
 	# the installer on the live USB copies this kernel to the new disk
 	install -Dm644 "$OUT/platinum.efi" "$img/usr/share/platinum/platinum.efi"
 	install -Dm644 "$REPO/lib/luks.sh" "$img/usr/share/platinum/luks.sh"
@@ -92,6 +90,10 @@ stage_image() {
 	else
 		echo "$USERNAME:$(cat "$shadow")" | chroot "$img" chpasswd -e
 	fi
+
+	# shellcheck source=../lib/finish-root.sh
+	. "$REPO/lib/finish-root.sh"
+	finish_root "$img"
 
 	say "Sealing the image (EROFS, lz4hc)"
 	rm -f "$OUT/platinum-root.erofs"
