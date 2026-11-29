@@ -21,7 +21,9 @@ for t in blkid lsblk efibootmgr dd cryptsetup; do command -v "$t" >/dev/null || 
 bylabel() { blkid -c /dev/null -t "PARTLABEL=$1" -o device 2>/dev/null | head -n1; }
 A="$(bylabel platinum-a)"; B="$(bylabel platinum-b)"; DATA="$(bylabel platinum-data)"
 HOMEP="$(bylabel platinum-home)"; SWAP="$(bylabel platinum-swap)"
-ESP="$(lsblk -rpno NAME,PARTTYPE | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
+# the EFI partition on the same disk as the Platinum slots (not a USB stick's)
+ESP=""
+[ -n "$A" ] && ESP="$(lsblk -rpno NAME,PARTTYPE "/dev/$(lsblk -no PKNAME "$A")" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
 missing=""
 [ -n "$A" ] || missing="$missing platinum-a"
 [ -n "$B" ] || missing="$missing platinum-b"
@@ -88,13 +90,14 @@ efibootmgr -q -c -d "$disk" -p "$partnum" -L "Platinum $SLOT" \
 	-l "\\EFI\\Platinum\\platinum-$slot.efi" -u "$cmdline"
 num="$(efibootmgr | sed -n "s/^Boot\([0-9A-F]\{4\}\)\* Platinum $SLOT\b.*/\1/p" | head -n1)"
 
-if [ -n "$current" ]; then
+if [ -n "$current" ] || [ -n "${PLATINUM_TRY_ONCE:-}" ]; then
 	# Running Platinum already: try the new slot once. If it boots, it
 	# confirms itself as the default; if not, a restart goes back to this one.
 	oldorder="$(echo "$oldorder" | tr ',' '\n' | grep -v "^$num$" | paste -sd,)"
 	efibootmgr -q -o "$oldorder"
 	efibootmgr -q -n "$num"
-	say "Done. Restart to try slot $SLOT; it becomes the default once it boots."
+	say "Done. Restart to try Platinum $SLOT; it becomes the default once it boots."
+	[ -n "$current" ] || say "If it doesn't boot, restarting again brings back your other system."
 else
 	say "Done. Platinum $SLOT is now first in the boot order. Restart to boot it."
 	say "Your old system stays in the firmware boot menu (F12 at power-on)."

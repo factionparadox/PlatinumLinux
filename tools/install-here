@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Install Platinum Linux from another Linux system, no USB boot needed,
+# into the free space tools/make-room left (it shares the EFI partition and
+# leaves the other system alone).
+#
+#   sudo tools/install-here [path/to/platinum-live.img]
+#
+# Makes Platinum's partitions in the largest free area of the disk holding
+# the EFI partition, takes the system image and kernel out of the live USB
+# image, then runs the normal installer (./star install). The next restart
+# tries Platinum once; if it boots it becomes the default, and if it doesn't,
+# the restart after that goes back to the other system.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+. "$repo/lib/common.sh"
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+grep -qw 'platinum.live=1' /proc/cmdline && die "on the live USB, use the Install Platinum Linux menu entry instead"
+for t in sfdisk partx losetup cryptsetup efibootmgr mkfs.ext4 mkswap blkid; do
+	command -v "$t" >/dev/null || die "missing $t (sudo apt install -y fdisk cryptsetup efibootmgr)"
+done
+
+user_home="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
+img="${1:-$(find "$user_home" -maxdepth 3 -name platinum-live.img -type f 2>/dev/null | head -n1)}"
+[ -f "$img" ] || die "can't find platinum-live.img; give its path"
+
+# the EFI partition of the disk this system runs from (never a USB stick's)
+disk="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')")"
+[ -b "$disk" ] && [ "$(lsblk -dno RM "$disk" | tr -d ' ')" = 0 ] || die "can't work out which disk this system is on"
+esp="$(lsblk -rpno NAME,PARTTYPE "$disk" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
+[ -b "$esp" ] || die "no EFI partition on $disk"
+
+if blkid -c /dev/null -t PARTLABEL=platinum-a -o device >/dev/null 2>&1; then
+	say "Platinum's partitions are already on $disk"
+else
+	free="$(sfdisk -q --list-free "$disk" | awk 'NR > 1 {print $3, $1}' | sort -n | tail -n1)"
+	freegb=$(( ${free%% *}0 / 20971520 ))
+	[ "$freegb" -ge 100 ] || die "only $freegb GB free on $disk; run: sudo tools/make-room"
+	say "Making Platinum's partitions in the $freegb GB free on $disk"
+	echo "    system slots A and B 20 GB each, encrypted swap 32 GB, settings 8 GB,"
+	echo "    /home $(( freegb - 80 )) GB. Nothing else on the disk is touched."
+	read -rp "Type YES to continue: " ok
+	[ "$ok" = YES ] || die "stopped, nothing changed"
+	sfdisk -q --no-reread --no-tell-kernel --append "$disk" <<-PART
+		start=${free#* }, size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-a"
+		size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-b"
+		size=32GiB, type=0657FD6D-A4AB-43C4-84E5-0933C84B4F4F, name="platinum-swap"
+		size=8GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-data"
+		type=933AC7E1-2EB4-4F13-B844-0E14E2AEF915, name="platinum-home"
+	PART
+	# the disk is in use, so tell the kernel about just the new partitions
+	partx -a "$disk" 2>/dev/null || true
+	udevadm settle 2>/dev/null || sleep 2
+	blkid -c /dev/null -t PARTLABEL=platinum-home -o device >/dev/null \
+		|| die "made the partitions but the system can't see them yet; restart and run this again"
+fi
+
+say "Taking the system and kernel out of $img"
+mkdir -p "$OUT"
+loop="$(losetup --find --show --partscan --read-only "$img")"
+trap 'umount "$OUT/.esp" 2>/dev/null || true; rmdir "$OUT/.esp" 2>/dev/null || true; losetup -d "$loop" 2>/dev/null || true' EXIT
+udevadm settle 2>/dev/null || sleep 1
+dd if="${loop}p2" of="$OUT/platinum-root.erofs" bs=4M status=none
+mkdir -p "$OUT/.esp"
+mount -o ro "${loop}p1" "$OUT/.esp"
+cp "$OUT/.esp/platinum.efi" "$OUT/platinum.efi"
+umount "$OUT/.esp"
+
+# install.sh asks for the disk password, writes slot A and adds the boot entry
+PLATINUM_TRY_ONCE=1 "$repo/install.sh"
