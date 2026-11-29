@@ -91,9 +91,26 @@ for rel in "${order[@]}"; do
 	echo "    adding $plain"
 done
 
-# early boot script: the repo's current one, loading the modules first.
+# newer copies of the installer, laid over the image's own at boot
+mkdir -p "$work/cpio/lib/platinum-early/overlay/usr/bin" "$work/cpio/lib/platinum-early/overlay/usr/share/platinum"
+install -m755 "$repo/rootfs/usr/bin/platinum-install" "$work/cpio/lib/platinum-early/overlay/usr/bin/platinum-install"
+install -m644 "$repo/lib/luks.sh" "$work/cpio/lib/platinum-early/overlay/usr/share/platinum/luks.sh"
+echo "    adding the current installer"
+
+# early boot script: the repo's current one, loading the modules first and
+# laying the newer installer over the image just before handing over.
 # The kernel unpacks this after its built-in initramfs, so it replaces /init.
 awk '
+	/^umount \/proc \/sys$/ {
+		print "# lay newer files from the fix over the read-only image (live USB only)"
+		print "if [ -d /lib/platinum-early/overlay ]; then"
+		print "\tmkdir -p /fix && mount -t tmpfs -o size=8m tmpfs /fix"
+		print "\tcp -a /lib/platinum-early/overlay/. /fix/"
+		print "\tfor f in $(cd /fix && find . -type f); do"
+		print "\t\t[ -e \"/newroot/$f\" ] && mount --bind \"/fix/$f\" \"/newroot/$f\""
+		print "\tdone"
+		print "fi"
+	}
 	{ print }
 	/^mount -t devtmpfs dev \/dev$/ {
 		print "# USB stick drivers for images whose kernel has them as modules"
@@ -101,6 +118,7 @@ awk '
 		print "\tfor m in $(cat /lib/platinum-early/order); do insmod /lib/platinum-early/$m 2>/dev/null; done"
 		print "fi"
 	}' "$repo/initramfs/init" > "$work/cpio/init"
+grep -q 'mount --bind' "$work/cpio/init" || die "couldn't patch the early boot script"
 grep -q platinum-early "$work/cpio/init" || die "couldn't patch the early boot script"
 chmod 755 "$work/cpio/init"
 (cd "$work/cpio" && find . -mindepth 1 | sort | cpio -o -H newc --quiet) > "$work/platinum-fix.cpio"

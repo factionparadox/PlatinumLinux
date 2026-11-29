@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Make room for Platinum Linux next to another Linux install, from that
+# install (it resizes its own /home while it's running, which btrfs allows).
+#
+#   sudo tools/make-room [GB]      default 300
+#
+# Shrinks the btrfs filesystem holding /home and then its partition, leaving
+# that much free space at the end of the disk for the Platinum installer's
+# "alongside" option. Nothing is deleted. Only works when /home is btrfs, on
+# a single device, on the last partition of the disk.
+set -euo pipefail
+
+say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+gb="${1:-300}"
+case "$gb" in ''|*[!0-9]*) die "give the size in GB, e.g. 300" ;; esac
+[ "$gb" -ge 100 ] || die "Platinum needs at least 100 GB (80 for the system, swap and settings)"
+grep -qw 'platinum.live=1' /proc/cmdline && die "run this on your other system, not the Platinum live USB"
+for t in btrfs sfdisk resizepart findmnt lsblk; do command -v "$t" >/dev/null || die "missing $t"; done
+
+src="$(findmnt -no SOURCE /home | sed 's/\[.*//')"
+[ "$(findmnt -no FSTYPE /home)" = btrfs ] || die "/home isn't btrfs; this tool only resizes btrfs"
+[ -b "$src" ] || die "can't find the partition behind /home ($src)"
+[ "$(btrfs filesystem show /home | grep -c 'devid')" = 1 ] || die "/home spans more than one device"
+disk="/dev/$(lsblk -no PKNAME "$src")"
+partno="$(cat "/sys/class/block/$(basename "$src")/partition")"
+last="$(lsblk -rno NAME,TYPE "$disk" | awk '$2 == "part"' | tail -n1 | cut -d' ' -f1)"
+[ "/dev/$last" = "$src" ] || die "$src isn't the last partition on $disk, so the free space wouldn't be in one piece"
+
+ss=512
+cur=$(( $(blockdev --getsize64 "$src") / ss ))
+shrink=$(( gb * 1024 * 1024 * 1024 / ss ))
+new=$(( (cur - shrink) / 2048 * 2048 ))          # keep 1 MiB alignment
+used=$(btrfs filesystem usage -b /home | awk '/Used:/ {print $2; exit}')
+need=$(( used / ss + 20 * 1024 * 1024 * 1024 / ss ))   # data plus 20 GB to grow
+[ "$new" -gt "$need" ] || die "/home doesn't have $gb GB spare (it needs its data plus 20 GB)"
+
+say "Making ${gb} GB of room on $disk"
+echo "    $src (/home, btrfs): $(( cur * ss / 1073741824 )) GB -> $(( new * ss / 1073741824 )) GB"
+echo "    Nothing is deleted; /home just gets smaller."
+printf 'Go ahead? [y/N] '; read -r ok
+case "$ok" in y|Y) ;; *) exit 0 ;; esac
+
+# filesystem first, 1 GB further than the partition so it always fits
+say "Shrinking the filesystem"
+btrfs filesystem resize "$(( (new * ss) / 1048576 - 1024 ))m" /home >/dev/null
+say "Shrinking the partition"
+echo ",$new" | sfdisk -q --no-reread --no-tell-kernel -N "$partno" "$disk"
+resizepart "$disk" "$partno" "$new"
+say "Growing the filesystem back to fill the partition"
+btrfs filesystem resize max /home >/dev/null
+
+fs=$(btrfs filesystem show --raw /home | awk '/devid/ {print $4; exit}')
+[ "$fs" -le $(( new * ss )) ] || die "filesystem is larger than its partition; don't reboot, ask for help"
+say "Done. $gb GB free at the end of $disk for Platinum's installer:"
+sfdisk -q --list-free "$disk"
