@@ -7,11 +7,11 @@ pick="$(lsblk -rpno NAME,RM,TYPE,SIZE,LABEL,MOUNTPOINT \
 dev="${pick%% *}"
 [ -b "$dev" ] || exit 0
 if grep -q "^$dev " /proc/mounts; then
-	doas /usr/bin/umount "$dev" && platinummenu -p "Safe to remove" </dev/null
+	doas /bin/umount "$dev" && platinummenu -p "Safe to remove" </dev/null
 	exit 0
 fi
 case "$(lsblk -no FSTYPE "$dev")" in
 	vfat|exfat|ntfs*) opts="uid=$(id -u),gid=$(id -g),umask=022" ;;
 	*) opts="" ;;
 esac
-doas /usr/bin/mount ${opts:+-o "$opts"} "$dev" "$mnt" && exec st -e mc "$mnt"
+doas /bin/mount ${opts:+-o "$opts"} "$dev" "$mnt" && exec st -e mc "$mnt"

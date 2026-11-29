@@ -17,18 +17,9 @@ trap 'mountpoint -q "$mnt" && umount "$mnt"; rmdir "$mnt"' EXIT
 mount "$root" "$mnt"
 r="$mnt"
 
-say "Permissions"
-# everything Platinum shipped: nobody but root may change it
-(cd "$repo/rootfs" && find . -type f -o -type d) | while read -r f; do
-	[ -e "$r/$f" ] && chmod go-w "$r/$f" && chown 0:0 "$r/$f"
-done
-say "Platinum's newest scripts"
-(cd "$repo/rootfs" && tar --owner=0 --group=0 --mode=go-w -cf - usr/bin etc/bash etc/local.d) | tar -xpf - -C "$r"
-rm -f "$r/usr/bin/platinum-slot" "$r/usr/bin/platinum-install"
-sed -i '/platinum-slot/d; /This boot worked/d' "$r/etc/local.d/platinum.start"
-. "$repo/lib/finish-root.sh"
-finish_root "$r" normal
-rmdir "$r/data" 2>/dev/null || true
+say "Bringing the system up to date with the repo (permissions, scripts, settings)"
+. "$repo/lib/normalise.sh"
+normalise_root "$r" "$repo"
 
 # Wi-Fi: the network this system is connected to, if it uses NetworkManager
 if command -v nmcli >/dev/null; then

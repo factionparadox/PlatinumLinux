@@ -3,11 +3,24 @@
     "DisableAppUpdate": true,
     "DisableTelemetry": true,
     "DontCheckDefaultBrowser": true,
+    "SkipTermsOfUse": true,
     "Preferences": {
-      "media.ffmpeg.vaapi.enabled": { "Value": true, "Status": "default" },
-      "media.hardware-video-decoding.force-enabled": { "Value": true, "Status": "default" },
-      "widget.content.allow-gtk-dark-theme": { "Value": false, "Status": "default" },
-      "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" }
+      "media.ffmpeg.vaapi.enabled": {
+        "Value": true,
+        "Status": "default"
+      },
+      "media.hardware-video-decoding.force-enabled": {
+        "Value": true,
+        "Status": "default"
+      },
+      "widget.content.allow-gtk-dark-theme": {
+        "Value": false,
+        "Status": "default"
+      },
+      "toolkit.legacyUserProfileCustomizations.stylesheets": {
+        "Value": true,
+        "Status": "default"
+      }
     }
   }
 }

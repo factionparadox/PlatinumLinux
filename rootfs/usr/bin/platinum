@@ -25,6 +25,7 @@ help() {
 	    platinum update           fetch the latest package list, then update all
 	    platinum clean            remove things nothing needs any more
 	    platinum news             Gentoo's news about changes that need you
+	    platinum configs          review settings files an update wants to change
 
 	  Finding out
 	    platinum files <program>  every file a program installed
@@ -61,16 +62,22 @@ case "$cmd" in
 	update|upgrade)
 		if [ -d /var/db/repos/gentoo/profiles ]; then asroot emerge --sync
 		else asroot emerge-webrsync; fi
-		asroot emerge --ask --verbose --update --deep --newuse @world ;;
+		asroot emerge --ask --verbose --update --deep --newuse @world
+		echo "If it said a config file \"needs updating\", run: platinum configs" ;;
 	clean) asroot emerge --ask --verbose --depclean ;;
 	news) asroot eselect news read new ;;
+	configs) asroot dispatch-conf ;;
 	files) need "$1"
 		set -- /var/db/pkg/*/"$1"-[0-9]*/CONTENTS
 		[ -e "$1" ] || { echo "not installed"; exit 1; }
 		run sh -c "awk '\$1 != \"dir\" {print \$2}' $*" ;;
 	owner) need "$1"; f="$(readlink -f "$1")"
-		run sh -c "grep -l -- ' $f ' /var/db/pkg/*/*/CONTENTS | cut -d/ -f5,6" ;;
+		# /bin, /sbin and /usr/sbin are /usr/bin now; records may use any
+		case "$f" in /usr/bin/*) n="${f#/usr/bin/}"; f="/(usr/)?s?bin/$n" ;; esac
+		run sh -c "grep -lE -- ' $f ' /var/db/pkg/*/*/CONTENTS | cut -d/ -f5,6" ;;
 	why) need "$1"; asroot emerge --pretend --verbose --depclean "$1" ;;
-	log) run sh -c "grep -E '>>> emerge|::: completed emerge' /var/log/emerge.log | tail -n 30" ;;
+	log) if [ -s /var/log/emerge.log ]; then
+			run sh -c "grep -E '>>> emerge|::: completed emerge' /var/log/emerge.log | tail -n 30"
+		else echo "Nothing installed or updated on this machine yet."; fi ;;
 	*) echo "platinum: no such job '$cmd'"; echo; help; exit 1 ;;
 esac
