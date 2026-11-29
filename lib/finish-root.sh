@@ -40,6 +40,9 @@ finish_root() {
 	# read-only root and fails every boot; bootmisc covers /var and /run
 	rm -f "$r"/etc/runlevels/*/systemd-tmpfiles-setup
 
+	# OpenRC's per-user services (pam_openrc) aren't used and fail at login
+	sed -i '/pam_openrc\.so/d' "$r"/etc/pam.d/* 2>/dev/null || true
+
 	# things the system can't start without
 	for f in sbin/init sbin/openrc etc/init.d/devfs etc/init.d/udev usr/bin/startx \
 	         usr/bin/platinum-wm usr/bin/st usr/bin/tmux usr/bin/mc usr/bin/doas \

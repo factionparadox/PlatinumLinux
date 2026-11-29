@@ -47,5 +47,15 @@ if [ -n "$PLATINUM_USER" ] && [ ! -d "/home/$PLATINUM_USER" ]; then
 	chown -R "$PLATINUM_USER:$PLATINUM_USER" "/home/$PLATINUM_USER"
 	chmod 700 "/home/$PLATINUM_USER"
 fi
+# keep the login path working even in a home made by an older build:
+# the session logs to ~/.cache, and older .bash_profiles didn't create it
+if [ -n "$PLATINUM_USER" ] && [ -d "/home/$PLATINUM_USER" ]; then
+	h="/home/$PLATINUM_USER"
+	[ -d "$h/.cache" ] || { mkdir -p "$h/.cache"; chown "$PLATINUM_USER:$PLATINUM_USER" "$h/.cache"; }
+	if grep -q 'exec startx' "$h/.bash_profile" 2>/dev/null && ! grep -q 'mkdir -p "$HOME/.cache"' "$h/.bash_profile"; then
+		cp /usr/share/platinum/skel/.bash_profile "$h/.bash_profile"
+		chown "$PLATINUM_USER:$PLATINUM_USER" "$h/.bash_profile"
+	fi
+fi
 
 exec /sbin/init "$@"
