@@ -40,7 +40,10 @@ bypart() {
 
 live=no; has platinum.live=1 && live=yes
 slot="$(arg platinum.slot)"
-if [ "$live" = yes ]; then rootname=platinum-live; else rootname="platinum-${slot:-a}"; fi
+normal="$(arg platinum.root)"
+if [ -n "$normal" ]; then rootname="$normal"
+elif [ "$live" = yes ]; then rootname=platinum-live
+else rootname="platinum-${slot:-a}"; fi
 
 if [ "$live" = no ]; then
 	encrypted=""
@@ -80,8 +83,15 @@ fi
 
 # keep trying (a rescue shell in between) rather than fall through and panic
 until rootdev="$(bypart "$rootname")"; do rescue "can't find the system partition $rootname"; done
-until mount -t erofs -o ro "$rootdev" /newroot; do rescue "can't mount $rootdev"; done
+if [ -n "$normal" ]; then
+	# a normal install: ext4, read-only until OpenRC has checked it
+	until mount -t ext4 -o ro "$rootdev" /newroot; do rescue "can't mount $rootdev"; done
+	next=/sbin/init
+else
+	until mount -t erofs -o ro "$rootdev" /newroot; do rescue "can't mount $rootdev"; done
+	next=/sbin/platinum-init
+fi
 
 umount /proc /sys
 mount --move /dev /newroot/dev 2>/dev/null || umount /dev
-exec switch_root /newroot /sbin/platinum-init
+exec switch_root /newroot "$next"

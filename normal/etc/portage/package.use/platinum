@@ -1,0 +1,5 @@
+# What Platinum's own pieces need (st is configured by its savedconfig)
+x11-terms/st savedconfig
+media-libs/freetype harfbuzz
+media-video/mpv pipewire
+sys-auth/fprintd pam
