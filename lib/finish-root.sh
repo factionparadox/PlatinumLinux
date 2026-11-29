@@ -24,7 +24,7 @@ finish_root() {
 
 	# OpenRC runlevels: make sure the basics are there whatever postinst did
 	for lvl in "sysinit:cgroups devfs dmesg kmod-static-nodes sysfs systemd-tmpfiles-setup-dev udev udev-trigger" \
-	           "boot:bootmisc fsck hostname hwclock keymaps localmount loopback modules mtab procfs root seedrng swap sysctl systemd-tmpfiles-setup termencoding" \
+	           "boot:bootmisc fsck hostname hwclock keymaps localmount loopback modules mtab procfs root seedrng swap sysctl termencoding" \
 	           "default:dbus wpa_supplicant dhcpcd acpid local" \
 	           "shutdown:killprocs mount-ro"; do
 		mkdir -p "$r/etc/runlevels/${lvl%%:*}"
@@ -36,6 +36,9 @@ finish_root() {
 	# only tty1 is used; drop any agetty services openrc might start too.
 	# savecache writes to /lib, which is read-only here
 	rm -f "$r"/etc/runlevels/*/agetty.tty[2-6] "$r/etc/runlevels/shutdown/savecache"
+	# systemd-tmpfiles-setup tries to create /srv and friends on the
+	# read-only root and fails every boot; bootmisc covers /var and /run
+	rm -f "$r"/etc/runlevels/*/systemd-tmpfiles-setup
 
 	# things the system can't start without
 	for f in sbin/init sbin/openrc etc/init.d/devfs etc/init.d/udev usr/bin/startx \
