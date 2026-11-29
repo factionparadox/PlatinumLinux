@@ -45,3 +45,5 @@ app-editors/nano
 # Fonts and theme
 media-fonts/fira-mono
 media-fonts/chicagoflf
+sys-process/procps
+sys-process/htop
