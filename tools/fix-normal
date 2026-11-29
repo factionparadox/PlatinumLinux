@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Fix an installed normal Platinum from your other system, no rebuild:
+# file permissions (doas refused a group-writable doas.conf), Platinum's
+# newest scripts, and optionally the Wi-Fi network this system is on, so
+# Platinum starts online. The next restart starts Platinum once.
+#
+#   sudo tools/fix-normal
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+. "$repo/lib/common.sh"
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+root="$(blkid -c /dev/null -t PARTLABEL=platinum-root -o device | head -n1)"
+[ -b "$root" ] || die "no platinum-root partition; run tools/make-normal first"
+mnt="$(mktemp -d)"
+trap 'mountpoint -q "$mnt" && umount "$mnt"; rmdir "$mnt"' EXIT
+mount "$root" "$mnt"
+r="$mnt"
+
+say "Permissions"
+# everything Platinum shipped: nobody but root may change it
+(cd "$repo/rootfs" && find . -type f -o -type d) | while read -r f; do
+	[ -e "$r/$f" ] && chmod go-w "$r/$f" && chown 0:0 "$r/$f"
+done
+say "Platinum's newest scripts"
+(cd "$repo/rootfs" && tar --owner=0 --group=0 --mode=go-w -cf - usr/bin etc/bash etc/local.d) | tar -xpf - -C "$r"
+rm -f "$r/usr/bin/platinum-slot" "$r/usr/bin/platinum-install"
+sed -i '/platinum-slot/d; /This boot worked/d' "$r/etc/local.d/platinum.start"
+. "$repo/lib/finish-root.sh"
+finish_root "$r" normal
+rmdir "$r/data" 2>/dev/null || true
+
+# Wi-Fi: the network this system is connected to, if it uses NetworkManager
+if command -v nmcli >/dev/null; then
+	con="$(nmcli -t -f NAME,TYPE connection show --active | awk -F: '$2 == "802-11-wireless" {print $1; exit}')"
+	if [ -n "$con" ]; then
+		ssid="$(nmcli -s -g 802-11-wireless.ssid connection show "$con")"
+		psk="$(nmcli -s -g 802-11-wireless-security.psk connection show "$con")"
+		if [ -n "$ssid" ] && confirm "Give Platinum the Wi-Fi network \"$ssid\" too?"; then
+			conf="$r/etc/wpa_supplicant/wpa_supplicant.conf"
+			if ! grep -q "ssid=\"$ssid\"" "$conf"; then
+				if [ -n "$psk" ] && case "$psk" in *'"'*) false ;; *) true ;; esac; then
+					printf '\nnetwork={\n\tssid="%s"\n\tpsk="%s"\n\tkey_mgmt=WPA-PSK SAE\n\tieee80211w=1\n}\n' "$ssid" "$psk" >> "$conf"
+				elif [ -n "$psk" ] && command -v wpa_passphrase >/dev/null; then
+					# a password with a " in it: store the WPA2 key form instead
+					printf '\n' >> "$conf"; wpa_passphrase "$ssid" "$psk" | grep -v '#psk=' >> "$conf"
+				else
+					printf '\nnetwork={\n\tssid="%s"\n\tkey_mgmt=NONE\n}\n' "$ssid" >> "$conf"
+				fi
+			fi
+			chmod 600 "$conf"
+			say "Platinum will join \"$ssid\" when it starts"
+		fi
+	fi
+fi
+sync
+
+num="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum\b.*/\1/p' | head -n1)"
+[ -n "$num" ] && efibootmgr -q -n "$num" && say "The next restart starts Platinum once"
+say "Done."

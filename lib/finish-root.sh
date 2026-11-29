@@ -43,6 +43,9 @@ finish_root() {
 	# OpenRC's per-user services (pam_openrc) aren't used and fail at login
 	sed -i '/pam_openrc\.so/d' "$r"/etc/pam.d/* 2>/dev/null || true
 
+	# doas refuses a doas.conf anyone but root can write
+	[ -f "$r/etc/doas.conf" ] && chown 0:0 "$r/etc/doas.conf" && chmod 0400 "$r/etc/doas.conf"
+
 	# things the system can't start without
 	local need="sbin/init sbin/openrc etc/init.d/devfs etc/init.d/udev usr/bin/startx
 	            usr/bin/platinum-wm usr/bin/st usr/bin/tmux usr/bin/mc usr/bin/doas

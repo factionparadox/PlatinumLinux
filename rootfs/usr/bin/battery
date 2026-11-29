@@ -9,9 +9,11 @@ for b in /sys/class/power_supply/BAT*; do
 	now="$(r energy_now)"; full="$(r energy_full)"; design="$(r energy_full_design)"; rate="$(r power_now)"
 	if [ -z "$now" ]; then
 		now="$(r charge_now)"; full="$(r charge_full)"; design="$(r charge_full_design)"; rate="$(r current_now)"
-		v="$(r voltage_now)"
-		[ -n "$v" ] && [ -n "$rate" ] && rate=$(( rate / 1000 * v / 1000000 ))
-		[ -n "$v" ] && { now=$(( now / 1000 * v / 1000000 )); full=$(( full / 1000 * v / 1000000 )); design=$(( design / 1000 * v / 1000000 )); }
+		# uAh x uV -> uWh, and uA x uV -> uW: (x / 1000) * (v / 1000)
+		v="$(r voltage_min_design)"; [ -n "$v" ] || v="$(r voltage_now)"; v=$(( ${v:-0} / 1000 ))
+		[ -n "$rate" ] && rate=$(( rate / 1000 * v ))
+		now=$(( ${now:-0} / 1000 * v )); full=$(( ${full:-0} / 1000 * v )); design=$(( ${design:-0} / 1000 * v ))
+		vn="$(r voltage_now)"; [ -n "$vn" ] && [ -n "$(r current_now)" ] && rate=$(( $(r current_now) / 1000 * (vn / 1000) ))
 	fi
 	echo "Battery    $(basename "$b")  $(r manufacturer) $(r model_name)"
 	echo "Status     $status"
