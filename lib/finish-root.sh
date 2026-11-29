@@ -6,6 +6,28 @@
 finish_root() {
 	local r="$1" kind="${2:-image}" d s lvl user missing=""
 
+	# merged /usr, as on every 23.0 Gentoo: /bin, /sbin and /usr/sbin are
+	# links to /usr/bin. baselayout only makes the links for stage tarballs,
+	# so an image assembled from packages got real folders the login PATH
+	# (/usr/bin only) never searches: grep, mount and the rest "not found".
+	local d e
+	for d in bin sbin usr/sbin; do
+		[ -d "$r/$d" ] && [ ! -L "$r/$d" ] || continue
+		for e in "$r/$d"/* "$r/$d"/.[!.]*; do
+			[ -e "$e" ] || [ -L "$e" ] || continue
+			if [ -e "$r/usr/bin/${e##*/}" ] || [ -L "$r/usr/bin/${e##*/}" ]; then
+				cmp -s "$e" "$r/usr/bin/${e##*/}" || die "/$d/${e##*/} and /usr/bin/${e##*/} differ"
+				rm -f "$e"
+			else
+				mv "$e" "$r/usr/bin/"
+			fi
+		done
+		rmdir "$r/$d"
+	done
+	[ -e "$r/bin" ] || ln -s usr/bin "$r/bin"
+	[ -e "$r/sbin" ] || ln -s usr/bin "$r/sbin"
+	[ -e "$r/usr/sbin" ] || ln -s bin "$r/usr/sbin"
+
 	# top-level folders: baselayout only makes them for stage tarballs
 	mkdir -p "$r"/{proc,sys,dev,run,tmp,home,mnt,root,data,media/usb,var/tmp}
 	chmod 1777 "$r/tmp" "$r/var/tmp"; chmod 700 "$r/root"
@@ -43,6 +65,12 @@ finish_root() {
 	# OpenRC's per-user services (pam_openrc) aren't used and fail at login
 	sed -i '/pam_openrc\.so/d' "$r"/etc/pam.d/* 2>/dev/null || true
 
+	# system files writable by group or others (copies made under a
+	# group-writable umask): nothing under these should be
+	local top
+	for top in usr etc bin sbin lib lib64 opt; do
+		[ -d "$r/$top" ] && find "$r/$top" -xdev ! -type l -perm /022 -exec chmod go-w {} +
+	done
 	# doas refuses a doas.conf anyone but root can write
 	[ -f "$r/etc/doas.conf" ] && chown 0:0 "$r/etc/doas.conf" && chmod 0400 "$r/etc/doas.conf"
 

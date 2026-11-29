@@ -1,0 +1,4 @@
+sys-kernel/linux-firmware ~amd64
+media-libs/libva-intel-media-driver ~amd64
+media-libs/gmmlib ~amd64
+media-fonts/chicagoflf ~amd64

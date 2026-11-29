@@ -20,7 +20,7 @@ stage_image() {
 	done
 
 	say "Adding Platinum's files"
-	(cd "$REPO/rootfs" && tar --owner=0 --group=0 --mode=go-w -cf - .) | tar -xpf - -C "$img"
+	(cd "$REPO/rootfs" && tar --owner=0 --group=0 --mode=go-w -cf - .) | tar --keep-directory-symlink -xpf - -C "$img"
 	mkdir -p "$img/data" "$img/media/usb"
 	# the installer on the live USB copies this kernel to the new disk
 	install -Dm644 "$OUT/platinum.efi" "$img/usr/share/platinum/platinum.efi"
