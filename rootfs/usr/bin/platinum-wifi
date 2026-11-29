@@ -22,6 +22,9 @@ id="$(w add_network | tail -n1)"
 w set_network "$id" ssid "\"$ssid\"" >/dev/null
 if [ -n "$pass" ]; then
 	w set_network "$id" psk "\"$pass\"" >/dev/null
+	# WPA2 and WPA3 (SAE) routers, and the mixed mode most use now
+	w set_network "$id" key_mgmt "WPA-PSK SAE" >/dev/null
+	w set_network "$id" ieee80211w 1 >/dev/null
 else
 	w set_network "$id" key_mgmt NONE >/dev/null
 fi
@@ -29,10 +32,11 @@ w enable_network "$id" >/dev/null
 w select_network "$id" >/dev/null
 w save_config >/dev/null
 
-for _ in 1 2 3 4 5 6 7 8; do
+for _ in $(seq 20); do
 	sleep 1
 	if w status | grep -q '^wpa_state=COMPLETED'; then
 		note "Connected to $ssid"; exit 0
 	fi
 done
-note "Couldn't connect to $ssid. Check the password."
+state="$(w status | sed -n 's/^wpa_state=//p')"
+note "Couldn't connect to $ssid ($state). Check the password."
