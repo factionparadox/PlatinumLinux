@@ -41,7 +41,7 @@ say "Making ${gb} GB of room on $disk"
 echo "    $src (/home, btrfs): $(( cur * ss / 1073741824 )) GB -> $(( new * ss / 1073741824 )) GB"
 echo "    Nothing is deleted; /home just gets smaller."
 printf 'Go ahead? [y/N] '; read -r ok
-case "$ok" in y|Y) ;; *) exit 0 ;; esac
+case "$ok" in y|Y) ;; *) echo "Nothing changed."; exit 1 ;; esac
 
 # filesystem first, 1 GB further than the partition so it always fits
 say "Shrinking the filesystem"
