@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Repair a system image built without the empty top-level folders Linux
+# mounts things on (/proc, /sys, /dev, /run, /home ...), from another system.
+#
+#   sudo tools/fix-root [path/to/platinum-live.img]
+#
+# Rebuilds the sealed image with those folders added (nothing else changes),
+# writes it back into the live USB image and, if Platinum is installed on
+# this machine, into slot A, then sets the next restart to try Platinum.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+. "$repo/lib/common.sh"
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+command -v mkfs.erofs >/dev/null || apt-get install -y erofs-utils >/dev/null \
+	|| die "missing mkfs.erofs (sudo apt install -y erofs-utils)"
+
+user_home="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
+img="${1:-$(find "$user_home" -maxdepth 3 -name platinum-live.img -type f 2>/dev/null | head -n1)}"
+[ -f "$img" ] || die "can't find platinum-live.img; give its path"
+
+work="$(mktemp -d)"; loop=""
+cleanup() {
+	umount "$work/merged" 2>/dev/null || true
+	umount "$work/lower" 2>/dev/null || true
+	[ -n "$loop" ] && losetup -d "$loop" 2>/dev/null || true
+	rm -rf "$work"
+}
+trap cleanup EXIT
+
+loop="$(losetup --find --show --partscan "$img")"
+udevadm settle 2>/dev/null || sleep 1
+mkdir -p "$work/lower" "$work/upper" "$work/ovl" "$work/merged"
+mount -t erofs -o ro "${loop}p2" "$work/lower"
+
+missing=""
+for d in proc sys dev run tmp home mnt root var/tmp; do
+	[ -d "$work/lower/$d" ] && continue
+	missing="$missing /$d"
+	mkdir -p "$work/upper/$d"
+done
+chmod 1777 "$work/upper/tmp" 2>/dev/null || true
+chmod 1777 "$work/upper/var/tmp" 2>/dev/null || true
+chmod 700 "$work/upper/root" 2>/dev/null || true
+if [ -z "$missing" ]; then
+	say "The image already has its folders"
+else
+	say "Adding$missing to the image"
+	mount -t overlay overlay -o "lowerdir=$work/lower,upperdir=$work/upper,workdir=$work/ovl" "$work/merged"
+	say "Sealing it again (EROFS, lz4hc, a few minutes)"
+	mkfs.erofs -zlz4hc,9 "$work/root.erofs" "$work/merged" >/dev/null
+	umount "$work/merged"; umount "$work/lower"
+
+	size=$(stat -c %s "$work/root.erofs")
+	part=$(blockdev --getsize64 "${loop}p2")
+	[ "$size" -le "$part" ] || die "the new image is $(( (size - part) / 1048576 )) MB too big for the USB image's partition"
+	say "Writing it into $img"
+	dd if="$work/root.erofs" of="${loop}p2" bs=4M conv=fsync status=none
+	mkdir -p "$OUT"; cp "$work/root.erofs" "$OUT/platinum-root.erofs"
+fi
+losetup -d "$loop"; loop=""
+
+a="$(blkid -c /dev/null -t PARTLABEL=platinum-a -o device 2>/dev/null | head -n1 || true)"
+if [ -n "$a" ] && [ -n "$missing" ]; then
+	grep -q "^$a " /proc/mounts && die "$a is mounted"
+	say "Writing it into Platinum A ($a)"
+	dd if="$OUT/platinum-root.erofs" of="$a" bs=4M conv=fsync status=progress
+fi
+if [ -n "$a" ]; then
+	num="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum A\b.*/\1/p' | head -n1)"
+	[ -n "$num" ] && efibootmgr -q -n "$num" && say "The next restart tries Platinum A"
+fi
+say "Done."
