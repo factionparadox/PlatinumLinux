@@ -1,5 +1,12 @@
 # Platinum Linux
 
+> **Now a normal Gentoo install.** The sealed read-only image and A/B slots
+> are gone: `sudo tools/make-normal` (from your other system) turns an
+> installed Platinum into an ordinary writable Gentoo root, keeping your
+> encrypted swap and /home, and updates download Gentoo's ready-built
+> packages (`doas emerge-webrsync && doas emerge -uDNav @world`).
+
+
 A personal OS for one machine: the **Framework Laptop 13 Pro** (Core Ultra 5 325H).
 Think of it as what macOS is to a MacBook: built from Gentoo, compiled for this
 laptop only, sealed as a read-only image, with a Mac OS 9 Platinum desktop.

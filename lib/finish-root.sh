@@ -2,9 +2,9 @@
 # stages/image.sh and tools/fix-root. Sourced; needs say/warn/die.
 # shellcheck shell=bash
 
-# finish_root <tree>
+# finish_root <tree> [normal]   (normal: a writable install, no sealed image)
 finish_root() {
-	local r="$1" d s lvl user missing=""
+	local r="$1" kind="${2:-image}" d s lvl user missing=""
 
 	# top-level folders: baselayout only makes them for stage tarballs
 	mkdir -p "$r"/{proc,sys,dev,run,tmp,home,mnt,root,data,media/usb,var/tmp}
@@ -44,9 +44,11 @@ finish_root() {
 	sed -i '/pam_openrc\.so/d' "$r"/etc/pam.d/* 2>/dev/null || true
 
 	# things the system can't start without
-	for f in sbin/init sbin/openrc etc/init.d/devfs etc/init.d/udev usr/bin/startx \
-	         usr/bin/platinum-wm usr/bin/st usr/bin/tmux usr/bin/mc usr/bin/doas \
-	         sbin/platinum-init usr/share/platinum/skel/.xinitrc usr/share/platinum/skel/.bash_profile; do
+	local need="sbin/init sbin/openrc etc/init.d/devfs etc/init.d/udev usr/bin/startx
+	            usr/bin/platinum-wm usr/bin/st usr/bin/tmux usr/bin/mc usr/bin/doas
+	            usr/share/platinum/skel/.xinitrc usr/share/platinum/skel/.bash_profile"
+	[ "$kind" = normal ] || need="$need sbin/platinum-init"
+	for f in $need; do
 		[ -e "$r/$f" ] || [ -L "$r/$f" ] || missing="$missing /$f"
 	done
 	[ -e "$r/usr/bin/Xorg" ] || [ -e "$r/usr/libexec/Xorg" ] || [ -e "$r/usr/bin/X" ] || missing="$missing Xorg"

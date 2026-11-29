@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Turn Platinum into a normal, writable Gentoo install, from your other
+# system, using the system you already built (no rebuild).
+#
+#   sudo tools/make-normal [path/to/platinum-live.img]
+#
+# If Platinum is installed: its two system slots (platinum-a and -b) become
+# one 40 GB root partition, the settings partition is folded into it and
+# removed, and the encrypted swap and /home (your files) are kept.
+# If it isn't: it's set up in free space (run tools/make-room first):
+# root 80 GB, encrypted swap 32 GB and /home with the rest.
+# Then: Portage downloads Gentoo's ready-built packages for updates, the
+# boot entry is "Platinum", and your other system stays the default.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+. "$repo/lib/common.sh"
+. "$repo/lib/luks.sh"
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+grep -qw 'platinum.live=1' /proc/cmdline && die "run this from your other system"
+for t in sfdisk partx losetup cryptsetup efibootmgr mkfs.ext4 mkswap blkid cpio rsync; do
+	command -v "$t" >/dev/null || die "missing $t (sudo apt install -y fdisk cryptsetup efibootmgr cpio rsync)"
+done
+
+user_home="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
+img="${1:-$(find "$user_home" -maxdepth 3 -name platinum-live.img -type f 2>/dev/null | head -n1)}"
+[ -f "$img" ] || die "can't find platinum-live.img; give its path"
+
+disk="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')")"
+[ "$(lsblk -dno RM "$disk" | tr -d ' ')" = 0 ] || die "can't work out which disk this system is on"
+esp="$(lsblk -rpno NAME,PARTTYPE "$disk" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1; exit}')"
+[ -b "$esp" ] || die "no EFI partition on $disk"
+part() { lsblk -rpno NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l {print $1; exit}'; }
+num() { cat "/sys/class/block/$(basename "$1")/partition"; }
+start() { sfdisk -l -o Device,Start "$disk" | awk -v d="$1" '$1 == d {print $2}'; }
+sectors() { sfdisk -l -o Device,Sectors "$disk" | awk -v d="$1" '$1 == d {print $2}'; }
+
+work="$(mktemp -d)"; loop=""
+cleanup() {
+	set +e
+	for m in "$work/root" "$work/img" "$work/data" "$work/esp"; do mountpoint -q "$m" && umount "$m"; done
+	[ -e /dev/mapper/pl-conv-data ] && cryptsetup close pl-conv-data
+	[ -n "$loop" ] && losetup -d "$loop"
+	rm -rf "$work"
+}
+trap cleanup EXIT
+mkdir -p "$work"/{root,img,data,esp,etc-upper}
+
+if [ -n "$(part platinum-a)" ]; then
+	mode=convert
+	a="$(part platinum-a)"; b="$(part platinum-b)"; data="$(part platinum-data)"
+	[ -n "$b" ] || die "found platinum-a but not platinum-b"
+	[ "$(( $(num "$b") ))" = "$(( $(num "$a") + 1 ))" ] && \
+		[ "$(start "$b")" = "$(( $(start "$a") + $(sectors "$a") ))" ] \
+		|| die "platinum-a and platinum-b aren't next to each other"
+	say "Turning the installed Platinum on $disk into a normal install"
+	echo "    platinum-a + platinum-b -> platinum-root (40 GB, ext4)"
+	[ -n "$data" ] && echo "    platinum-data (settings) is copied in, then removed"
+	echo "    your encrypted swap and /home are kept as they are"
+	confirm "Go ahead?" || { echo "Nothing changed."; exit 1; }
+	if [ -n "$data" ]; then
+		say "Copying your settings (Wi-Fi networks and so on) out of platinum-data"
+		ask_existing
+		printf '%s' "$PASS" | cryptsetup open --key-file=- "$data" pl-conv-data || die "wrong password"
+		mount -o ro /dev/mapper/pl-conv-data "$work/data"
+		# regular files only: overlay whiteouts (deletions) are left behind
+		[ -d "$work/data/overlay/etc/upper" ] && \
+			(cd "$work/data/overlay/etc/upper" && find . -type f -o -type l | cpio -pdm --quiet "$work/etc-upper")
+		umount "$work/data"; cryptsetup close pl-conv-data
+	fi
+	rs="$(start "$a")"; rn=$(( $(sectors "$a") + $(sectors "$b") ))
+	dels="$(num "$a") $(num "$b")"; [ -n "$data" ] && dels="$dels $(num "$data")"
+	# shellcheck disable=SC2086
+	sfdisk -q --no-reread --no-tell-kernel --delete "$disk" $dels
+	for n in $dels; do partx -d --nr "$n" "$disk" 2>/dev/null || true; done
+	echo "start=$rs, size=$rn, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=\"platinum-root\"" \
+		| sfdisk -q --no-reread --no-tell-kernel --append "$disk"
+else
+	mode=fresh
+	free="$(sfdisk -q --list-free "$disk" | awk 'NR > 1 {print $3, $1}' | sort -n | tail -n1)"
+	freegb=$(( ${free%% *}0 / 20971520 ))
+	[ "$freegb" -ge 150 ] || die "only $freegb GB free on $disk; run: sudo tools/make-room 300"
+	say "Installing Platinum as a normal install in the $freegb GB free on $disk"
+	echo "    root 80 GB, encrypted swap 32 GB, encrypted /home $(( freegb - 112 )) GB"
+	confirm "Go ahead?" || { echo "Nothing changed."; exit 1; }
+	sfdisk -q --no-reread --no-tell-kernel --append "$disk" <<-PART
+		start=${free#* }, size=80GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-root"
+		size=32GiB, type=0657FD6D-A4AB-43C4-84E5-0933C84B4F4F, name="platinum-swap"
+		type=933AC7E1-2EB4-4F13-B844-0E14E2AEF915, name="platinum-home"
+	PART
+fi
+partx -a "$disk" 2>/dev/null || true
+udevadm settle 2>/dev/null || sleep 2
+root="$(part platinum-root)"
+[ -b "$root" ] || die "made the partition but the system can't see it yet; restart and run this again"
+if [ "$mode" = fresh ]; then
+	ask_passphrase
+	say "Encrypting swap and /home"
+	luks_make "$(part platinum-swap)" swap swap
+	luks_make "$(part platinum-home)" home ext4
+	PASS=""
+fi
+
+say "Making the root filesystem"
+mkfs.ext4 -q -F -L platinum-root "$root"
+mount "$root" "$work/root"
+loop="$(losetup --find --show --partscan --read-only "$img")"
+udevadm settle 2>/dev/null || sleep 1
+mount -t erofs -o ro "${loop}p2" "$work/img"
+say "Copying the system in (a few minutes)"
+rsync -aHAX --info=progress2 "$work/img/" "$work/root/"
+umount "$work/img"
+mount -o ro "${loop}p1" "$work/esp"
+cp "$work/esp/platinum.efi" "$work/platinum.efi"
+umount "$work/esp"
+losetup -d "$loop"; loop=""
+r="$work/root"
+[ -n "$(ls -A "$work/etc-upper" 2>/dev/null)" ] && cp -a "$work/etc-upper/." "$r/etc/"
+
+say "Making it a normal install"
+# newest versions of Platinum's own scripts, then the same checks the build makes
+(cd "$repo/rootfs" && tar --owner=0 --group=0 -cf - usr sbin etc/bash etc/local.d) | tar -xpf - -C "$r"
+. "$repo/lib/finish-root.sh"
+finish_root "$r" normal
+# no more sealed image, A/B slots or settings overlay
+rm -f "$r/sbin/platinum-init" "$r/usr/bin/platinum-slot" "$r/usr/bin/platinum-install" \
+	"$r/usr/share/applications/platinum-install.desktop"
+sed -i '/platinum-slot/d; /This boot worked/d' "$r/etc/local.d/platinum.start"
+rmdir "$r/data" 2>/dev/null || true
+cat > "$r/etc/fstab" <<-EOF
+	# Platinum Linux, a normal install
+	PARTLABEL=platinum-root        /      ext4  noatime                        0 1
+	/dev/mapper/platinum-home      /home  ext4  noatime,nofail                 0 2
+	/dev/mapper/platinum-swap      none   swap  sw,nofail                      0 0
+	tmpfs                          /tmp   tmpfs mode=1777,nosuid,nodev         0 0
+EOF
+# Portage: ready-built packages from Gentoo, the 23.0 OpenRC profile
+cp -a "$repo/normal/etc/portage/." "$r/etc/portage/"
+ln -sfn ../../var/db/repos/gentoo/profiles/default/linux/amd64/23.0 "$r/etc/portage/make.profile"
+mkdir -p "$r/var/db/repos/gentoo" "$r/var/cache/binpkgs" "$r/var/cache/distfiles"
+[ -x "$r/usr/bin/getuto" ] || sed -i 's/ binpkg-request-signature//' "$r/etc/portage/make.conf"
+[ -x "$r/usr/bin/emerge" ] || warn "emerge isn't in this system; updates will need it installed first"
+# platinum-init used to give the user a home; now a boot script does,
+# before the console logs in (and keeps ~/.cache for the session log)
+user="$(sed -n 's/^PLATINUM_USER="\(.*\)"$/\1/p' "$r/etc/platinum.conf")"
+cat > "$r/etc/local.d/platinum-home.start" <<-'EOF'
+	#!/bin/sh
+	. /etc/platinum.conf
+	h="/home/$PLATINUM_USER"
+	[ -n "$PLATINUM_USER" ] || exit 0
+	if [ ! -d "$h" ]; then
+		cp -a /usr/share/platinum/skel "$h"
+		chown -R "$PLATINUM_USER:$PLATINUM_USER" "$h"; chmod 700 "$h"
+	fi
+	[ -d "$h/.cache" ] || { mkdir -p "$h/.cache"; chown "$PLATINUM_USER:$PLATINUM_USER" "$h/.cache"; }
+EOF
+chmod 755 "$r/etc/local.d/platinum-home.start"
+
+say "Boot entry"
+mount "$esp" "$work/esp"
+mkdir -p "$work/esp/EFI/Platinum"
+cp "$work/platinum.efi" "$work/esp/EFI/Platinum/platinum.efi"
+# the kernel's own early boot doesn't know normal installs; this replaces it
+mkdir -p "$work/cpio"
+install -m755 "$repo/initramfs/init" "$work/cpio/init"
+(cd "$work/cpio" && echo init | cpio -o -H newc --quiet) > "$work/esp/EFI/Platinum/platinum-boot.cpio"
+rm -f "$work/esp/EFI/Platinum/platinum-a.efi" "$work/esp/EFI/Platinum/platinum-b.efi"
+sync; umount "$work/esp"
+
+for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
+order="$(efibootmgr | sed -n 's/^BootOrder: //p')"
+efibootmgr -q -c -d "$disk" -p "$(num "$esp")" -L "Platinum" -l '\EFI\Platinum\platinum.efi' \
+	-u "initrd=\\EFI\\Platinum\\platinum-boot.cpio platinum.root=platinum-root net.ifnames=0 quiet"
+new="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum\b.*/\1/p' | head -n1)"
+# your other system stays the default; F12 at power-on picks Platinum
+[ -n "$order" ] && efibootmgr -q -o "$order,$new"
+efibootmgr -q -n "$new"
+
+umount "$work/root"
+say "Done. Platinum is a normal Gentoo install now. The next restart starts it once;"
+say "after that your other system is the default and F12 picks Platinum."
+say "Once Wi-Fi is on (Ctrl+Super+N), the first update is:"
+say "    doas emerge-webrsync && doas emerge -uDNav @world"
