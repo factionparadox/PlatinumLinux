@@ -59,5 +59,18 @@ finish_root() {
 	grep -q "^$user:[^!*:]" "$r/etc/shadow" || missing="$missing password:$user"
 	ls -d "$r"/lib/modules/* >/dev/null 2>&1 || missing="$missing kernel-modules"
 	[ -z "$missing" ] || die "the image is missing:$missing"
+
+	# everything Platinum's own scripts call; missing ones break a feature,
+	# not the boot, so list them rather than stop
+	local opt="" c
+	for c in file wpa_cli wpctl maim xclip xss-lock dbus-launch xauth xrdb xset \
+	         setxkbmap gentoo-pipewire-launcher platinummenu platinum-lock fastfetch \
+	         firefox-bin mpv mcedit efibootmgr lsblk blkid fprintd-enroll acpid dhcpcd \
+	         wpa_supplicant cryptsetup su stat find sed awk; do
+		[ -e "$r/usr/bin/$c" ] || [ -e "$r/usr/sbin/$c" ] || [ -e "$r/bin/$c" ] || \
+			[ -e "$r/sbin/$c" ] || [ -e "$r/usr/libexec/$c" ] || opt="$opt $c"
+	done
+	[ -z "$opt" ] && say "Every program Platinum's scripts use is installed" \
+		|| warn "missing (these features won't work until installed):$opt"
 	say "Image checked: init, services, autologin for $user, X, platinum-wm, st, tmux, mc"
 }
