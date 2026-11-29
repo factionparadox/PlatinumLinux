@@ -13,7 +13,13 @@ say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
 # confirm "Question?": one keypress, y goes ahead, anything else doesn't
-confirm() { local k; read -rsn1 -p "$1 [y/N] " k; echo; [ "$k" = y ] || [ "$k" = Y ]; }
+# (keys pressed before the question, like a Return after the last one, are dropped)
+confirm() {
+	local k
+	while read -rsn1 -t 0.05 _; do :; done
+	read -rsn1 -p "$1 [y/N] " k; echo
+	[ "$k" = y ] || [ "$k" = Y ]
+}
 
 need_root() { [ "$(id -u)" -eq 0 ] || die "run this as root (or use ./star, which asks for you)"; }
 
