@@ -119,7 +119,7 @@ r="$work/root"
 
 say "Making it a normal install"
 # newest versions of Platinum's own scripts, then the same checks the build makes
-(cd "$repo/rootfs" && tar --owner=0 --group=0 -cf - usr sbin etc/bash etc/local.d) | tar -xpf - -C "$r"
+(cd "$repo/rootfs" && tar --owner=0 --group=0 --mode=go-w -cf - usr sbin etc/bash etc/local.d) | tar -xpf - -C "$r"
 . "$repo/lib/finish-root.sh"
 finish_root "$r" normal
 # no more sealed image, A/B slots or settings overlay
