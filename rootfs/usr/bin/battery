@@ -1,0 +1,35 @@
+#!/bin/sh
+# Battery details straight from the kernel, no background service.
+# Also answers to "upower -d" (see /etc/bash/bashrc.d/platinum-console.sh).
+for b in /sys/class/power_supply/BAT*; do
+	[ -d "$b" ] || { echo "No battery found"; exit 1; }
+	r() { cat "$b/$1" 2>/dev/null; }
+	status="$(r status)"; cap="$(r capacity)"
+	# energy in uWh / power in uW, or charge in uAh / current in uA
+	now="$(r energy_now)"; full="$(r energy_full)"; design="$(r energy_full_design)"; rate="$(r power_now)"
+	if [ -z "$now" ]; then
+		now="$(r charge_now)"; full="$(r charge_full)"; design="$(r charge_full_design)"; rate="$(r current_now)"
+		v="$(r voltage_now)"
+		[ -n "$v" ] && [ -n "$rate" ] && rate=$(( rate / 1000 * v / 1000000 ))
+		[ -n "$v" ] && { now=$(( now / 1000 * v / 1000000 )); full=$(( full / 1000 * v / 1000000 )); design=$(( design / 1000 * v / 1000000 )); }
+	fi
+	echo "Battery    $(basename "$b")  $(r manufacturer) $(r model_name)"
+	echo "Status     $status"
+	echo "Charge     ${cap}%"
+	[ -n "$rate" ] && [ "$rate" -gt 0 ] && echo "Power      $(awk "BEGIN {printf \"%.1f W\", $rate / 1000000}")"
+	if [ -n "$rate" ] && [ "$rate" -gt 0 ] && [ -n "$now" ]; then
+		case "$status" in
+			Discharging) mins=$(( now * 60 / rate )); echo "Time left  $(( mins / 60 ))h $(( mins % 60 ))m" ;;
+			Charging)    mins=$(( (full - now) * 60 / rate )); echo "Until full $(( mins / 60 ))h $(( mins % 60 ))m" ;;
+		esac
+	fi
+	[ -n "$full" ] && echo "Capacity   $(awk "BEGIN {printf \"%.1f Wh\", $full / 1000000}")"
+	[ -n "$full" ] && [ -n "$design" ] && [ "$design" -gt 0 ] && \
+		echo "Health     $(( full * 100 / design ))% of the $(awk "BEGIN {printf \"%.1f Wh\", $design / 1000000}") it was made with"
+	[ -n "$(r cycle_count)" ] && echo "Cycles     $(r cycle_count)"
+done
+for a in /sys/class/power_supply/A*; do
+	[ -f "$a/online" ] || continue
+	if [ "$(cat "$a/online")" = 1 ]; then echo "Charger    plugged in"; else echo "Charger    not plugged in"; fi
+	break
+done
