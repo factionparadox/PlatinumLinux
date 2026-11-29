@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Repair a Platinum live USB image built before USB storage was built into
+# the kernel, without rebuilding anything.
+#
+# The kernel in that image has usb-storage, uas and the SCSI disk driver as
+# modules inside the system partition, which the early boot can't reach, so
+# it never finds the platinum-live partition and panics. This copies those
+# modules out of the image into a small extra initramfs on the EFI partition,
+# with an early-boot script that loads them first, and points Limine at it.
+# It also gives Limine the Platinum theme.
+#
+#   sudo tools/fix-live [path/to/platinum-live.img]
+#
+# With no path it looks for platinum-live.img in your home folder.
+set -euo pipefail
+
+say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+user_home="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)"
+
+img="${1:-}"
+if [ -z "$img" ]; then
+	img="$(find "$user_home" -maxdepth 3 -name platinum-live.img -type f 2>/dev/null | head -n1)"
+	[ -n "$img" ] || die "can't find platinum-live.img in $user_home; give its path"
+fi
+[ -f "$img" ] || die "no such file: $img"
+say "Fixing $img"
+
+for t in losetup mount cpio; do
+	command -v "$t" >/dev/null || die "missing $t (sudo apt install -y ${t/losetup/util-linux})"
+done
+
+work="$(mktemp -d)"
+loop=""
+cleanup() {
+	umount "$work/esp" 2>/dev/null || true
+	umount "$work/root" 2>/dev/null || true
+	[ -n "$loop" ] && losetup -d "$loop" 2>/dev/null || true
+	rm -rf "$work"
+}
+trap cleanup EXIT
+
+loop="$(losetup --find --show --partscan "$img")"
+udevadm settle 2>/dev/null || sleep 1
+[ -b "${loop}p1" ] && [ -b "${loop}p2" ] || die "image doesn't have the two Platinum partitions"
+mkdir -p "$work/esp" "$work/root" "$work/cpio"
+mount -t erofs -o ro "${loop}p2" "$work/root" || die "can't open the system partition (needs erofs: sudo modprobe erofs)"
+mount -t vfat "${loop}p1" "$work/esp"
+
+kver="$(ls "$work/root/lib/modules" | head -n1)"
+[ -n "$kver" ] || die "no kernel modules in the image"
+moddir="$work/root/lib/modules/$kver"
+[ -f "$moddir/modules.dep" ] || die "no modules.dep in the image"
+say "Kernel $kver"
+
+# load order: each module's dependencies (deepest first), then the module
+order=()
+seen=" "
+add() {
+	local rel="$1" line deps i
+	case "$seen" in *" $rel "*) return ;; esac
+	seen="$seen$rel "
+	line="$(grep -m1 "^$rel:" "$moddir/modules.dep" || true)"
+	read -ra deps <<< "${line#*:}"
+	for (( i=${#deps[@]}-1; i>=0; i-- )); do add "${deps[i]}"; done
+	order+=("$rel")
+}
+found=0
+for want in sd_mod usb-storage uas; do
+	rel="$(grep -oE "^[^:]*/${want}\.ko(\.[a-z]+)?:" "$moddir/modules.dep" | head -n1 | tr -d :)" || true
+	[ -n "$rel" ] || rel="$(grep -oE "^[^:]*/${want//-/_}\.ko(\.[a-z]+)?:" "$moddir/modules.dep" | head -n1 | tr -d :)" || true
+	if [ -n "$rel" ]; then add "$rel"; found=1; else echo "    $want is built in"; fi
+done
+[ "$found" = 1 ] || die "usb-storage is already built in; this image doesn't need this fix"
+
+# copy them out, uncompressed (busybox insmod only reads plain .ko)
+mkdir -p "$work/cpio/lib/platinum-early"
+: > "$work/cpio/lib/platinum-early/order"
+for rel in "${order[@]}"; do
+	name="$(basename "$rel")"; plain="${name%%.ko*}.ko"
+	case "$name" in
+		*.ko.zst) zstd -dqc "$moddir/$rel" ;;
+		*.ko.xz)  xz -dc "$moddir/$rel" ;;
+		*.ko.gz)  gzip -dc "$moddir/$rel" ;;
+		*.ko)     cat "$moddir/$rel" ;;
+	esac > "$work/cpio/lib/platinum-early/$plain"
+	echo "$plain" >> "$work/cpio/lib/platinum-early/order"
+	echo "    adding $plain"
+done
+
+# early boot script: the repo's current one, loading the modules first.
+# The kernel unpacks this after its built-in initramfs, so it replaces /init.
+awk '
+	{ print }
+	/^mount -t devtmpfs dev \/dev$/ {
+		print "# USB stick drivers for images whose kernel has them as modules"
+		print "if [ -f /lib/platinum-early/order ]; then"
+		print "\tfor m in $(cat /lib/platinum-early/order); do insmod /lib/platinum-early/$m 2>/dev/null; done"
+		print "fi"
+	}' "$repo/initramfs/init" > "$work/cpio/init"
+grep -q platinum-early "$work/cpio/init" || die "couldn't patch the early boot script"
+chmod 755 "$work/cpio/init"
+(cd "$work/cpio" && find . -mindepth 1 | sort | cpio -o -H newc --quiet) > "$work/platinum-fix.cpio"
+
+say "Updating the boot partition"
+cp "$work/platinum-fix.cpio" "$work/esp/platinum-fix.cpio"
+cp "$repo/theme/boot/limine-wallpaper.png" "$work/esp/platinum-boot.png"
+conf="$work/esp/limine.conf"
+[ -f "$conf" ] || die "no limine.conf on the boot partition"
+cmdline="$(sed -n 's/^ *cmdline: //p' "$conf" | head -n1 | sed 's/ nomodeset$//')"
+[ -n "$cmdline" ] || die "couldn't read the boot command line"
+# theme settings live in stages/live.sh; take them from there
+theme="$(sed -n '/^\t\tinterface_branding_colour:/,/^\t\tterm_margin_gradient:/p' "$repo/stages/live.sh" | sed 's/^\t\t//')"
+{
+	echo "timeout: 3"
+	echo "interface_branding: Platinum Linux"
+	printf '%s\n' "$theme"
+	cat <<CONF
+
+/Platinum Linux
+    protocol: linux
+    path: boot():/platinum.efi
+    module_path: boot():/platinum-fix.cpio
+    cmdline: $cmdline
+
+/Platinum Linux (safe graphics)
+    protocol: linux
+    path: boot():/platinum.efi
+    module_path: boot():/platinum-fix.cpio
+    cmdline: $cmdline nomodeset
+CONF
+} > "$conf"
+[ -d "$work/esp/EFI/BOOT" ] && cp "$conf" "$work/esp/EFI/BOOT/limine.conf"
+sync
+say "Done. $img is fixed and ready to write to the USB stick."
