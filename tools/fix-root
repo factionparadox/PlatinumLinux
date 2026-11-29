@@ -65,6 +65,14 @@ if [ -n "$a" ]; then
 fi
 if [ -n "$a" ]; then
 	num="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum A\b.*/\1/p' | head -n1)"
-	[ -n "$num" ] && efibootmgr -q -n "$num" && say "The next restart tries Platinum A"
+	# the other system stays the default; Platinum goes last (F12 picks it)
+	full="$(efibootmgr | sed -n 's/^BootOrder: //p')"
+	plat="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum .*/\1/p' | paste -sd'|')"
+	if [ -n "$plat" ]; then
+		others="$(echo "$full" | tr ',' '\n' | grep -Ev "^($plat)$" | paste -sd,)"
+		mine="$(echo "$full" | tr ',' '\n' | grep -E "^($plat)$" | paste -sd,)"
+		[ -n "$others" ] && efibootmgr -q -o "$others${mine:+,$mine}" && say "Your other system is the default again"
+	fi
+	[ -n "$num" ] && efibootmgr -q -n "$num" && say "The next restart tries Platinum A once"
 fi
 say "Done."

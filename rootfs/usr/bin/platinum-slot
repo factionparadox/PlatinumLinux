@@ -11,7 +11,12 @@ case "$1" in
 		[ -n "$slot" ] || exit 0
 		num="$(efibootmgr | sed -n "s/^Boot\([0-9A-F]\{4\}\)\* Platinum $(echo "$slot" | tr a-z A-Z)\b.*/\1/p")"
 		[ -n "$num" ] || exit 0
-		order="$(efibootmgr | sed -n 's/^BootOrder: //p' | tr ',' '\n' | grep -v "^$num$" | paste -sd,)"
+		# only take over from another Platinum slot (an A/B update), never
+		# from another system sharing the disk
+		full="$(efibootmgr | sed -n 's/^BootOrder: //p')"
+		first="${full%%,*}"
+		efibootmgr | grep -q "^Boot$first\* Platinum " || exit 0
+		order="$(echo "$full" | tr ',' '\n' | grep -v "^$num$" | paste -sd,)"
 		efibootmgr -q -o "$num${order:+,$order}" ;;
 	*) echo "usage: platinum-slot [confirm]" >&2; exit 1 ;;
 esac
