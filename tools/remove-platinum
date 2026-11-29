@@ -23,7 +23,7 @@ nums="$(for p in $parts; do cat "/sys/class/block/$(basename "$p")/partition"; d
 say "This removes Platinum Linux from $disk:"
 lsblk -po NAME,SIZE,PARTLABEL $parts | sed 's/^/    /'
 echo "    and its boot entries. Everything in Platinum's /home is lost."
-read -rsn1 -p "Remove it? [y/N] " ok; echo
+while read -rsn1 -t 0.05 _; do :; done; read -rsn1 -p "Remove it? [y/N] " ok; echo
 case "$ok" in y|Y) ;; *) echo "Nothing changed."; exit 1 ;; esac
 
 say "Boot entries"
