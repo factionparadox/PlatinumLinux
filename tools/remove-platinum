@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Take Platinum Linux off this machine, from the other system, and give its
+# space back to that system's /home.
+#
+#   sudo tools/remove-platinum
+#
+# Removes the "Platinum" boot entries and EFI/Platinum from the EFI
+# partition, deletes the platinum-a/b/swap/data/home partitions (everything
+# in Platinum's /home goes with them), then grows the partition before them
+# (your /home, btrfs) back over the freed space. Nothing else is touched.
+set -euo pipefail
+say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+for t in sfdisk resizepart partx efibootmgr btrfs findmnt; do command -v "$t" >/dev/null || die "missing $t"; done
+
+disk="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')")"
+parts="$(lsblk -rpno NAME,PARTLABEL "$disk" | awk '$2 ~ /^platinum-(a|b|swap|data|home)$/ {print $1}')"
+[ -n "$parts" ] || die "no Platinum partitions on $disk"
+nums="$(for p in $parts; do cat "/sys/class/block/$(basename "$p")/partition"; done | sort -n | tr '\n' ' ')"
+
+say "This removes Platinum Linux from $disk:"
+lsblk -po NAME,SIZE,PARTLABEL $parts | sed 's/^/    /'
+echo "    and its boot entries. Everything in Platinum's /home is lost."
+read -rp "Type REMOVE to continue: " ok
+[ "$ok" = REMOVE ] || { echo "Nothing changed."; exit 1; }
+
+say "Boot entries"
+for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum .*/\1/p'); do efibootmgr -q -b "$n" -B; done
+esp="$(findmnt -no TARGET /boot/efi 2>/dev/null || true)"
+[ -n "$esp" ] && rm -rf "$esp/EFI/Platinum"
+
+say "Partitions"
+for p in $parts; do
+	for m in /dev/mapper/*; do
+		[ -e "$m" ] || continue
+		cryptsetup status "$(basename "$m")" 2>/dev/null | grep -q "device:  *$p$" && cryptsetup close "$(basename "$m")"
+	done
+	swapoff "$p" 2>/dev/null || true
+done
+# shellcheck disable=SC2086
+sfdisk -q --no-reread --no-tell-kernel --delete "$disk" $nums
+for n in $nums; do partx -d --nr "$n" "$disk" 2>/dev/null || true; done
+
+# grow /home back if it sits right before the freed space
+home="$(findmnt -no SOURCE /home | sed 's/\[.*//')"
+if [ "$(findmnt -no FSTYPE /home)" = btrfs ] && [ "$(lsblk -no PKNAME "$home")" = "$(basename "$disk")" ]; then
+	hn="$(cat "/sys/class/block/$(basename "$home")/partition")"
+	say "Giving the space back to /home ($home)"
+	echo ",+" | sfdisk -q --no-reread --no-tell-kernel -N "$hn" "$disk"
+	resizepart "$disk" "$hn" "$(sfdisk -l -o Device,Sectors "$disk" | awk -v d="$home" '$1 == d {print $2}')"
+	btrfs filesystem resize max /home >/dev/null
+fi
+say "Done. Platinum Linux is gone from this machine."
+lsblk -po NAME,SIZE,FSTYPE,MOUNTPOINTS "$disk"
