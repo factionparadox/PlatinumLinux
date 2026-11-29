@@ -39,8 +39,8 @@ else
 	say "Making Platinum's partitions in the $freegb GB free on $disk"
 	echo "    system slots A and B 20 GB each, encrypted swap 32 GB, settings 8 GB,"
 	echo "    /home $(( freegb - 80 )) GB. Nothing else on the disk is touched."
-	read -rp "Type YES to continue: " ok
-	[ "$ok" = YES ] || die "stopped, nothing changed"
+	read -rsn1 -p "Go ahead? [y/N] " ok; echo
+	case "$ok" in y|Y) ;; *) die "stopped, nothing changed" ;; esac
 	sfdisk -q --no-reread --no-tell-kernel --append "$disk" <<-PART
 		start=${free#* }, size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-a"
 		size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-b"

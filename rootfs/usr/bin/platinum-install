@@ -6,6 +6,13 @@
 set -eu
 . /usr/share/platinum/luks.sh
 
+# one keypress y/n, no Return needed
+yesno() {
+	printf '%s [y/N] ' "$1"
+	old="$(stty -g)"; stty -icanon -echo min 1
+	k="$(dd bs=1 count=1 2>/dev/null)"; stty "$old"; echo
+	case "$k" in y|Y) return 0 ;; *) return 1 ;; esac
+}
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\n%s\n' "$*"; printf 'Press Return to close.'; read -r _; exit 1; }
 grep -qw 'platinum.live=1' /proc/cmdline || fail "This only runs from the Platinum live USB."
@@ -30,10 +37,10 @@ part() { lsblk -rpno NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l {print $1; 
 if [ -n "$(part platinum-a)" ] && [ -n "$(part platinum-home)" ]; then
 	say "$disk already has Platinum Linux. Reinstalling into slot A."
 	echo "  Your /home partition is never touched."
-	printf 'Type YES to continue: '; read -r ok; [ "$ok" = YES ] || exit 0
-	printf 'Also reset system settings (Wi-Fi networks, /etc changes)? [y/N] '; read -r reset
+	yesno "Continue?" || exit 0
+	if yesno "Also reset system settings (Wi-Fi networks, /etc changes)?"; then reset=y; else reset=n; fi
 	case "$reset" in
-		y|Y) ask_existing; luks_reformat "$(part platinum-data)" data || fail "Wrong password."; PASS="" ;;
+		y) ask_existing; luks_reformat "$(part platinum-data)" data || fail "Wrong password."; PASS="" ;;
 	esac
 else
 	# an EFI partition already on the disk means another system lives there
@@ -62,7 +69,7 @@ else
 		echo "  system slots A and B 20 GB each, and encrypted: swap 32 GB"
 		echo "  (hibernation), system settings 8 GB, the rest ($(( freegb - 80 )) GB) for /home."
 		echo "  The other system's partitions aren't touched; Platinum shares its EFI partition."
-		printf 'Type YES to continue: '; read -r ok; [ "$ok" = YES ] || exit 0
+		yesno "Install alongside?" || exit 0
 		sfdisk -q --append "$disk" <<-PART
 			start=${free#* }, size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-a"
 			size=20GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="platinum-b"
@@ -74,7 +81,7 @@ else
 		say "This ERASES ALL OF $disk and sets it up for Platinum Linux:"
 		echo "  EFI 512 MB, system slots A and B 20 GB each, and encrypted:"
 		echo "  swap 32 GB (hibernation), system settings 8 GB, the rest for /home."
-		printf 'Type ERASE to continue: '; read -r ok; [ "$ok" = ERASE ] || exit 0
+		yesno "Erase $disk?" || exit 0
 		wipefs -aq "$disk"
 		sfdisk -q "$disk" <<-PART
 			label: gpt
