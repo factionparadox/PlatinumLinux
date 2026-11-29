@@ -46,8 +46,8 @@ for p in "$DATA" "$HOMEP" "$SWAP"; do
 done
 if [ -n "$fresh" ]; then
 	warn "These partitions are empty and will be encrypted and formatted:$fresh"
-	read -rp "Type FORMAT to continue: " ok
-	[ "$ok" = FORMAT ] || die "stopped"
+	read -rsn1 -p "Encrypt and format them? [y/N] " ok; echo
+	case "$ok" in y|Y) ;; *) die "stopped" ;; esac
 	ask_passphrase
 	case " $fresh " in *" $SWAP "*) luks_make "$SWAP" swap swap ;; esac
 	case " $fresh " in *" $DATA "*) luks_make "$DATA" data ext4 ;; esac
