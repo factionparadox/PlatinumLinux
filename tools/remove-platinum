@@ -16,7 +16,7 @@ die() { printf '\033[1;31mxx  %s\033[0m\n' "$*" >&2; exit 1; }
 for t in sfdisk resizepart partx efibootmgr btrfs findmnt; do command -v "$t" >/dev/null || die "missing $t"; done
 
 disk="/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')")"
-parts="$(lsblk -rpno NAME,PARTLABEL "$disk" | awk '$2 ~ /^platinum-(a|b|swap|data|home)$/ {print $1}')"
+parts="$(lsblk -rpno NAME,PARTLABEL "$disk" | awk '$2 ~ /^platinum-(root|a|b|swap|data|home)$/ {print $1}')"
 [ -n "$parts" ] || die "no Platinum partitions on $disk"
 nums="$(for p in $parts; do cat "/sys/class/block/$(basename "$p")/partition"; done | sort -n | tr '\n' ' ')"
 
@@ -27,7 +27,7 @@ while read -rsn1 -t 0.05 _; do :; done; read -rsn1 -p "Remove it? [y/N] " ok; ec
 case "$ok" in y|Y) ;; *) echo "Nothing changed."; exit 1 ;; esac
 
 say "Boot entries"
-for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum .*/\1/p'); do efibootmgr -q -b "$n" -B; done
+for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\* Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
 esp="$(findmnt -no TARGET /boot/efi 2>/dev/null || true)"
 [ -n "$esp" ] && rm -rf "$esp/EFI/Platinum"
 
