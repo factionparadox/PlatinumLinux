@@ -98,7 +98,7 @@ in_crux() {
 	chroot "$r" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" \
 		PATH=/sbin:/usr/sbin:/bin:/usr/bin \
 		${https_proxy:+https_proxy="$https_proxy" http_proxy="$https_proxy" HTTPS_PROXY="$https_proxy"} \
-		${PLATINUM_CA:+CURL_CA_BUNDLE="$PLATINUM_CA" SSL_CERT_FILE="$PLATINUM_CA"} \
+		${PLATINUM_CA:+CURL_CA_BUNDLE="$PLATINUM_CA" SSL_CERT_FILE="$PLATINUM_CA" GIT_SSL_CAINFO="$PLATINUM_CA"} \
 		"$@"
 }
 
