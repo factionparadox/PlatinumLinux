@@ -1,0 +1,14 @@
+# Description: Platinum's lock screen
+# URL: https://github.com/factionparadox/PlatinumLinux
+# Maintainer: Stephen MacDonald
+# Depends on: xorg-libx11 xorg-libxft linux-pam
+
+name=platinum-lock
+version=0.1
+release=1
+source=(platinum-lock.c config.h Makefile)
+
+build() {
+    make CFLAGS="$CFLAGS"
+    make DESTDIR=$PKG PREFIX=/usr install
+}
