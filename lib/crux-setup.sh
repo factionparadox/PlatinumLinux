@@ -32,7 +32,7 @@ crux_setup_root() {
 	if ! grep -q "^$user:" "$r/etc/passwd"; then
 		chroot "$r" /usr/bin/env PATH=/sbin:/usr/sbin:/bin:/usr/bin useradd -M -u 1000 -U -G wheel,video,audio,input -s /bin/bash "$user"
 	fi
-	[ -n "$hash" ] && echo "$user:$hash" | chroot "$r" /usr/bin/env PATH=/sbin:/usr/sbin:/bin:/usr/bin chpasswd -e
+	[ -n "$hash" ] && chroot "$r" /usr/bin/env PATH=/sbin:/usr/sbin:/bin:/usr/bin usermod -p "$hash" "$user"
 	chroot "$r" /usr/bin/env PATH=/sbin:/usr/sbin:/bin:/usr/bin passwd -l root >/dev/null
 
 	# ports: Platinum's own collection and contrib on, builds use every core
