@@ -39,7 +39,9 @@ crux_fetch_iso() {
 # crux_install_base <root> <iso>: every ready-built package on the CD
 crux_install_base() {
 	local r="$1" iso="$2" t p name n=0 total
-	t="$(mktemp -d)"
+	# onto the new disk, not /tmp: it's 2.5 GB and /tmp is often memory
+	t="$r/.crux-cd"
+	mkdir -p "$t"
 	say "Unpacking CRUX"
 	bsdtar -xf "$iso" -C "$t" crux/core crux/opt crux/xorg tools
 	mkdir -p "$t/pkgutils" "$r/var/lib/pkg"
