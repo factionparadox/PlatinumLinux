@@ -40,6 +40,8 @@ crux_setup_root() {
 	sed -i 's|^# *prtdir /usr/ports/contrib|prtdir /usr/ports/contrib|' "$r/etc/prt-get.conf"
 	grep -q '/usr/ports/platinum' "$r/etc/prt-get.conf" || \
 		sed -i '0,/^prtdir/s||prtdir /usr/ports/platinum\n&|' "$r/etc/prt-get.conf"
+	# let ports run their own after-install steps
+	sed -i 's|^# *runscripts .*|runscripts yes|; s|^runscripts .*|runscripts yes|' "$r/etc/prt-get.conf"
 	[ -f "$r/etc/ports/contrib.rsync.inactive" ] && \
 		mv "$r/etc/ports/contrib.rsync.inactive" "$r/etc/ports/contrib.rsync"
 	sed -i -e "s|^export CFLAGS=.*|export CFLAGS=\"-O2 -march=$march -pipe\"|" \
