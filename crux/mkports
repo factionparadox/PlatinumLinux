@@ -8,6 +8,8 @@ set -e
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-/usr/ports/platinum}"
 mkdir -p "$out"
+# file lists pkgmk wrote for an earlier version of a port would fail the new one
+rm -f "$out"/*/.footprint
 cp -r "$repo/crux/ports/." "$out/"
 cp "$repo/crux/init/platinum-init.c" "$repo/crux/init/Makefile" "$repo"/crux/init/etc/rc.* "$out/platinum-init/"
 cp "$repo"/wm/*   "$out/platinum-wm/"

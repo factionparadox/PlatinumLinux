@@ -132,13 +132,15 @@ crux_finish() {
 	[ "$ok" = yes ]
 }
 
-# packages built last time go back beside their ports, marked as current
+# Packages built last time go back beside their ports, marked as current.
+# Only CRUX's own ports are kept: a new version there means a new file
+# name, while Platinum's ports change without one and are always rebuilt.
 crux_cache_in() {
 	local r="$1" keep="$2" p d name
 	for p in "$keep"/*.pkg.tar.*; do
 		[ -f "$p" ] || continue
 		name="$(basename "$p")"; name="${name%%#*}"
-		for d in "$r"/usr/ports/*/"$name"; do
+		for d in "$r"/usr/ports/core/"$name" "$r"/usr/ports/opt/"$name" "$r"/usr/ports/xorg/"$name" "$r"/usr/ports/contrib/"$name"; do
 			[ -d "$d" ] && [ ! -e "$d/$(basename "$p")" ] && cp "$p" "$d/" && touch "$d/$(basename "$p")"
 		done
 	done
@@ -146,7 +148,10 @@ crux_cache_in() {
 }
 
 crux_cache_out() {
-	find "$1/usr/ports" -name '*.pkg.tar.*' -exec cp -u {} "$2/" \; 2>/dev/null || true
+	local c
+	for c in core opt xorg contrib; do
+		find "$1/usr/ports/$c" -name '*.pkg.tar.*' -exec cp -u {} "$2/" \; 2>/dev/null || true
+	done
 }
 
 # show one line per package instead of the compiler's output
@@ -155,6 +160,7 @@ crux_progress() {
 	while IFS= read -r line; do
 		printf '%s\n' "$line" >> "$log"
 		case "$line" in
+			"=======> Building '"*"succeeded.") ;;
 			"=======> Building '"*) line="${line#*\'}"; line="${line%\'*}"; line="${line##*/}"
 				printf '    building %s\n' "${line%%#*}" ;;
 			"=======> ERROR: Building"*) line="${line#*\'}"; line="${line%\'*}"; line="${line##*/}"
