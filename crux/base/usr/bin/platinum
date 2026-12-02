@@ -63,7 +63,7 @@ case "$cmd" in
 	changes) run prt-get diff ;;
 	configs) asroot rejmerge ;;
 	files) need "$1"; run pkginfo -l "$1" ;;
-	owner) need "$1"; run pkginfo -o "${1#/}" ;;
+	owner) need "$1"; run pkginfo -o "^${1#/}\$" ;;
 	why) need "$1"; run prt-get dependent "$1" ;;
 	log) if [ -s /var/log/prt-get.log ]; then run tail -n 30 /var/log/prt-get.log
 		else echo "Nothing installed or updated on this machine yet."; fi ;;
