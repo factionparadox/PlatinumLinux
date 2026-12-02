@@ -72,14 +72,15 @@ case "$cmd" in
 		# there is skipped; one failure doesn't stop the rest.
 		left=""
 		for p in alsa-ucm-conf sof-bin alsa-utils pipewire wireplumber mpv fastfetch \
-			intel-media-driver \
+			intel-media-driver git \
 			spirv-llvm-translator mesa-libclc python3-ply glslang; do
 			prt-get isinst "$p" >/dev/null 2>&1 && continue
 			asroot prt-get depinst "$p" || left="$left $p"
 		done
 		# CRUX's ready-built mesa has no driver for this laptop's graphics:
 		# it leaves Intel's out unless the pieces above are installed. Build
-		# it again now that they are.
+		# it again now that they are. (git is on the list because mesa's
+		# build fetches one small part of itself with it.)
 		if [ ! -e /usr/lib/dri/iris_dri.so ]; then
 			if prt-get isinst mesa-libclc >/dev/null 2>&1; then
 				# a mesa already built with it (kept from an earlier
