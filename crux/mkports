@@ -14,6 +14,9 @@ cp "$repo"/wm/*   "$out/platinum-wm/"
 cp "$repo"/menu/* "$out/platinummenu/"; rm -f "$out/platinummenu/LICENSE"
 cp "$repo"/lock/* "$out/platinum-lock/"
 cp "$repo/theme/st-platinum.sh" "$out/platinum-st/"
+# the kernel fragment: the shared one without the old sealed-image parts
+{ grep -v -e INITRAMFS_ -e EROFS -e 'CONFIG_HZ' "$repo/kernel/platinum.config"
+  cat "$repo/crux/kernel/extra.config"; } > "$out/linux-cachyos/platinum.config"
 # platinum-base: the repo's rootfs, minus what belonged to the old Gentoo
 # image, with the CRUX versions from crux/base laid over it
 t="$(mktemp -d)"

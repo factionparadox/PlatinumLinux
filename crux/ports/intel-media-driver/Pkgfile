@@ -1,0 +1,29 @@
+# Description: Hardware video decoding for Intel graphics (VA-API), so films don't cost battery
+# URL: https://github.com/intel/media-driver
+# Maintainer: Stephen MacDonald
+# Depends on: gmmlib libva xorg-libpciaccess
+
+name=intel-media-driver
+version=26.3.5
+release=1
+source=(https://github.com/intel/media-driver/archive/refs/tags/intel-media-$version.tar.gz)
+
+# GitHub makes this archive on request and doesn't promise the same bytes
+# every time, so a stored checksum could fail a good download. The tag or
+# commit above already pins exactly what is fetched.
+PKGMK_IGNORE_MD5SUM="yes"
+
+build() {
+    cmake -S media-driver-intel-media-$version -B build -G Ninja \
+        -D CMAKE_INSTALL_PREFIX=/usr \
+        -D CMAKE_INSTALL_LIBDIR=lib \
+        -D CMAKE_BUILD_TYPE=Release \
+        -D CMAKE_C_FLAGS_RELEASE="$CFLAGS" \
+        -D CMAKE_CXX_FLAGS_RELEASE="$CXXFLAGS" \
+        -D MEDIA_BUILD_FATAL_WARNINGS=OFF \
+        -D BUILD_CMRTLIB=OFF \
+        -D MEDIA_RUN_TEST_SUITE=OFF \
+        -Wno-dev
+    cmake --build build
+    DESTDIR=$PKG cmake --install build
+}
