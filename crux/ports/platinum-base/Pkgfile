@@ -1,0 +1,16 @@
+# Description: Platinum Linux's own scripts, settings and desktop defaults
+# URL: https://github.com/factionparadox/PlatinumLinux
+# Maintainer: Stephen MacDonald
+# Depends on: platinum-init platinum-wm platinummenu platinum-lock platinum-st chicagoflf fira-mono xss-lock acpid scrot xclip opendoas mc tmux dbus wpa_supplicant xorg-xinit xorg-xrdb xorg-xset xorg-setxkbmap xorg-xprop xorg-xf86-input-libinput
+
+name=platinum-base
+version=1.0
+release=1
+source=(platinum-base.tar)
+
+build() {
+    # the tar is put together from the repo by crux/mkports
+    cp -a etc sbin usr $PKG/
+    chmod 0400 $PKG/etc/doas.conf
+    chmod 0600 $PKG/etc/wpa_supplicant/wpa_supplicant.conf
+}

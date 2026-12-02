@@ -1,0 +1,26 @@
+// Platinum Linux fastfetch
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "none" },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "38;2;106;79;182", "title": "38;2;224;174;42" }
+  },
+  "modules": [
+    "title",
+    "separator",
+    { "type": "os", "key": "os" },
+    { "type": "kernel", "key": "kernel" },
+    { "type": "uptime", "key": "uptime" },
+    { "type": "packages", "key": "packages" },
+    { "type": "wm", "key": "wm" },
+    { "type": "terminal", "key": "term" },
+    { "type": "cpu", "key": "cpu" },
+    { "type": "gpu", "key": "gpu" },
+    { "type": "memory", "key": "ram" },
+    { "type": "disk", "key": "disk", "folders": "/home" },
+    { "type": "battery", "key": "battery" },
+    "break",
+    "colors"
+  ]
+}

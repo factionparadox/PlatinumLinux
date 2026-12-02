@@ -1,0 +1,17 @@
+# Description: Screenshots (Platinum's Super+Shift+S)
+# URL: https://github.com/resurrecting-open-source-projects/scrot
+# Maintainer: Stephen MacDonald
+# Depends on: imlib2 xorg-libxcomposite xorg-libxfixes xorg-libxinerama xorg-libxext
+
+name=scrot
+version=2.0.0
+release=1
+source=(https://github.com/resurrecting-open-source-projects/scrot/releases/download/$version/scrot-$version.tar.gz)
+
+build() {
+    cd scrot-$version
+    ./configure --prefix=/usr --mandir=/usr/share/man
+    make
+    make DESTDIR=$PKG install
+    rm -rf $PKG/usr/share/doc
+}

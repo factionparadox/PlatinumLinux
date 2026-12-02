@@ -1,0 +1,71 @@
+#!/bin/sh
+# platinum: everyday CRUX jobs in plain words. Each one prints the real
+# command it runs, so you can learn prt-get as you go (or type it yourself).
+#
+#   platinum help        this list
+set -e
+
+b() { printf '\033[1m%s\033[0m\n' "$*"; }
+run() { printf '\033[2m$ %s\033[0m\n' "$*"; "$@"; }
+need() { [ -n "$1" ] || { echo "usage: platinum $cmd <program>"; exit 1; }; }
+asroot() { if [ "$(id -u)" = 0 ]; then run "$@"; else run doas "$@"; fi; }
+
+help() {
+	b "platinum: looking after Platinum Linux (CRUX)"
+	cat <<-'EOF'
+
+	  Getting programs
+	    platinum search <word>    find programs by name or description
+	    platinum info <program>   what it is, its version, what it needs
+	    platinum add <program>    build and install it, with everything it needs
+	    platinum remove <program> uninstall it
+	    platinum list             everything installed
+
+	  Keeping up to date
+	    platinum update           fetch the latest ports, then rebuild what changed
+	    platinum changes          what an update would rebuild, without doing it
+	    platinum configs          review settings files an update wanted to change
+
+	  Finding out
+	    platinum files <program>  every file a program installed
+	    platinum owner <file>     which program a file belongs to
+	    platinum why <program>    what needs it, so you know if it's safe to remove
+	    platinum log              what was installed or updated, and when
+
+	  Programs are built on this laptop from "ports": small recipes in
+	  /usr/ports. Building takes from seconds to, for the largest, an hour.
+
+	  Words you'll see
+	    port, Pkgfile     a program's recipe, and the file it is written in
+	    core, opt, xorg   CRUX's own collections of ports
+	    contrib           ports kept by CRUX's users
+	    platinum          Platinum's own ports (the desktop, the init, the kernel)
+	    footprint         the list of files a port is expected to install
+	    sysup             rebuilding everything that has a newer port
+
+	  The same jobs with CRUX's own tools
+	    search  prt-get dsearch <word>       add     doas prt-get depinst <program>
+	    remove  doas prt-get remove <program> update  doas ports -u; doas prt-get sysup
+	    list    prt-get listinst              files   pkginfo -l <program>
+	    owner   pkginfo -o <file>             why     prt-get dependent <program>
+	EOF
+}
+
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+	help|-h|--help) help ;;
+	search) need "$1"; run prt-get dsearch "$@" ;;
+	info) need "$1"; run prt-get info "$1"; run prt-get depends "$1" ;;
+	add|install) need "$1"; asroot prt-get depinst "$@" ;;
+	remove|uninstall) need "$1"; asroot prt-get remove "$@" ;;
+	list) run prt-get listinst ;;
+	update|upgrade) asroot ports -u; asroot prt-get sysup ;;
+	changes) run prt-get diff ;;
+	configs) asroot rejmerge ;;
+	files) need "$1"; run pkginfo -l "$1" ;;
+	owner) need "$1"; run pkginfo -o "${1#/}" ;;
+	why) need "$1"; run prt-get dependent "$1" ;;
+	log) if [ -s /var/log/prt-get.log ]; then run tail -n 30 /var/log/prt-get.log
+		else echo "Nothing installed or updated on this machine yet."; fi ;;
+	*) echo "platinum: no such job '$cmd'"; echo; help; exit 1 ;;
+esac
