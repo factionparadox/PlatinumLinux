@@ -27,4 +27,14 @@ printf 'Xft.dpi: 192\nXft.antialias: true\nXft.hinting: true\nXft.hintstyle: hin
 	> "$t/usr/share/platinum/skel/.Xresources"
 tar --owner=0 --group=0 --mode=go-w -cf "$out/platinum-base/platinum-base.tar" -C "$t" etc sbin usr
 rm -rf "$t"
+# checksums: downloaded sources have theirs stored in the repo
+# (.md5sum.remote); files that come from this repo are summed here, so the
+# two can never disagree
+for d in "$out"/*/; do
+	( cd "$d"
+	  { [ -f .md5sum.remote ] && cat .md5sum.remote
+	    for f in $(bash -c '. ./Pkgfile; for s in "${source[@]}"; do case "$s" in *://*) ;; *) echo "$s" ;; esac; done'); do
+		md5sum "$f"
+	    done; } | sort -k2 > .md5sum )
+done
 echo "Platinum's ports are in $out"
