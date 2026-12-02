@@ -82,7 +82,14 @@ case "$cmd" in
 		# it again now that they are.
 		if [ ! -e /usr/lib/dri/iris_dri.so ]; then
 			if prt-get isinst mesa-libclc >/dev/null 2>&1; then
-				asroot prt-get update -fr mesa || true
+				# a mesa already built with it (kept from an earlier
+				# install) only needs installing, not an hour's compile
+				pkg="/usr/ports/xorg/mesa/$(prt-get printf '%n#%v-%r' --filter=mesa).pkg.tar.gz"
+				if [ -f "$pkg" ] && bsdtar -tf "$pkg" | grep -q '^usr/lib/dri/iris_dri.so'; then
+					asroot pkgadd -u "$pkg" || true
+				else
+					asroot prt-get update -fr mesa || true
+				fi
 			fi
 			[ -e /usr/lib/dri/iris_dri.so ] || left="$left mesa"
 		fi
