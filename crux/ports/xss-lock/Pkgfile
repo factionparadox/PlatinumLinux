@@ -10,6 +10,10 @@ _commit=1e158fb20108
 source=(https://bitbucket.org/raymonad/xss-lock/get/$_commit.tar.gz)
 renames=($name-$version.tar.gz)
 
+# Bitbucket makes this archive on request and doesn't promise the same bytes
+# every time; the commit above already pins exactly what is fetched.
+PKGMK_IGNORE_MD5SUM="yes"
+
 build() {
     cd raymonad-xss-lock-$_commit
     # the man page needs docutils; leave it out

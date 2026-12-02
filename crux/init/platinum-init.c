@@ -119,6 +119,13 @@ static int remote(const char *what)
 		return 1;
 	}
 	if (kill(1, sig) < 0) {
+		/* an ordinary user: doas lets the wheel group do exactly this
+		 * without a password (see /etc/doas.conf) */
+		if (errno == EPERM && geteuid() != 0) {
+			execl("/usr/bin/doas", "doas", "-n", "/sbin/platinum-init", what, (char *)NULL);
+			fprintf(stderr, "platinum-init: only root can do that\n");
+			return 1;
+		}
 		perror("platinum-init");
 		return 1;
 	}

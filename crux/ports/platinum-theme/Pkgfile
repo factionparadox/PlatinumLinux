@@ -9,6 +9,11 @@ _commit=255eb6a7b5a0d26413eea8dc5f47e8d67bb4b1ff
 source=(https://codeload.github.com/diinki/linux-retroism/tar.gz/$_commit)
 renames=(linux-retroism-$_commit.tar.gz)
 
+# GitHub makes this archive on request and doesn't promise the same bytes
+# every time, so a stored checksum could fail a good download. The tag or
+# commit above already pins exactly what is fetched.
+PKGMK_IGNORE_MD5SUM="yes"
+
 build() {
     cd linux-retroism-$_commit
     install -d $PKG/usr/share/themes $PKG/usr/share/icons

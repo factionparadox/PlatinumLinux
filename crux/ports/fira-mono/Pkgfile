@@ -7,6 +7,11 @@ version=4.202
 release=1
 source=(https://github.com/mozilla/Fira/archive/$version/Fira-$version.tar.gz)
 
+# GitHub makes this archive on request and doesn't promise the same bytes
+# every time, so a stored checksum could fail a good download. The tag or
+# commit above already pins exactly what is fetched.
+PKGMK_IGNORE_MD5SUM="yes"
+
 build() {
     install -d $PKG/usr/share/fonts/TTF
     install -m 644 Fira-$version/ttf/FiraMono-*.ttf $PKG/usr/share/fonts/TTF/

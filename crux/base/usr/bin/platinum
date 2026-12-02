@@ -25,6 +25,8 @@ help() {
 	    platinum update           fetch the latest ports, then rebuild what changed
 	    platinum changes          what an update would rebuild, without doing it
 	    platinum configs          review settings files an update wanted to change
+	    platinum kernel           rebuild the kernel so it also drives whatever is
+	                              plugged in right now (about 20 minutes)
 
 	  Finding out
 	    platinum files <program>  every file a program installed
@@ -62,6 +64,14 @@ case "$cmd" in
 	update|upgrade) asroot ports -u; asroot prt-get sysup ;;
 	changes) run prt-get diff ;;
 	configs) asroot rejmerge ;;
+	kernel)
+		# the kernel only carries drivers on this list; add what's loaded now
+		t="$(mktemp)"
+		{ cat /etc/platinum/kernel.lsmod 2>/dev/null; lsmod; } | awk '!seen[$1]++' > "$t"
+		asroot install -m 644 "$t" /etc/platinum/kernel.lsmod; rm -f "$t"
+		if prt-get isinst linux-cachyos >/dev/null 2>&1; then asroot prt-get update -fr linux-cachyos
+		else asroot prt-get depinst linux-cachyos; fi
+		asroot platinum-boot ;;
 	files) need "$1"; run pkginfo -l "$1" ;;
 	owner) need "$1"; run pkginfo -o "^${1#/}\$" ;;
 	why) need "$1"; run prt-get dependent "$1" ;;
