@@ -143,11 +143,12 @@ if ! efibootmgr | grep -q '^Boot[0-9A-F]\{4\}\*\? Platinum\b'; then
 		-u "initrd=\\EFI\\platinum\\initramfs.img platinum.root=platinum-root net.ifnames=0 quiet loglevel=3"
 	new="$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\? Platinum\b.*/\1/p' | head -n1)"
 	[ -n "$order" ] && efibootmgr -q -o "$order,$new"
-	efibootmgr -q -n "$new"
 fi
 
 if crux_finish "$r" "$cache/packages"; then
 	rm -f "$r/etc/platinum/install-hash" "$r/etc/platinum/install-base-done"
+	# just the next start; the order of your boot entries is untouched
+	efibootmgr -q -n "$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\? Platinum\b.*/\1/p' | head -n1)"
 	sync
 	say "Done. The next restart starts Platinum once; after that your other system"
 	say "is the default again and F12 at power-on picks Platinum."

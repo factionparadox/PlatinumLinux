@@ -38,7 +38,9 @@ crux_fetch_iso() {
 
 # crux_install_base <root> <iso>: every ready-built package on the CD
 crux_install_base() {
-	local r="$1" iso="$2" t p name n=0 total
+	local r="$1" iso="$2" t p name n=0 total skip
+	# shellcheck disable=SC2086
+	skip=" $(echo $CRUX_SKIP) "
 	# onto the new disk, not /tmp: it's 2.5 GB and /tmp is often memory
 	t="$r/.crux-cd"
 	mkdir -p "$t"
@@ -53,7 +55,7 @@ crux_install_base() {
 	for p in "$t"/crux/core/filesystem#* $(find "$t/crux" -name '*.pkg.tar.*' ! -name 'filesystem#*' | sort); do
 		name="$(basename "$p")"; name="${name%%#*}"
 		n=$((n + 1))
-		case " $CRUX_SKIP " in *" $name "*) continue ;; esac
+		case "$skip" in *" $name "*) continue ;; esac
 		grep -qx "$name" "$r/var/lib/pkg/db" && continue
 		printf '\r    %d of %d  %-40s' "$n" "$total" "$name"
 		"$t/pkgutils/usr/bin/pkgadd" -r "$r" "$p" || die "couldn't install $name"
