@@ -141,6 +141,7 @@ crux_mount "$r"
 crux_build "$r" "$cache/packages"
 say "Putting the kernel in place"
 in_crux "$r" platinum-boot
+[ -n "${PLATINUM_TEST_NO_GRAPHICS:-}" ] || crux_graphics "$r" "$cache/packages" || true
 
 # --- boot entry: added after the ones you have, so nothing else moves ---
 if [ -z "${PLATINUM_TEST_DISK:-}" ]; then

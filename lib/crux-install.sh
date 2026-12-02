@@ -13,7 +13,7 @@ CRUX_BUILD="platinum-base platinum-busybox linux-cachyos platinum-theme
 	intel-media-driver"
 # Ready-built packages from the CD that are too old for this laptop, rebuilt
 # from today's ports (the rest can follow later with "platinum update")
-CRUX_REFRESH="linux-firmware libdrm mesa firefox-bin"
+CRUX_REFRESH="linux-firmware firefox-bin"
 # CRUX's own init and its boot scripts: platinum-init takes their place
 CRUX_SKIP="sysvinit rc"
 
@@ -124,6 +124,23 @@ crux_build() {
 		in_crux "$r" prt-get isinst "$p" >/dev/null 2>&1 || { ok=no; warn "$p didn't build"; }
 	done
 	[ "$ok" = yes ] || die "some programs didn't build; the details are at the end of $log. Run this again to retry."
+}
+
+# crux_graphics <root> <package-cache>: Intel's 3D driver. The CD's is too
+# old for this chip and the new one needs a newer LLVM, so this is the
+# longest build of all. It comes last, and failing here still leaves a
+# system that starts and works (drawing on the CPU) until it's run again.
+crux_graphics() {
+	local r="$1" keep="$2" log="$1/var/log/platinum-install.log"
+	say "Compiling Intel's graphics driver (the longest single job)"
+	if in_crux "$r" platinum graphics 2>&1 | crux_progress "$log" && [ -e "$r/usr/lib/dri/iris_dri.so" ]; then
+		find "$r/usr/ports" -name '*.pkg.tar.*' -newer "$r/etc/platinum.conf" -exec cp -u {} "$keep/" \; 2>/dev/null || true
+		return 0
+	fi
+	find "$r/usr/ports" -name '*.pkg.tar.*' -newer "$r/etc/platinum.conf" -exec cp -u {} "$keep/" \; 2>/dev/null || true
+	warn "The graphics driver didn't finish building (details at the end of $log)."
+	warn "Platinum will still start; on Platinum, 'platinum graphics' carries on with it."
+	return 1
 }
 
 # show one line per package instead of the compiler's output

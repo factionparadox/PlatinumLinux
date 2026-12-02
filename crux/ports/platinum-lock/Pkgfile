@@ -9,6 +9,8 @@ release=1
 source=(platinum-lock.c config.h Makefile)
 
 build() {
+    # no fingerprint service on CRUX yet, so don't mention the reader
+    sed -i 's/usefingerprint = 1/usefingerprint = 0/' config.h
     make CFLAGS="$CFLAGS"
     make DESTDIR=$PKG PREFIX=/usr install
 }
