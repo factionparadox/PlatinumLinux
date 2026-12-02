@@ -1,0 +1,16 @@
+#!/bin/sh
+# Assemble Platinum's port collection from this repo into a ports folder
+# (default /usr/ports/platinum): each port's Pkgfile plus the sources it
+# builds, which live elsewhere in the repo so there is one copy of each.
+#
+#   crux/mkports [folder]
+set -e
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+out="${1:-/usr/ports/platinum}"
+mkdir -p "$out"
+cp -r "$repo/crux/ports/." "$out/"
+cp "$repo/crux/init/platinum-init.c" "$repo/crux/init/Makefile" "$repo"/crux/init/etc/rc.* "$out/platinum-init/"
+cp "$repo"/wm/*   "$out/platinum-wm/"
+cp "$repo"/menu/* "$out/platinummenu/"; rm -f "$out/platinummenu/LICENSE"
+cp "$repo"/lock/* "$out/platinum-lock/"
+echo "Platinum's ports are in $out"

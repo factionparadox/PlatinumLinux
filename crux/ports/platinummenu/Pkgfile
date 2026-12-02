@@ -1,0 +1,14 @@
+# Description: Platinum's menu, reworked from suckless dmenu
+# URL: https://github.com/factionparadox/PlatinumLinux
+# Maintainer: Stephen MacDonald
+# Depends on: xorg-libx11 xorg-libxft fontconfig
+
+name=platinummenu
+version=1.0
+release=1
+source=(platinummenu.c platinummenu.1 drw.c drw.h util.c util.h arg.h config.h Makefile)
+
+build() {
+    make CFLAGS="$CFLAGS"
+    make DESTDIR=$PKG PREFIX=/usr install
+}
