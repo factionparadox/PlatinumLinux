@@ -23,7 +23,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 [ -d /sys/firmware/efi ] || die "this machine didn't start in UEFI mode"
 # Platinum's kernel is started by the firmware directly and isn't signed
-sb="$(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')"
+sb="$(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d " " || true)"
 [ "${sb:-0}" = 1 ] && die "Secure Boot is on, and Platinum can't start with it. Turn it off in the firmware settings (F2 at power-on), then run this again."
 
 # tools this needs from the system it runs on
