@@ -1,0 +1,5 @@
+NAME="Platinum Linux"
+PRETTY_NAME="Platinum Linux"
+ID=platinum
+ID_LIKE=crux
+HOME_URL="https://github.com/factionparadox/PlatinumLinux"
