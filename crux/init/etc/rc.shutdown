@@ -1,0 +1,25 @@
+#!/bin/sh
+# Platinum Linux shutdown. platinum-init runs this, then stops whatever is
+# still running, and powers off or restarts.
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+step() { printf ' \033[1m*\033[0m %s\n' "$*"; }
+
+step "Saving the clock and random seed"
+hwclock --systohc --utc 2>/dev/null
+mkdir -p /var/lib/platinum
+dd if=/dev/urandom of=/var/lib/platinum/random-seed bs=512 count=1 2>/dev/null
+chmod 600 /var/lib/platinum/random-seed
+
+step "Stopping programs"
+kill -TERM -1 2>/dev/null
+i=0; while [ "$i" -lt 20 ] && [ "$(ls -d /proc/[0-9]* | wc -l)" -gt 40 ]; do sleep 0.1; i=$((i + 1)); done
+udevadm control --exit 2>/dev/null
+
+step "Unmounting disks"
+swapoff -a 2>/dev/null
+umount -a -r -t nonfs,noproc,nosysfs,nodevtmpfs,nodevpts,notmpfs 2>/dev/null
+for m in home swap; do
+	[ -e "/dev/mapper/platinum-$m" ] && cryptsetup close "platinum-$m" 2>/dev/null
+done
+mount -o remount,ro / 2>/dev/null
+sync
