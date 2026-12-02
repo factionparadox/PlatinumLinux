@@ -3,27 +3,37 @@
 # needs say/die from lib/common.sh.
 # shellcheck shell=bash
 
-CRUX_ISO_URL="https://ftp.spline.inf.fu-berlin.de/pub/crux/crux-3.8/iso/crux-3.8.iso"
-CRUX_ISO_SHA256="8eebf2a58114def46b78fe4fb2afb3175d9becd583699ed2b5e9e2660521e31f"
+# CRUX 3.8 with its ready-built packages kept current (rebuilt every few
+# days by a CRUX developer and linked from crux.nu's download page), so the
+# compiler, LLVM, the graphics stack and Firefox don't have to be compiled.
+CRUX_ISO_URL="https://crux.ninja/updated-iso/crux-3.8-updated"
 
-# What gets compiled on top of CRUX's ready-built packages. prt-get works
-# out the order and pulls in whatever each one needs.
-CRUX_BUILD="platinum-base platinum-busybox linux-cachyos platinum-theme
-	pipewire wireplumber alsa-utils alsa-ucm-conf sof-bin mpv fastfetch
-	intel-media-driver"
-# Ready-built packages from the CD that are too old for this laptop, rebuilt
-# from today's ports (the rest can follow later with "platinum update")
-CRUX_REFRESH="linux-firmware firefox-bin"
-# CRUX's own init and its boot scripts: platinum-init takes their place
-CRUX_SKIP="sysvinit rc"
+# What gets compiled first: enough for Platinum to start
+CRUX_BUILD="platinum-base platinum-busybox linux-cachyos platinum-theme"
+# CD packages left out. CRUX's init and boot scripts (platinum-init takes
+# their place); X drivers that would grab the screen or touchpad ahead of
+# the right ones, and the "xorg" bundle that asks for them; boot loaders,
+# mail, dial-up, network filesystems and disk tools this laptop has no use for
+CRUX_SKIP="sysvinit rc
+	xorg xorg-xf86-video-intel xorg-xf86-video-ati xorg-xf86-video-nouveau
+	xorg-xf86-video-neomagic xorg-xf86-video-vesa xorg-xf86-video-dummy
+	xorg-xf86-input-synaptics xorg-xf86-input-evdev
+	grub2 grub2-efi syslinux dracut exim mutt fetchmail ppp nfs-utils rpcbind
+	rpcsvc-proto reiserfsprogs jfsutils xfsprogs f2fs-tools mdadm lvm2 cdrkit
+	openbox xterm bindutils bin86 dcron mlocate rdate sysklogd
+	xorg-x11perf xorg-rendercheck xorg-xcompmgr xorg-xfontsel"
 
-# crux_fetch_iso <cache-dir>: download (resuming) and check the CRUX CD
+# crux_fetch_iso <cache-dir>: download (or reuse) the CD and check it
 crux_fetch_iso() {
-	local iso="$1/crux-3.8.iso"
-	if [ -f "$iso" ] && echo "$CRUX_ISO_SHA256  $iso" | sha256sum -c --quiet 2>/dev/null; then return 0; fi
-	say "Downloading CRUX 3.8 (1.7 GB)"
-	curl -fL -C - --retry 5 --progress-bar -o "$iso" "$CRUX_ISO_URL" || die "the download failed; run this again to carry on"
-	echo "$CRUX_ISO_SHA256  $iso" | sha256sum -c --quiet || { rm -f "$iso"; die "the CRUX download was damaged; run this again"; }
+	local iso="$1/crux.iso" sum="$1/crux.sha256" want
+	curl -fsL --retry 3 -o "$sum.new" "$CRUX_ISO_URL.sha256" && mv "$sum.new" "$sum"
+	[ -s "$sum" ] || die "couldn't reach crux.ninja (is the network up?)"
+	want="$(cut -d' ' -f1 "$sum")"
+	if [ -f "$iso" ] && [ "$(sha256sum "$iso" | cut -d' ' -f1)" = "$want" ]; then return 0; fi
+	say "Downloading CRUX 3.8 (2.5 GB)"
+	rm -f "$iso"
+	curl -fL --retry 5 --progress-bar -o "$iso" "$CRUX_ISO_URL.iso" || die "the download failed; run this again"
+	[ "$(sha256sum "$iso" | cut -d' ' -f1)" = "$want" ] || { rm -f "$iso"; die "the CRUX download was damaged; run this again"; }
 }
 
 # crux_install_base <root> <iso>: every ready-built package on the CD
@@ -46,7 +56,7 @@ crux_install_base() {
 		printf '\r    %d of %d  %-40s' "$n" "$total" "$name"
 		"$t/pkgutils/usr/bin/pkgadd" -r "$r" "$p" || die "couldn't install $name"
 	done
-	printf '\r    %d packages installed%-40s\n' "$total" ""
+	printf '\r    %-60s\n' "CRUX is unpacked."
 	rm -r "$t"
 }
 
@@ -88,59 +98,55 @@ in_crux() {
 		"$@"
 }
 
-# crux_build <root> <package-cache>: fetch the ports and compile Platinum.
-# Finished packages are kept in the cache, so running it again (or
-# reinstalling later) only builds what's missing.
+# crux_build <root> <package-cache>: fetch the ports and compile what
+# Platinum needs to start. Finished packages are kept in the cache, so
+# running it again (or reinstalling later) only builds what's missing.
 crux_build() {
-	local r="$1" keep="$2" p d
+	local r="$1" keep="$2" p d name todo=""
 	if [ -z "${PLATINUM_NO_PORTS_SYNC:-}" ]; then
 		say "Fetching CRUX's ports"
 		in_crux "$r" ports -u >/dev/null || die "couldn't fetch the ports (is the network up?); run this again"
 	fi
-	# packages built last time go back beside their ports
-	for p in "$keep"/*.pkg.tar.*; do
-		[ -f "$p" ] || continue
-		name="$(basename "$p")"; name="${name%%#*}"
-		for d in "$r"/usr/ports/*/"$name"; do
-			[ -d "$d" ] && cp "$p" "$d/" && touch "$d/$(basename "$p")"
-		done
-	done
-	say "Compiling the kernel, the desktop and the rest (the long part; leave it running)"
-	local log="$r/var/log/platinum-install.log" ok=yes todo=""
-	: > "$log"
+	crux_cache_in "$r" "$keep"
+	say "Compiling the kernel and the desktop"
 	for p in $CRUX_BUILD; do
 		in_crux "$r" prt-get isinst "$p" >/dev/null 2>&1 || todo="$todo $p"
 	done
 	# shellcheck disable=SC2086
-	[ -z "$todo" ] || in_crux "$r" prt-get depinst $todo 2>&1 | crux_progress "$log" || true
-	for p in $CRUX_REFRESH; do
-		in_crux "$r" prt-get diff 2>/dev/null | grep -q "^$p " || continue
-		in_crux "$r" prt-get update "$p" 2>&1 | crux_progress "$log" || true
-		in_crux "$r" prt-get diff 2>/dev/null | grep -q "^$p " && { ok=no; warn "$p didn't build"; }
-	done
-	# keep what was built, whether or not all of it worked
-	find "$r/usr/ports" -name '*.pkg.tar.*' -newer "$r/etc/platinum.conf" -exec cp {} "$keep/" \; 2>/dev/null || true
+	[ -z "$todo" ] || in_crux "$r" prt-get depinst $todo 2>&1 | crux_progress "$r/var/log/platinum-install.log" || true
+	crux_cache_out "$r" "$keep"
 	for p in $CRUX_BUILD; do
-		in_crux "$r" prt-get isinst "$p" >/dev/null 2>&1 || { ok=no; warn "$p didn't build"; }
+		in_crux "$r" prt-get isinst "$p" >/dev/null 2>&1 \
+			|| die "$p didn't build; the details are at the end of $r/var/log/platinum-install.log"
 	done
-	[ "$ok" = yes ] || die "some programs didn't build; the details are at the end of $log. Run this again to retry."
 }
 
-# crux_graphics <root> <package-cache>: Intel's 3D driver. The CD's is too
-# old for this chip and the new one needs a newer LLVM, so this is the
-# longest build of all. It comes last, and failing here still leaves a
-# system that starts and works (drawing on the CPU) until it's run again.
-crux_graphics() {
-	local r="$1" keep="$2" log="$1/var/log/platinum-install.log"
-	say "Compiling Intel's graphics driver (the longest single job)"
-	if in_crux "$r" platinum graphics 2>&1 | crux_progress "$log" && [ -e "$r/usr/lib/dri/iris_dri.so" ]; then
-		find "$r/usr/ports" -name '*.pkg.tar.*' -newer "$r/etc/platinum.conf" -exec cp -u {} "$keep/" \; 2>/dev/null || true
-		return 0
-	fi
-	find "$r/usr/ports" -name '*.pkg.tar.*' -newer "$r/etc/platinum.conf" -exec cp -u {} "$keep/" \; 2>/dev/null || true
-	warn "The graphics driver didn't finish building (details at the end of $log)."
-	warn "Platinum will still start; on Platinum, 'platinum graphics' carries on with it."
-	return 1
+# crux_finish <root> <package-cache>: sound, video and Intel's 3D driver.
+# Platinum starts without them, so a failure here is reported, not fatal.
+crux_finish() {
+	local r="$1" keep="$2" ok=yes
+	say "Compiling sound, video and the graphics driver (the long part; leave it running)"
+	crux_cache_in "$r" "$keep"
+	in_crux "$r" platinum finish 2>&1 | crux_progress "$r/var/log/platinum-install.log" || ok=no
+	crux_cache_out "$r" "$keep"
+	[ "$ok" = yes ]
+}
+
+# packages built last time go back beside their ports, marked as current
+crux_cache_in() {
+	local r="$1" keep="$2" p d name
+	for p in "$keep"/*.pkg.tar.*; do
+		[ -f "$p" ] || continue
+		name="$(basename "$p")"; name="${name%%#*}"
+		for d in "$r"/usr/ports/*/"$name"; do
+			[ -d "$d" ] && [ ! -e "$d/$(basename "$p")" ] && cp "$p" "$d/" && touch "$d/$(basename "$p")"
+		done
+	done
+	return 0
+}
+
+crux_cache_out() {
+	find "$1/usr/ports" -name '*.pkg.tar.*' -exec cp -u {} "$2/" \; 2>/dev/null || true
 }
 
 # show one line per package instead of the compiler's output
@@ -151,7 +157,9 @@ crux_progress() {
 		case "$line" in
 			"=======> Building '"*) line="${line#*\'}"; line="${line%\'*}"; line="${line##*/}"
 				printf '    building %s\n' "${line%%#*}" ;;
-			"=======> ERROR"*|"prt-get: "*) printf '    %s\n' "$line" ;;
+			"=======> ERROR: Building"*) line="${line#*\'}"; line="${line%\'*}"; line="${line##*/}"
+				printf '    FAILED   %s\n' "${line%%#*}" ;;
+			"Still to do:"*|"Everything is built."*) printf '    %s\n' "$line" ;;
 		esac
 	done
 }

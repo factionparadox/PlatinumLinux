@@ -27,9 +27,9 @@ help() {
 	    platinum configs          review settings files an update wanted to change
 	    platinum kernel           rebuild the kernel so it also drives whatever is
 	                              plugged in right now (about 20 minutes)
-	    platinum graphics         build Intel's 3D and video driver (an hour or
-	                              two; the installer does this, run it again if
-	                              it was interrupted)
+	    platinum finish           build sound, the video player and Intel's graphics
+	                              driver (the installer does this; run it again if
+	                              anything was left unbuilt)
 
 	  Finding out
 	    platinum files <program>  every file a program installed
@@ -67,20 +67,27 @@ case "$cmd" in
 	update|upgrade) asroot ports -u; asroot prt-get sysup ;;
 	changes) run prt-get diff ;;
 	configs) asroot rejmerge ;;
-	graphics)
-		# Intel's driver for this laptop's chip is newer than the CRUX CD,
-		# and building it needs a newer compiler toolkit (LLVM) first.
-		# In order; anything already current is skipped.
-		for p in spirv-headers spirv-tools llvm clang lld spirv-llvm-translator \
-			mesa-libclc python3-ply glslang libdrm mesa; do
-			if ! prt-get isinst "$p" >/dev/null 2>&1; then asroot prt-get depinst "$p"
-			elif prt-get diff 2>/dev/null | grep -q "^$p "; then asroot prt-get update "$p"
-			fi
+	finish)
+		# Everything Platinum can start without, in order. What's already
+		# there is skipped; one failure doesn't stop the rest.
+		left=""
+		for p in alsa-ucm-conf sof-bin alsa-utils pipewire wireplumber mpv fastfetch \
+			intel-media-driver \
+			spirv-llvm-translator mesa-libclc python3-ply glslang; do
+			prt-get isinst "$p" >/dev/null 2>&1 && continue
+			asroot prt-get depinst "$p" || left="$left $p"
 		done
-		# mesa picks its drivers by what's installed: rebuild it once if it
-		# was built before the pieces above were there
-		ls /usr/lib/dri/iris_dri.so >/dev/null 2>&1 || asroot prt-get update -fr mesa
-		echo "Graphics driver is built. It takes over the next time Platinum starts." ;;
+		# CRUX's ready-built mesa has no driver for this laptop's graphics:
+		# it leaves Intel's out unless the pieces above are installed. Build
+		# it again now that they are.
+		if [ ! -e /usr/lib/dri/iris_dri.so ]; then
+			if prt-get isinst mesa-libclc >/dev/null 2>&1; then
+				asroot prt-get update -fr mesa || true
+			fi
+			[ -e /usr/lib/dri/iris_dri.so ] || left="$left mesa"
+		fi
+		if [ -n "$left" ]; then echo "Still to do:$left"; exit 1; fi
+		echo "Everything is built." ;;
 	kernel)
 		# the kernel only carries drivers on this list; add what's loaded now
 		t="$(mktemp)"

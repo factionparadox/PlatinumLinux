@@ -43,7 +43,7 @@ crux_setup_root() {
 	[ -f "$r/etc/ports/contrib.rsync.inactive" ] && \
 		mv "$r/etc/ports/contrib.rsync.inactive" "$r/etc/ports/contrib.rsync"
 	sed -i -e "s|^export CFLAGS=.*|export CFLAGS=\"-O2 -march=$march -pipe\"|" \
+	       -e 's|^# *export JOBS=.*|export JOBS=$(nproc)|' \
+	       -e 's|^# *export MAKEFLAGS=.*|export MAKEFLAGS="-j $JOBS"|' \
 	       -e 's|^# *PKGMK_IGNORE_NEW=.*|PKGMK_IGNORE_NEW="yes"|' "$r/etc/pkgmk.conf"
-	grep -q '^export MAKEFLAGS' "$r/etc/pkgmk.conf" || \
-		echo 'export MAKEFLAGS="-j$(nproc)"' >> "$r/etc/pkgmk.conf"
 }
