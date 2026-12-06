@@ -5,3 +5,5 @@ case "$1" in
 	+*)   wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ "${1#+}%+" ;;
 	-*)   wpctl set-volume @DEFAULT_AUDIO_SINK@ "${1#-}%-" ;;
 esac
+# like the Sound control strip: the alert, at the new volume
+[ "$1" = mute ] || platinum-sound alert

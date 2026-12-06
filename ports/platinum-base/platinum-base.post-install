@@ -7,6 +7,13 @@ sed -i -e 's/^NAME=.*/NAME="Platinum Linux"/' \
        -e 's|^HOME_URL=.*|HOME_URL=https://github.com/factionparadox/PlatinumLinux|' \
        -e 's/^LOGO=.*/LOGO=platinum/' $f
 grep -q '^ID_LIKE=' $f || echo 'ID_LIKE=nutyx' >> $f
+# Platinum's rules for pkgadd (which files an update may replace) join
+# pkgadd's own settings, including any added since the last update
+c=/var/lib/pkg/pkgadd.conf
+while IFS= read -r line; do
+	case $line in ''|'#'*) continue ;; esac
+	grep -qxF -- "$line" $c 2>/dev/null || printf '%s\n' "$line" >> $c
+done < /etc/platinum/pkgadd.rules
 # the font cache, so the desktop's fonts are found at once
 fc-cache -s >/dev/null 2>&1
 true

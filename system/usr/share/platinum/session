@@ -6,22 +6,15 @@
 . /etc/platinum.conf
 . /etc/profile.d/platinum.sh
 
-# The disks aren't locked, so the screen is: your password first, before
-# anything else is drawn. If the lock screen can't run, the session ends
-# and starts again rather than going on unlocked.
-if [ "$PLATINUM_LOCK_AT_START" = yes ]; then
-	platinum-lock || exit 1
-fi
-
 # join the App Nap group, so platinum-wm can slow down hidden cards
 doas -n /usr/bin/platinum-adopt $$ 2>/dev/null
 
+# the look first (the Mac cursors, the grey desktop), so even the lock
+# screen has it
 xrdb -merge /usr/share/platinum/Xresources
 [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
 setxkbmap "${PLATINUM_XKB_LAYOUT:-gb}"
-xsetroot -solid '#DDDDDD' 2>/dev/null
-xset s 300 300 dpms 600 900 1200
-xss-lock -- platinum-lock &
+xsetroot -solid '#DDDDDD' -cursor_name left_ptr 2>/dev/null
 
 eval "$(dbus-launch --sh-syntax --exit-with-session)"
 # sound: PipeWire, its session manager and the PulseAudio bridge Firefox uses
@@ -30,6 +23,19 @@ if command -v pipewire >/dev/null; then
 	(sleep 1; command -v wireplumber >/dev/null && wireplumber &
 	 command -v pipewire-pulse >/dev/null && pipewire-pulse &) &
 fi
+# every X bell plays the alert sound; the startup chime once sound is up
+platinum-bell &
+(sleep 2; platinum-sound startup) &
+
+# The disks aren't locked, so the screen is: your password before any
+# window appears. If the lock screen can't run, the session ends and
+# starts again rather than going on unlocked.
+if [ "$PLATINUM_LOCK_AT_START" = yes ]; then
+	platinum-lock || exit 1
+fi
+
+xset s 300 300 dpms 600 900 1200
+xss-lock -- platinum-lock &
 platinum-index &
 
 [ -x "$HOME/.config/platinum/session" ] && . "$HOME/.config/platinum/session"

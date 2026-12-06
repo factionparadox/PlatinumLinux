@@ -20,3 +20,4 @@ UPGRADE         ^etc/acpi/.*platinum.*$                      YES
 UPGRADE         ^etc/xdg/fastfetch/config\.jsonc$            YES
 UPGRADE         ^etc/platinum/pkgadd\.rules$                 YES
 UPGRADE         ^etc/pam\.d/(doas|platinum-lock)$            YES
+UPGRADE         ^etc/gtk-[34]\.0/settings\.ini$              YES

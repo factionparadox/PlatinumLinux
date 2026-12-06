@@ -104,14 +104,24 @@ Change any of these in `wm/config.h`, then `sudo ./build ports platinum-wm` and 
 
 ## Theme
 
-Mac OS 9 Platinum, from free parts only:
+Mac OS 9 Platinum:
 
 - **ChicagoFLF** (public domain, Robin Casady) for the bar, menus and GTK
 - **Fira Mono** (SIL OFL) in the terminal
 - **ClassicPlatinumStreamlined** GTK theme and **RetroismIcons** from
-  [linux-retroism](https://github.com/diinki/linux-retroism) (MIT), pinned to a commit
+  [linux-retroism](https://github.com/diinki/linux-retroism) (MIT), for GTK 3 and GTK 4
+- **The classic Mac cursors** (arrow, wristwatch, counting hand, I-beam) from
+  [classic-mac-cursors](https://github.com/zenwheel/classic-mac-cursors), drawn at
+  twice their 16-pixel size
+- **Mac OS 8/9 sounds** from the [Bondi](https://github.com/garrisonr/omarchy-bondi-theme)
+  sound theme: the startup chime when the desktop starts, and Wild Eep for every
+  X bell (a terminal's beep, a wrong password at the lock screen, the volume keys).
+  `platinum-sound` plays the others (Sosumi, Quack, Droplet, Indigo);
+  `touch ~/.config/platinum/quiet` silences them all.
 
-No Apple fonts, icons or sounds are included.
+Every part is pinned to a commit. The cursor pictures and the sounds are
+Apple's: `./build` downloads them for your own machine, and this repository
+doesn't carry them. Don't pass on an ISO that includes them.
 
 ## Status
 

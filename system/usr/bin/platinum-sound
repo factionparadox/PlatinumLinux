@@ -1,0 +1,20 @@
+#!/bin/sh
+# platinum-sound NAME: play one of Platinum's Mac OS 9 sounds, without waiting.
+#   startup  the startup chime        alert    Wild Eep (every X bell)
+#   error    Sosumi                   warning  Quack
+#   info     Droplet                  question Indigo
+# Silence them all by creating ~/.config/platinum/quiet
+[ -e "$HOME/.config/platinum/quiet" ] && exit 0
+d=/usr/share/sounds/platinum/stereo
+case "$1" in
+	startup)  f=desktop-login ;;
+	alert)    f=bell ;;
+	error)    f=dialog-error ;;
+	warning)  f=dialog-warning ;;
+	info)     f=dialog-information ;;
+	question) f=dialog-question ;;
+	*) echo "usage: platinum-sound startup|alert|error|warning|info|question" >&2; exit 1 ;;
+esac
+[ -f "$d/$f.ogg" ] || exit 0
+command -v pw-play >/dev/null || exit 0
+pw-play "$d/$f.ogg" >/dev/null 2>&1 &

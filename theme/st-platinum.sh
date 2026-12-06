@@ -1,13 +1,18 @@
 #!/bin/sh
 # Turn st's config.def.h into Platinum Linux's config.h.
 # Usage: st-platinum.sh path/to/config.def.h > config.h
-# Changes only the font and the colour table, so it works across st versions.
+# Changes only the font, the colour table and the bell (on, so platinum-bell
+# plays the alert sound), so it works across st versions.
 set -eu
 [ -f "$1" ] || { echo "usage: $0 config.def.h" >&2; exit 1; }
 
 awk '
 /^static char \*font = / {
 	print "static char *font = \"Fira Mono:size=10:antialias=true:autohint=true\";"
+	next
+}
+/^static int bellvolume = / {
+	print "static int bellvolume = 100;"
 	next
 }
 /^static const char \*colorname\[\] = \{/ {

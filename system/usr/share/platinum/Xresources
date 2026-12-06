@@ -4,4 +4,6 @@ Xft.antialias: true
 Xft.hinting: true
 Xft.hintstyle: hintslight
 Xft.rgba: rgb
-Xcursor.size: 48
+! the classic Mac cursors, drawn at twice their 16-pixel size
+Xcursor.theme: classic-mac-cursors
+Xcursor.size: 32
