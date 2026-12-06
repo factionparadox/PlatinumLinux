@@ -1,0 +1,25 @@
+description="mpv, the video and music player (NuTyX carries none)"
+url="https://mpv.io"
+packager="Platinum Linux"
+maintainer="the mpv developers"
+
+# 0.41: 0.42 wants a newer libplacebo than NuTyX has
+name=mpv
+version=0.41.0
+release=1
+source=(https://github.com/mpv-player/mpv/archive/v$version/mpv-$version.tar.gz)
+makedepends=(meson ninja ffmpeg libplacebo libass luajit uchardet libarchive lcms2
+             libva libvdpau pipewire alsa-lib mesa libjpeg-turbo
+             xorg-libx11 xorg-libxext xorg-libxinerama xorg-libxrandr xorg-libxpresent xorg-libxscrnsaver)
+run=(ffmpeg libplacebo libass luajit)
+
+build() {
+	cd mpv-$version
+	# X11 only: Platinum has no Wayland. Hardware decoding through VA-API.
+	meson setup build --prefix=/usr --buildtype=release \
+		-Dlibmpv=false -Dlua=luajit -Dmanpage-build=disabled \
+		-Dx11=enabled -Dwayland=disabled -Dvulkan=disabled -Dvaapi=enabled \
+		-Dpipewire=enabled -Djavascript=disabled -Dcdda=disabled -Ddvdnav=disabled
+	ninja -C build
+	DESTDIR=$PKG ninja -C build install
+}

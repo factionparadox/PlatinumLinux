@@ -1,8 +1,0 @@
-#!/bin/sh
-# The login on the first console. platinum-init starts this again whenever
-# it exits, so logging out brings you straight back in.
-. /etc/platinum.conf 2>/dev/null
-if [ -n "$PLATINUM_USER" ]; then
-	exec /sbin/agetty --autologin "$PLATINUM_USER" --noclear tty1 linux
-fi
-exec /sbin/agetty --noclear tty1 linux

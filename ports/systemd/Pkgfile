@@ -1,0 +1,36 @@
+description="systemd's libraries and tools, liberated: no birthDate field (platinum-init stays PID 1)"
+url="https://systemd.io"
+packager="Platinum Linux"
+maintainer="systemd; Liberated systemd by Jeffrey Sardina"
+
+# Keep in step with NuTyX: when NuTyX moves systemd on, bump this to the
+# same version and check liberate-birthdate.patch still applies.
+# "platinum update" warns you when it needs doing.
+name=systemd
+version=262.2
+release=2
+# as NuTyX splits it: the units stay in systemd itself, not a .service half
+PKGMK_GROUPS=(devel man doc)
+source=(https://github.com/systemd/systemd/archive/v$version/systemd-$version.tar.gz
+        liberate-birthdate.patch)
+makedepends=(meson ninja gperf python-jinja python-markupsafe libcap util-linux libxcrypt pam kmod
+             acl libseccomp lz4 xz zstd openssl cryptsetup libgcrypt pcre2 libidn2 curl shadow
+             libpwquality elfutils p11-kit gnutls qrencode libmicrohttpd libarchive bash-completion)
+
+build() {
+	cd systemd-$version
+	patch -p1 -i ../liberate-birthdate.patch
+	# As NuTyX builds it (everything in /usr/bin, no /usr/sbin; no
+	# systemd-boot, ukify or kernel-install), and
+	# with the two services that would ever act on a user record's
+	# personal fields left out altogether: homed and userdbd.
+	meson setup build --prefix=/usr --buildtype=release -Dmode=release \
+		-Dsplit-bin=false \
+		-Dhomed=disabled -Duserdb=false \
+		-Dbootloader=disabled -Dukify=disabled -Dkernel-install=false \
+		-Dtests=false -Dinstall-tests=false -Dman=disabled -Dhtml=disabled
+	ninja -C build
+	DESTDIR=$PKG ninja -C build install
+	# nothing on this system reads a birth date
+	! grep -rqs 'birthDate' $PKG/usr/lib/libsystemd-shared-*.so $PKG/usr/lib/systemd/libsystemd-shared-*.so
+}

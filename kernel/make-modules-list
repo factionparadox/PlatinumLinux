@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""kernel/make-modules-list MODULES_DIR > kernel/modules.list
+
+The drivers Platinum's kernel carries: everything a Framework 13 Pro
+(Intel Core Ultra 300) and its expansion cards can use, what you might
+plug into it over USB or Thunderbolt, every filesystem, networking, and
+what a virtual machine needs. Picked by folder from a distribution
+kernel's module tree (NuTyX's), so new drivers in those folders come
+along when the list is made again. The linux-cachyos port hands the list
+to the kernel's localmodconfig, which drops every driver not on it.
+"""
+import os, re, sys
+
+KEEP = r'''
+arch/ crypto/ fs/ kernel/ lib/ mm/ net/ security/ virt/
+drivers/accel/ivpu/ drivers/acpi/ drivers/ata/ drivers/base/ drivers/block/
+drivers/bluetooth/ drivers/bus/ drivers/cdrom/ drivers/char/ drivers/cpufreq/
+drivers/cpuidle/ drivers/crypto/intel/ drivers/dax/ drivers/dma/ drivers/dma-buf/
+drivers/dpll/ drivers/extcon/ drivers/firmware/ drivers/gpio/
+drivers/gpu/drm/[^/]+\.ko drivers/gpu/drm/i915/ drivers/gpu/drm/xe/
+drivers/gpu/drm/display/ drivers/gpu/drm/scheduler/ drivers/gpu/drm/ttm/
+drivers/gpu/drm/virtio/ drivers/gpu/drm/tiny/ drivers/gpu/drm/sysfb/
+drivers/gpu/drm/udl/ drivers/gpu/drm/gud/ drivers/gpu/drm/bridge/ drivers/gpu/drm/panel/
+drivers/gpu/drm/vkms/ drivers/gpu/drm/vgem/
+drivers/hid/ drivers/hwmon/ drivers/hwtracing/intel_th/ drivers/i2c/
+drivers/iio/accel/ drivers/iio/common/ drivers/iio/light/ drivers/iio/orientation/
+drivers/iio/gyro/hid drivers/iio/magnetometer/hid drivers/iio/pressure/hid
+drivers/iio/humidity/hid drivers/iio/position/hid drivers/iio/buffer/
+drivers/iio/industrialio drivers/iio/kfifo drivers/iio/inkern
+drivers/input/ drivers/iommu/ drivers/leds/ drivers/mailbox/ drivers/md/
+drivers/media/cec/ drivers/media/common/ drivers/media/i2c/ drivers/media/mc/
+drivers/media/pci/intel/ drivers/media/platform/intel/ drivers/media/usb/uvc/
+drivers/media/usb/gspca/ drivers/media/v4l2-core/ drivers/media/rc/
+drivers/media/[^/]+\.ko
+drivers/staging/media/ipu7/ drivers/memstick/ drivers/mfd/ drivers/misc/ drivers/mmc/
+drivers/net/[^/]+\.ko drivers/net/wireless/intel/ drivers/net/wireless/mediatek/
+drivers/net/wireless/realtek/ drivers/net/wireless/ath/ drivers/net/wireless/[^/]+\.ko
+drivers/net/usb/ drivers/net/ethernet/intel/ drivers/net/ethernet/realtek/
+drivers/net/phy/ drivers/net/mdio/ drivers/net/pcs/ drivers/net/wireguard/ drivers/net/team/
+drivers/net/bonding/ drivers/net/ipvlan/ drivers/net/vxlan/ drivers/net/ppp/
+drivers/nvme/ drivers/nvmem/ drivers/pci/ drivers/phy/ drivers/pinctrl/intel/
+drivers/pinctrl/[^/]+\.ko drivers/platform/x86/ drivers/platform/chrome/
+drivers/power/ drivers/powercap/ drivers/pps/ drivers/ptp/ drivers/pwm/
+drivers/regulator/ drivers/rtc/ drivers/scsi/[^/]+\.ko drivers/soundwire/
+drivers/spi/ drivers/thermal/ drivers/thunderbolt/ drivers/tty/ drivers/ufs/
+drivers/usb/ drivers/vfio/ drivers/vhost/ drivers/video/ drivers/virt/
+drivers/virtio/ drivers/watchdog/ drivers/w1/
+sound/core/ sound/drivers/ sound/hda/ sound/pci/hda/ sound/soc/ sound/usb/
+sound/virtio/ sound/x86/ sound/soundcore sound/ac97_bus
+'''.split()
+
+# folders above that still hold whole families of hardware no Intel laptop has
+DROP = r'''
+sound/soc/(amd|apple|atmel|au1x|bcm|cirrus|dwc|fsl|generic/.*imx|google|img|jz4740|kirkwood|loongson|mediatek|meson|mxs|pxa|qcom|rockchip|samsung|sh|sof/(amd|imx|mediatek|nxp|xtensa)|sprd|starfive|stm|sunxi|tegra|ti|ux500|xilinx|xtensa)/
+drivers/net/wireless/ath/(ath5k|ath6kl|ath9k|carl9170|wcn36xx|wil6210|ar5523)/
+drivers/net/wireless/intel/(ipw2x00|iwlegacy)/
+drivers/gpu/drm/panel/panel-(?!edp|simple)
+drivers/platform/x86/(amd|asus|dell|hp|lenovo|msi|samsung|sony|toshiba|fujitsu|acer|gigabyte|huawei|lg|panasonic|siemens|uniwill|xiaomi|compal|topstar|fujitsu|tuxedo|asus-|dell-|hp-|ideapad|thinkpad|msi-|samsung-|sony-|toshiba|acer|eeepc|fujitsu-|lg-|panasonic-|compal-|topstar-|mlx-platform|nvidia|mellanox|lenovo)
+'''.split()
+
+keep = [re.compile(k) for k in KEEP]
+drop = [re.compile(d) for d in DROP]
+
+root = os.path.join(sys.argv[1], 'kernel')
+names = set()
+for d, _, files in os.walk(root):
+    for f in files:
+        if '.ko' not in f:
+            continue
+        rel = os.path.relpath(os.path.join(d, f), root)
+        if not any(k.match(rel) for k in keep) or any(x.match(rel) for x in drop):
+            continue
+        names.add(re.sub(r'\.ko(\..*)?$', '', f).replace('-', '_'))
+print('Module Size Used by')
+for n in sorted(names):
+    print(f'{n} 16384 0')

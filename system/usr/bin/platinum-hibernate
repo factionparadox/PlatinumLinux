@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lock, then hibernate: memory is saved to swap and the laptop powers off
+# completely. At power-on you're back where you left off, at the lock screen.
+note() { platinummenu -p "$1" </dev/null >/dev/null; }
+
+if ! grep -q '^/' /proc/swaps; then
+	note "Can't hibernate: no swap is active"; exit 1
+fi
+if [ "$(cat /sys/power/resume 2>/dev/null)" = "0:0" ]; then
+	note "Can't hibernate: no resume device was set up at boot"; exit 1
+fi
+# A different kernel at the next start couldn't restore this one's memory
+if efibootmgr 2>/dev/null | grep -q '^BootNext:'; then
+	note "A different start-up is set for next time. Restart first, then hibernate."; exit 1
+fi
+
+platinum-lock &
+sleep 1
+echo disk > /sys/power/state

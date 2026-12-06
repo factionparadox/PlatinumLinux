@@ -1,0 +1,20 @@
+description="The Mac OS 9 Platinum look for GTK programs, and its icons (from linux-retroism)"
+url="https://github.com/diinki/linux-retroism"
+packager="Platinum Linux"
+maintainer="diinki"
+
+name=platinum-theme
+version=20251128
+release=1
+_commit=255eb6a7b5a0d26413eea8dc5f47e8d67bb4b1ff
+source=(https://github.com/diinki/linux-retroism/archive/$_commit.tar.gz)
+PKGMK_GROUPS=()
+
+build() {
+	cd linux-retroism-$_commit
+	install -d $PKG/usr/share/themes $PKG/usr/share/icons
+	cp -r gtk_theme/ClassicPlatinumStreamlined $PKG/usr/share/themes/
+	cp -r icon_theme/RetroismIcons $PKG/usr/share/icons/
+	find $PKG -type d -exec chmod 755 {} +
+	find $PKG -type f -exec chmod 644 {} +
+}

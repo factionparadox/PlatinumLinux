@@ -1,0 +1,5 @@
+#!/bin/sh
+# The Home card: Midnight Commander inside tmux (for pop-ups and splits),
+# with Platinum's own tmux settings whatever is in your home folder.
+export MC_SKIN=platinum
+exec tmux -f /usr/share/platinum/tmux.conf new-session -A -s home mc

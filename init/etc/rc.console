@@ -1,0 +1,14 @@
+#!/bin/sh
+# The first console. platinum-init starts this again whenever it exits.
+#
+# With a user in /etc/platinum.conf, the desktop starts straight away as
+# that user (the session itself asks for the password first, unless this
+# is the live USB). It doesn't depend on anything in your home folder or
+# on your login shell. Without a user, it's an ordinary login prompt.
+. /etc/platinum.conf 2>/dev/null
+if [ -n "$PLATINUM_USER" ] && id "$PLATINUM_USER" >/dev/null 2>&1; then
+	# tty1 becomes the controlling terminal of a new session; -w waits for
+	# it, so platinum-init starts this again only when the desktop ends
+	exec setsid -c -w /usr/bin/platinum-session "$PLATINUM_USER" </dev/tty1 >/dev/tty1 2>&1
+fi
+exec /usr/bin/agetty --noclear tty1 linux

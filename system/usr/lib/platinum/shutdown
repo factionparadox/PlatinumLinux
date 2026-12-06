@@ -1,0 +1,8 @@
+#!/bin/sh
+# shutdown for people (and programs) who expect it: -r restarts, -H halts,
+# anything else powers off. Times are ignored; it happens now.
+case " $* " in
+	*" -r "*) exec /usr/bin/platinum-init reboot ;;
+	*" -H "*) exec /usr/bin/platinum-init halt ;;
+	*) exec /usr/bin/platinum-init poweroff ;;
+esac

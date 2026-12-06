@@ -4,3 +4,5 @@ wm/*.o
 menu/platinummenu
 menu/*.o
 lock/platinum-lock
+/build.local
+/work/

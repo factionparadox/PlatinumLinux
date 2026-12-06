@@ -1,3 +1,0 @@
-#!/bin/sh
-# The Home card: Midnight Commander inside tmux (for pop-ups and splits).
-exec tmux new-session -A -s home mc

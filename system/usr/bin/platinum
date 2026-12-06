@@ -1,0 +1,94 @@
+#!/bin/sh
+# platinum: everyday jobs on Platinum Linux in plain words. Each one prints
+# the real command it runs, so you can learn cards as you go (or type it
+# yourself).
+#
+#   platinum help        this list
+
+b() { printf '\033[1m%s\033[0m\n' "$*"; }
+run() { printf '\033[2m$ %s\033[0m\n' "$*"; "$@"; }
+need() { [ -n "$1" ] || { echo "usage: platinum $cmd <program>"; exit 1; }; }
+asroot() { if [ "$(id -u)" = 0 ]; then run "$@"; else run doas "$@"; fi; }
+
+help() {
+	b "platinum: looking after Platinum Linux"
+	cat <<-'EOF'
+
+	  Getting programs
+	    platinum search <word>    find programs by name or description
+	    platinum info <program>   what it is, its version, what it needs
+	    platinum add <program>    install it, with everything it needs
+	    platinum remove <program> uninstall it
+	    platinum list             everything installed
+
+	  Keeping up to date
+	    platinum update           fetch the latest versions and install them, then
+	                              put back Platinum's own systemd and kernel files
+	    platinum changes          what an update would change, without doing it
+	    platinum kernel           compile the kernel again so it also drives
+	                              whatever is plugged in right now
+
+	  Finding out
+	    platinum files <program>  every file a program installed
+	    platinum owner <file>     which program a file belongs to
+	    platinum why <program>    what needs it, so you know if it's safe to remove
+
+	  Programs come ready-built from NuTyX, through its package manager,
+	  cards. Platinum's own (the desktop, the init, the kernel) are
+	  compiled from the recipes in Platinum's repository with ./build.
+
+	  Words you'll see
+	    cards             NuTyX's package manager
+	    collection        a group of NuTyX's packages (os, apps, kernels)
+	    .devel .man .fr   the parts NuTyX splits a program into: headers
+	                      for compiling against it, its manual, a language
+	    port, Pkgfile     a recipe for compiling a program, and its file
+
+	  The same jobs with cards itself
+	    search  cards search <word>          add     doas cards install <program>
+	    remove  doas cards remove <program>  update  doas cards sync; doas cards upgrade
+	    list    cards list                   files   cards files <program>
+	    owner   cards query <file>           why     cards dependent <program>
+	EOF
+}
+
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+	help|-h|--help) help ;;
+	search) need "$1"; run cards search "$@" ;;
+	info) need "$1"; run cards info -b "$1" ;;
+	add|install) need "$1"; asroot cards install "$@" ;;
+	remove|uninstall) need "$1"; asroot cards remove "$@" ;;
+	list) run cards list ;;
+	changes) asroot cards sync >/dev/null; run cards diff ;;
+	update|upgrade)
+		asroot cards sync || exit 1
+		asroot cards upgrade || exit 1
+		# NuTyX's systemd replaces Platinum's liberated one in an update:
+		# put Platinum's back (its PID-1 programs stay off the disk either way)
+		for p in /usr/share/platinum/held/*.cards-*; do
+			[ -f "$p" ] || continue
+			n=$(basename "$p"); n=${n%%.cards-*}
+			v=$(sed -n 's/^V//p' "/var/lib/pkg/DB/$n/META" 2>/dev/null | head -1)
+			case $(basename "$p") in
+				"$n.cards-$v"-*) ;;
+				*) asroot pkgadd -u -f "$p"
+				   echo "Note: NuTyX moved $n on; Platinum's copy (put back) is older."
+				   echo "      Rebuild it from Platinum's repository: sudo ./build ports $n" ;;
+			esac
+		done
+		asroot platinum-boot ;;
+	kernel)
+		cat <<-'EOF'
+		Platinum's kernel is compiled from its repository, on the computer
+		you build Platinum on:  sudo ./build ports linux-cachyos
+		It adds whatever that computer has loaded to Platinum's driver list.
+		To include something plugged in here, add the names `lsmod` shows
+		to kernel/modules.list in the repository first.
+		EOF
+		run lsmod ;;
+	files) need "$1"; run cards files "$1" ;;
+	owner) need "$1"; run cards query "${1#/}" ;;
+	why) need "$1"; run cards dependent "$1" ;;
+	*) echo "platinum: no such job '$cmd'"; echo; help; exit 1 ;;
+esac

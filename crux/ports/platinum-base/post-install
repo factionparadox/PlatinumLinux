@@ -1,3 +1,0 @@
-#!/bin/sh
-# CRUX's own filesystem package owns /etc/os-release; say whose system this is
-cp /usr/share/platinum/os-release /etc/os-release

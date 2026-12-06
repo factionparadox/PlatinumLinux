@@ -1,64 +1,84 @@
 # Platinum Linux
 
-A personal OS for one machine: the **Framework Laptop 13 Pro** (Core Ultra 5
-325). CRUX underneath, its own init, a CachyOS kernel cut down to this
-laptop's hardware, and a Mac OS 9 Platinum desktop.
+A personal OS for one machine: the **Framework Laptop 13 Pro** (Core Ultra
+300). NuTyX underneath, its own init, a CachyOS kernel cut down to this
+laptop, and a Mac OS 9 Platinum desktop.
 
-- **CRUX 3.8**, a small source-based distribution: programs are built on the
-  laptop from short recipes ("ports"). The compiler, LLVM, Firefox and the
-  rest of the base come ready-built from CRUX's install image.
+- **NuTyX** for the base: ready-built programs through its package
+  manager, `cards`. Platinum's own parts are ports (recipes) compiled with
+  NuTyX's `pkgmk`.
 - **platinum-init**: our own init in C. It runs one boot script, keeps the
-  console login alive, and shuts down cleanly. No systemd, no service manager.
-- **linux-cachyos**: the CachyOS kernel (BORE scheduler), configured from
-  CachyOS's own settings but carrying only the drivers this laptop loads.
-  `platinum kernel` rebuilds it to include whatever is plugged in.
+  desktop running on the first console, and shuts down cleanly. systemd is
+  there only as libraries, `udevd`, `tmpfiles` and `sysusers`, liberated
+  (no birthDate field); its PID-1 programs never land on the disk.
+- **linux-cachyos**: the CachyOS kernel (BORE scheduler) from CachyOS's own
+  settings, carrying only the drivers in `kernel/modules.list` (the laptop,
+  what plugs into it, every filesystem, virtual machines). Started by the
+  firmware directly, no initramfs. NuTyX's kernel stays installed as a
+  fallback, with its own boot entry.
 - **X11, no compositor.** Nothing redraws when nothing changes.
-- **platinum-wm**: our own window manager in C. Every window is a **card**, each
-  workspace is a **stack**, one card on screen at a time under a Platinum menu
-  bar, like HyperCard.
-- **App Nap.** Cards you aren't looking at move to a low-priority cgroup on the
-  efficiency cores.
+- **platinum-wm**: our own window manager in C. Every window is a **card**,
+  each workspace is a **stack**, one card on screen at a time under a
+  Platinum menu bar, like HyperCard.
+- **App Nap.** Cards you aren't looking at move to a low-priority group on
+  the efficiency cores.
 - **Home card**: Midnight Commander in a Platinum skin, inside tmux.
-- **platinummenu**: our menu, reworked from suckless dmenu, with a password
-  mode used by the Wi-Fi picker.
-- **Encrypted**: swap and /home are LUKS2. One password at power-on unlocks
-  both (or resumes from hibernation), then you're logged straight in. The same
-  password is used for doas and the lock screen.
-- **platinum-lock**: an OS 9-style lock dialog.
+- **platinummenu**: our menu and search, reworked from suckless dmenu.
+- **platinum-lock**: an OS 9-style password dialog, also the first thing
+  you see after switching on (the disks aren't encrypted, so the screen is
+  locked instead).
 - **`platinum`**: everyday jobs in plain words (`platinum help`); each one
-  prints the CRUX command it runs.
+  prints the `cards` command it runs.
 
-## Install next to another Linux
+## Building the ISO
 
-From the other system (the installer finds the tools it needs with apt):
+On any Linux computer (x86-64 from the last ten years or so) with `git`,
+`curl`, `bsdtar` and about 30 GB free:
 
-    sudo tools/make-room 300      # once: shrink a btrfs /home to free 300 GB
-    sudo tools/install-crux
+    git clone https://github.com/factionparadox/PlatinumLinux && cd PlatinumLinux && sudo ./build
 
-It asks one y/n and one password, then runs unattended: downloads CRUX,
-installs its ready-built packages, compiles the kernel and the desktop, adds
-a boot entry called "Platinum" **after** the ones you have (your other system
-stays the default; F12 at power-on picks Platinum), and last compiles sound,
-the video player and Intel's graphics driver. If it stops, run it again and
-it carries on. `sudo tools/remove-platinum` takes it all off again.
+It writes only inside the repo's `work/` and `out/` folders; no disk,
+partition or boot entry of that computer is touched. The ISO lands in
+`out/`. Stages, each skipped once done:
 
-Disk layout: `platinum-root` 80 GB ext4, `platinum-swap` 32 GB and
-`platinum-home` with the rest, both encrypted. The EFI partition is shared.
+1. **bootstrap**: NuTyX's own `install-nutyx` lays down the base.
+2. **packages**: ready-built programs from NuTyX (`build.d/config`).
+3. **ports**: Platinum's ports (`ports/ORDER`), compiled in the image for
+   the laptop's CPU. The kernel is the long one.
+4. **platinum**: settings, and the live USB's user.
+5. **live**: the squashed image and a live initramfs for each kernel.
+6. **iso**: a UEFI ISO with a GRUB menu in the Platinum look.
+
+`sudo ./build again` redoes everything after the base (after a `git pull`),
+`sudo ./build ports platinum-wm` rebuilds one port, `sudo ./build chroot`
+opens a shell inside the image, `sudo ./build status` shows what's done.
+
+## Installing
+
+Write the ISO to a USB stick, start the laptop from it (F12 at power-on)
+and you're in Platinum, running from the stick, with the installer open on
+a card of its own. It installs over a system you already have:
+
+- you pick the partition that becomes Platinum (it's erased)
+- you pick the partition with your home folders: it's kept exactly as it
+  is, and Platinum uses your folder in it as the same user who owns it now.
+  It refuses to erase a partition that has home folders on it.
+- an existing swap partition, or a swap file it makes, for hibernation
+- "Platinum" goes first in the boot order, with "Platinum (NuTyX kernel)"
+  after it
 
 ## What's where
 
 | Path | What |
 |---|---|
-| `crux/init/` | platinum-init and its boot, console and shutdown scripts |
-| `crux/ports/` | Platinum's ports: init, kernel, desktop, fonts, video driver |
-| `crux/base/` | settings and scripts laid over `rootfs/` for the platinum-base port |
-| `crux/mkports` | assembles the ports folder from the repo |
-| `kernel/platinum.config`, `crux/kernel/extra.config` | what the kernel must have built in |
-| `lib/crux-install.sh`, `lib/crux-setup.sh` | the installer's steps, shared with the VM test |
+| `build`, `build.d/` | the ISO builder and its stages; `build.d/config` lists NuTyX's packages |
+| `ports/` | Platinum's ports, built in the order in `ports/ORDER` |
+| `init/` | platinum-init and its boot, console and shutdown scripts |
+| `system/` | Platinum's scripts and settings, installed by the platinum-base port |
+| `system/usr/bin/platinum-install` | the installer |
+| `kernel/` | what the kernel must have built in, and its driver list |
+| `initramfs/` | the live USB's start-up, made from NuTyX's |
 | `wm/`, `menu/`, `lock/`, `theme/` | the desktop |
-
-`build.sh`, `install.sh`, `stages/`, `portage/`, `overlay/`, `normal/`,
-`initramfs/` and `star` belong to the earlier Gentoo version and aren't used.
 
 ## Keys
 
@@ -76,11 +96,11 @@ Disk layout: `platinum-root` 80 GB ext4, `platinum-swap` 32 GB and
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |
 | Super+X / Super+Z | lock / sleep |
-| Super+Shift+Z | hibernate (saves to encrypted swap, powers off) |
+| Super+Shift+Z | hibernate (saves to swap, powers off) |
 | Super+Shift+S | screenshot a region |
 | Ctrl+Super+Shift+Esc | log out |
 
-Change any of these in `wm/config.h`, then `doas prt-get update -fr platinum-wm`.
+Change any of these in `wm/config.h`, then `sudo ./build ports platinum-wm` and `sudo ./build again` for a new ISO.
 
 ## Theme
 
@@ -95,9 +115,15 @@ No Apple fonts, icons or sounds are included.
 
 ## Status
 
-Tested end to end in a virtual machine: the installer run from another
-system, encryption, the firmware boot entry, first start, the desktop,
-restart and power-off. Not testable there, so unproven until it runs on the
-laptop: Wi-Fi, sound output, the touchpad, sleep and hibernate, screen
-brightness, and Intel's graphics and video-decode drivers on Panther Lake.
-The fingerprint reader isn't supported yet (CRUX has no fprintd port).
+Tested in a virtual machine (with NuTyX's kernel standing in for the BORE
+kernel, which is only compiled on the computer doing the build): building
+the image and ISO, the live USB with the installer on top, installing over
+another system while its btrfs home partition (an @home subvolume) is kept
+byte for byte, starting through the firmware's boot entry, the lock screen
+at start-up, the desktop, doas, Firefox, locking, restart and power-off.
+
+Not testable there, so unproven until it runs on the laptop: the BORE
+kernel booting the real hardware (the "Platinum (NuTyX kernel)" entry is
+there if it doesn't), Wi-Fi, sound, the touchpad, sleep and hibernate,
+brightness, and Intel's graphics and video drivers on Panther Lake. The
+fingerprint reader isn't supported yet.

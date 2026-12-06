@@ -1,0 +1,399 @@
+#!/bin/bash
+# platinum-install: put Platinum Linux on this computer, from the live USB.
+#
+# You choose what each partition is for:
+#   system  becomes Platinum (erased)
+#   home    your files, kept exactly as they are; Platinum uses your
+#           folder in it, as the same user that owns it now
+#   swap    an existing swap partition, or a swap file Platinum makes
+#   EFI     where the firmware finds Platinum (shared, nothing removed)
+# Nothing is written until the summary, and the answer there is one key.
+# It works offline: it copies the system this USB is running.
+
+[ "$(id -u)" = 0 ] || exec doas "$0" "$@"
+set -u
+export LC_ALL=C
+# util-linux's tools, not busybox's (doas puts /bin, busybox's, first)
+export PATH=/usr/bin:/usr/sbin
+
+work=/run/platinum-install
+r=$work/target
+probe=$work/probe
+mkdir -p "$r" "$probe"
+
+b()   { printf '\033[1m%s\033[0m\n' "$*"; }
+say() { printf '%s\n' "$*"; }
+dim() { printf '\033[2m%s\033[0m\n' "$*"; }
+die() {
+	printf '\n\033[1mPlatinum isn'"'"'t installed: %s\033[0m\n' "$*"
+	cleanup
+	printf 'Press any key to close this card. '; key >/dev/null; echo; exit 1
+}
+key() { local k; IFS= read -r -s -n1 k; printf '%s' "$k"; }
+yesno() {   # one keypress, y or n
+	local k
+	while :; do
+		printf '%s [y/n] ' "$1"; k=$(key)
+		case $k in y|Y) echo y; return 0 ;; n|N) echo n; return 1 ;; esac
+		echo
+	done
+}
+cleanup() {
+	set +e
+	for m in "$r/home" "$r/boot/efi" "$r/proc" "$r/sys" "$r/dev" "$r" "$probe"; do
+		mountpoint -q "$m" && umount -R "$m" 2>/dev/null
+	done
+	return 0
+}
+trap cleanup EXIT
+bytes() { awk -v b="$1" 'BEGIN { if (b >= 1e12) printf "%.1f TB", b/1e12; else printf "%.0f GB", b/1e9 }'; }
+
+clear
+b "Install Platinum Linux"
+cat <<'EOF'
+
+You'll choose a partition to become Platinum (it's erased), and the
+partition your home folders are on (kept exactly as it is: nothing in it
+is changed, moved or deleted). Nothing is written until you've seen a
+summary and pressed y.
+
+EOF
+
+# ---------------------------------------------------------------- the disks
+# The live USB itself is left off the list.
+usb=$(lsblk -rno NAME,LABEL | awk '$2 == "PLATINUM" { print $1; exit }')
+if [ -n "$usb" ]; then
+	parent=$(lsblk -dno PKNAME "/dev/$usb" 2>/dev/null)
+	[ -n "$parent" ] && usb=$parent
+fi
+
+declare -a P=() PDESC=()
+esp_list=()
+swap_list=()
+say "Looking at the disks..."
+while read -r name type size; do
+	[ "$type" = part ] || continue
+	dev=/dev/$name
+	disk=$(lsblk -no PKNAME "$dev")
+	[ "$disk" = "$usb" ] && continue
+	fs=$(blkid -o value -s TYPE "$dev" 2>/dev/null)
+	label=$(blkid -o value -s LABEL "$dev" 2>/dev/null)
+	ptype=$(blkid -o value -s PART_ENTRY_TYPE -p "$dev" 2>/dev/null | tr A-Z a-z)
+	what=""
+	case $ptype in
+		c12a7328-f81f-11d2-ba4b-00a0c93ec93b) what="EFI partition"; esp_list+=("$dev") ;;
+	esac
+	if [ "$fs" = swap ]; then what="swap"; swap_list+=("$dev"); fi
+	if [ -z "$what" ] && [ -n "$fs" ] && [ "$fs" != crypto_LUKS ]; then
+		opts=ro; [ "$fs" = btrfs ] && opts=ro,subvolid=5
+		if mount -t "$fs" -o "$opts" "$dev" "$probe" 2>/dev/null; then
+			for o in "$probe/etc/os-release" "$probe/@/etc/os-release" "$probe/@root/etc/os-release"; do
+				if [ -f "$o" ]; then
+					what="system: $(. "$o"; echo "${PRETTY_NAME:-$NAME}")"; break
+				fi
+			done
+			if [ -z "$what" ]; then
+				h=""
+				for base in "$probe" "$probe/@home" "$probe/home"; do
+					for d in "$base"/*/; do
+						[ -d "$d" ] || continue
+						u=$(stat -c %u "$d")
+						[ "$u" -ge 1000 ] && [ "$u" -lt 60000 ] && h="$h $(basename "$d")"
+					done
+					[ -n "$h" ] && break
+				done
+				[ -n "$h" ] && what="home folders:$h"
+			fi
+			umount "$probe"
+		fi
+	fi
+	[ "$fs" = crypto_LUKS ] && what="encrypted"
+	P+=("$dev")
+	PDESC+=("$(printf '%-16s %6s  %-6s %-10s %s' "$dev" "$(lsblk -dno SIZE "$dev" | tr -d ' ')" "${fs:--}" "${label:-}" "$what")")
+done < <(lsblk -bnro NAME,TYPE,SIZE)
+
+[ ${#P[@]} -gt 0 ] || die "this computer has no partitions to install to"
+
+list() {
+	echo
+	local i
+	for i in "${!P[@]}"; do printf '  %2d  %s\n' $((i + 1)) "${PDESC[$i]}"; done
+	echo
+}
+pick() {   # pick "question" [allow0]: the partition's path, or "" for 0
+	local n
+	while :; do
+		printf '%s ' "$1" >&2
+		read -r n
+		if [ "${2:-}" = allow0 ] && [ "$n" = 0 ]; then echo ""; return 0; fi
+		case $n in ''|*[!0-9]*) ;; *)
+			if [ "$n" -ge 1 ] && [ "$n" -le ${#P[@]} ]; then echo "${P[$((n - 1))]}"; return 0; fi ;;
+		esac
+		say "Type one of the numbers on the left." >&2
+	done
+}
+
+b "Your partitions"
+list
+
+# ---------------------------------------------------------------- system
+while :; do
+	root=$(pick "Which number becomes Platinum's system partition (it is erased)?")
+	size=$(lsblk -bndo SIZE "$root")
+	if [ "$size" -lt 20000000000 ]; then say "That's smaller than 20 GB; Platinum needs at least that."; continue; fi
+	case " ${esp_list[*]} " in *" $root "*) say "That's the EFI partition; pick another."; continue ;; esac
+	# never erase home folders: some systems keep / and /home on one
+	# partition (btrfs subvolumes @ and @home, or a plain /home folder)
+	rfs=$(blkid -o value -s TYPE "$root" 2>/dev/null)
+	if [ -n "$rfs" ] && [ "$rfs" != crypto_LUKS ]; then
+		opts=ro; [ "$rfs" = btrfs ] && opts=ro,subvolid=5
+		found=""
+		if mount -t "$rfs" -o "$opts" "$root" "$probe" 2>/dev/null; then
+			for base in "$probe/@home" "$probe/home" "$probe/@/home"; do
+				for d in "$base"/*/; do
+					[ -d "$d" ] || continue
+					u=$(stat -c %u "$d")
+					[ "$u" -ge 1000 ] && [ "$u" -lt 60000 ] && [ -n "$(ls -A "$d" 2>/dev/null)" ] && found="$found $(basename "$d")"
+				done
+			done
+			umount "$probe"
+		fi
+		if [ -n "$found" ]; then
+			echo
+			say "Home folders with files in them are on $root too:$found."
+			say "Erasing it would erase them, so Platinum won't. Pick another partition,"
+			say "or copy those files somewhere else first."
+			echo
+			continue
+		fi
+	fi
+	break
+done
+
+# ---------------------------------------------------------------- home
+echo
+home=""; homefs=""; homeopts=""; homesub=""
+while :; do
+	home=$(pick "Which number holds your home folders (kept as it is)? 0 if none:" allow0)
+	[ -z "$home" ] && break
+	[ "$home" = "$root" ] && { say "That's the one becoming the system; pick another."; continue; }
+	homefs=$(blkid -o value -s TYPE "$home" 2>/dev/null)
+	case $homefs in
+		''|swap|vfat|crypto_LUKS) say "That one can't be a home partition ($homefs)."; continue ;;
+	esac
+	break
+done
+
+user=""; uid=""; gid=""
+if [ -n "$home" ]; then
+	# where the folders are: the top of the partition, or a btrfs
+	# subvolume called @home or home
+	opts=ro; [ "$homefs" = btrfs ] && opts=ro,subvolid=5
+	mount -t "$homefs" -o "$opts" "$home" "$probe" || die "couldn't read $home"
+	base="$probe"
+	if [ "$homefs" = btrfs ]; then
+		for s in @home home; do
+			if [ -d "$probe/$s" ] && btrfs subvolume show "$probe/$s" >/dev/null 2>&1; then
+				homesub=$s; base="$probe/$s"; break
+			fi
+		done
+	fi
+	folders=()
+	for d in "$base"/*/; do
+		[ -d "$d" ] || continue
+		u=$(stat -c %u "$d")
+		[ "$u" -ge 1000 ] && [ "$u" -lt 60000 ] && folders+=("$(basename "$d")")
+	done
+	if [ ${#folders[@]} -eq 0 ]; then
+		say "There are no home folders on $home."
+	elif [ ${#folders[@]} -eq 1 ]; then
+		user=${folders[0]}
+		echo
+		yesno "Your folder is '$user'. Use it, as the same user?" || user=""
+	else
+		echo
+		say "Home folders on $home:"
+		for i in "${!folders[@]}"; do printf '  %d  %s\n' $((i + 1)) "${folders[$i]}"; done
+		while :; do
+			printf 'Which number is yours? '; read -r n
+			case $n in ''|*[!0-9]*) continue ;; esac
+			[ "$n" -ge 1 ] && [ "$n" -le ${#folders[@]} ] && { user=${folders[$((n - 1))]}; break; }
+		done
+	fi
+	if [ -n "$user" ]; then
+		uid=$(stat -c %u "$base/$user"); gid=$(stat -c %g "$base/$user")
+	fi
+	umount "$probe"
+	homeopts=defaults,noatime
+	[ -n "$homesub" ] && homeopts="$homeopts,subvol=$homesub"
+fi
+while [ -z "$user" ]; do
+	printf 'Your user name (small letters, no spaces): '; read -r user
+	case $user in [a-z]*) case $user in *[!a-z0-9_-]*) user="" ;; esac ;; *) user="" ;; esac
+done
+[ -n "$uid" ] || { uid=1000; gid=1000; }
+
+# ---------------------------------------------------------------- EFI
+esp=""
+rootdisk=$(lsblk -no PKNAME "$root")
+for e in "${esp_list[@]}"; do [ "$(lsblk -no PKNAME "$e")" = "$rootdisk" ] && { esp=$e; break; }; done
+[ -n "$esp" ] || esp=${esp_list[0]:-}
+[ -n "$esp" ] || die "there's no EFI partition on this computer to start Platinum from"
+
+# ---------------------------------------------------------------- swap
+echo
+swap=""; swapfile=no
+for s in "${swap_list[@]}"; do
+	if yesno "Use the swap partition $s ($(bytes "$(lsblk -bndo SIZE "$s")")) for swap and hibernation?"; then swap=$s; break; fi
+done
+if [ -z "$swap" ]; then
+	sz=$(( size / 4 )); [ "$sz" -gt 34359738368 ] && sz=34359738368
+	if [ "$sz" -ge 8589934592 ] && yesno "Make a $(bytes $sz) swap file on the system partition, for hibernation?"; then
+		swapfile=$sz
+	fi
+fi
+
+# ---------------------------------------------------------------- you
+echo
+say "Your password: for the lock screen at start-up, and for doas."
+while :; do
+	printf 'Password: '; IFS= read -r -s p1; echo
+	printf 'Type it again: '; IFS= read -r -s p2; echo
+	[ -n "$p1" ] && [ "$p1" = "$p2" ] && break
+	say "They didn't match (or it was empty). Again:"
+done
+printf 'Name for this computer [platinum]: '; read -r host
+host=${host:-platinum}
+case $host in *[!a-zA-Z0-9-]*) host=platinum ;; esac
+
+# ---------------------------------------------------------------- summary
+clear
+b "Ready to install"
+echo
+say "  Erased, becomes Platinum:  $root ($(lsblk -dno SIZE "$root" | tr -d ' '))"
+if [ -n "$home" ]; then
+	say "  Kept as it is, your files: $home${homesub:+ (subvolume $homesub)}, folder $user"
+else
+	say "  Your files:                /home/$user on the system partition"
+fi
+say "  You:                       $user (user number $uid), on '$host'"
+if [ -n "$swap" ]; then say "  Swap:                      $swap"
+elif [ "$swapfile" != no ]; then say "  Swap:                      a $(bytes "$swapfile") file"
+else say "  Swap:                      none (no hibernation)"; fi
+say "  Started from:              $esp, as \"Platinum\", first to start"
+echo
+dim "  Whatever is on $root now is gone for good after this."
+dim "  Other systems' boot entries stay in the list; any whose files were"
+dim "  on $root won't start any more."
+echo
+yesno "Erase $root and install Platinum?" || { echo; say "Nothing has been changed."; printf 'Press any key to close. '; key >/dev/null; exit 0; }
+echo
+
+# ---------------------------------------------------------------- install
+set -e
+trap 'die "a step failed (above)"' ERR
+
+sfsdev=$(findmnt -nro SOURCE -t squashfs | head -1)
+sfs=$(losetup -nO BACK-FILE "$sfsdev" 2>/dev/null | head -1)
+[ -f "$sfs" ] || die "can't find the system image this USB is running"
+
+b "Formatting $root"
+mkfs.ext4 -q -F -L platinum "$root" >/dev/null 2>&1 || mkfs.ext4 -F -L platinum "$root"
+mount "$root" "$r"
+
+b "Copying Platinum (a few minutes)"
+unsquashfs -q -f -d "$r" "$sfs" >/dev/null
+mkdir -p "$r/proc" "$r/sys" "$r/dev" "$r/run" "$r/tmp" "$r/boot/efi"
+
+b "Taking out the live USB's parts"
+mount -t proc proc "$r/proc"; mount --rbind /sys "$r/sys"; mount --rbind /dev "$r/dev"
+. /etc/platinum.conf
+live=$PLATINUM_USER
+chroot "$r" userdel "$live" 2>/dev/null || true
+rm -rf "${r:?}/home/$live"
+sed -i '/^# live USB only/,+1d' "$r/etc/doas.conf"
+chmod 400 "$r/etc/doas.conf"
+
+b "Your user"
+if ! chroot "$r" getent group "$gid" >/dev/null; then
+	chroot "$r" groupadd -g "$gid" "$user" 2>/dev/null || chroot "$r" groupadd -g "$gid" "u$gid"
+fi
+chroot "$r" useradd -M -u "$uid" -g "$gid" -G wheel,video,audio,input -s /bin/bash -d "/home/$user" "$user"
+hash=$(printf '%s' "$p1" | openssl passwd -6 -stdin)
+chroot "$r" usermod -p "$hash" "$user"
+grep -q "^$user:[$]6[$]" "$r/etc/shadow" || die "couldn't set your password"
+p1=""; p2=""
+echo "$host" > "$r/etc/hostname"
+cat > "$r/etc/platinum.conf" <<EOF
+# Platinum Linux settings
+PLATINUM_USER="$user"
+PLATINUM_HOSTNAME="$host"
+PLATINUM_KEYMAP="${PLATINUM_KEYMAP:-uk}"
+PLATINUM_XKB_LAYOUT="${PLATINUM_XKB_LAYOUT:-gb}"
+PLATINUM_LOCK_AT_START="yes"
+PLATINUM_LIVE="no"
+EOF
+
+b "Where everything is"
+rootuuid=$(blkid -o value -s UUID "$root")
+rootpart=$(blkid -o value -s PARTUUID "$root")
+{
+	echo "# Platinum Linux"
+	echo "PARTUUID=$rootpart  /  ext4  noatime  0 1"
+	if [ -n "$home" ]; then
+		pass=2; [ "$homefs" = btrfs ] && pass=0
+		echo "UUID=$(blkid -o value -s UUID "$home")  /home  $homefs  $homeopts  0 $pass"
+	fi
+	echo "UUID=$(blkid -o value -s UUID "$esp")  /boot/efi  vfat  noauto,umask=0077  0 0"
+	[ -n "$swap" ] && echo "UUID=$(blkid -o value -s UUID "$swap")  none  swap  defaults  0 0"
+	[ "$swapfile" != no ] && echo "/swapfile  none  swap  defaults  0 0"
+} > "$r/etc/fstab"
+
+resume=""
+if [ -n "$swap" ]; then
+	resume="resume=PARTUUID=$(blkid -o value -s PARTUUID "$swap")"
+elif [ "$swapfile" != no ]; then
+	b "Making the swap file"
+	fallocate -l "$swapfile" "$r/swapfile"
+	chmod 600 "$r/swapfile"
+	mkswap "$r/swapfile" >/dev/null
+	off=$(filefrag -v "$r/swapfile" | awk '$1 == "0:" { sub(/\.\./, "", $4); print $4 + 0 }')
+	resume="resume=PARTUUID=$rootpart resume_offset=$off"
+fi
+
+if [ -n "$home" ]; then
+	mount -t "$homefs" -o "${homeopts}" "$home" "$r/home"
+	[ -d "$r/home/$user" ] || { mkdir "$r/home/$user"; chown "$uid:$gid" "$r/home/$user"; chmod 700 "$r/home/$user"; }
+	umount "$r/home"
+else
+	mkdir -p "$r/home/$user"; chown "$uid:$gid" "$r/home/$user"; chmod 700 "$r/home/$user"
+fi
+
+b "Starting Platinum from the EFI partition"
+mount "$esp" "$r/boot/efi"
+chroot "$r" platinum-boot >/dev/null
+disk=/dev/$(lsblk -no PKNAME "$esp")
+num=$(cat "/sys/class/block/$(basename "$esp")/partition")
+for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
+common="ro init=/usr/bin/platinum-init quiet loglevel=3 $resume"
+efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum (NuTyX kernel)" -l '\EFI\platinum\nutyx.efi' \
+	-u "initrd=\\EFI\\platinum\\nutyx.img root=UUID=$rootuuid rootfstype=ext4 $common"
+efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum" -l '\EFI\platinum\vmlinuz.efi' \
+	-u "root=PARTUUID=$rootpart rootfstype=ext4 $common"
+# Platinum first, its fallback second, then whatever was there
+order=$(efibootmgr | sed -n 's/^BootOrder: //p')
+main=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\s*$/\1/p; s/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\t.*/\1/p' | head -1)
+fall=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum (NuTyX kernel).*/\1/p' | head -1)
+rest=$(echo "$order" | tr ',' '\n' | grep -vx -e "$main" -e "$fall" | paste -sd, -)
+efibootmgr -q -o "$main,$fall${rest:+,$rest}"
+
+sync
+trap - ERR EXIT
+cleanup
+echo
+b "Platinum is installed."
+say "Take the USB stick out. When Platinum starts, type your password at the"
+say "lock screen. If it ever won't start, pick \"Platinum (NuTyX kernel)\" from"
+say "the boot menu (F12 at power-on)."
+echo
+if yesno "Restart now?"; then /usr/bin/platinum-init reboot; fi

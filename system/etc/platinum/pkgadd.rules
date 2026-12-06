@@ -1,0 +1,22 @@
+# Platinum Linux: platinum-init is PID 1. systemd stays installed for
+# udevd, libsystemd, tmpfiles and sysusers, but its PID-1 entry points
+# never land on the disk (platinum-init provides halt, poweroff, reboot).
+INSTALL         ^usr/bin/init$                 NO
+INSTALL         ^usr/bin/halt$                 NO
+INSTALL         ^usr/bin/poweroff$             NO
+INSTALL         ^usr/bin/reboot$               NO
+INSTALL         ^usr/bin/shutdown$             NO
+INSTALL         ^usr/bin/telinit$              NO
+INSTALL         ^usr/bin/runlevel$             NO
+INSTALL         ^usr/sbin/(init|halt|poweroff|reboot|shutdown|telinit|runlevel)$  NO
+
+# Platinum's own scripts in /etc are Platinum's code, not your settings:
+# an update replaces them. (rc.local, doas.conf, platinum.conf and the
+# Wi-Fi settings are yours and are kept.)
+UPGRADE         ^etc/platinum/rc\.(boot|console|shutdown)$   YES
+UPGRADE         ^etc/profile\.d/platinum\.sh$                YES
+UPGRADE         ^etc/X11/xorg\.conf\.d/20-platinum\.conf$    YES
+UPGRADE         ^etc/acpi/.*platinum.*$                      YES
+UPGRADE         ^etc/xdg/fastfetch/config\.jsonc$            YES
+UPGRADE         ^etc/platinum/pkgadd\.rules$                 YES
+UPGRADE         ^etc/pam\.d/(doas|platinum-lock)$            YES

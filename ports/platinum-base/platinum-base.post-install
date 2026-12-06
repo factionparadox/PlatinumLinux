@@ -1,0 +1,12 @@
+#!/bin/sh
+# Say whose system this is, keeping the lines cards reads (VERSION,
+# RELEASE_TYPE) as NuTyX wrote them.
+f=/etc/os-release
+sed -i -e 's/^NAME=.*/NAME="Platinum Linux"/' \
+       -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Platinum Linux"/' \
+       -e 's|^HOME_URL=.*|HOME_URL=https://github.com/factionparadox/PlatinumLinux|' \
+       -e 's/^LOGO=.*/LOGO=platinum/' $f
+grep -q '^ID_LIKE=' $f || echo 'ID_LIKE=nutyx' >> $f
+# the font cache, so the desktop's fonts are found at once
+fc-cache -s >/dev/null 2>&1
+true

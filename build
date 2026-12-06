@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+#
+# build: make Platinum Linux. A NuTyX base, Platinum's own ports compiled
+# for it (the BORE kernel among them), a live system and a bootable ISO.
+#
+#   sudo ./build             build whatever isn't built yet; the ISO lands in out/
+#   sudo ./build <stage>     run one stage again
+#   sudo ./build ports platinum-wm
+#                            rebuild only the named ports
+#   sudo ./build again       everything after the NuTyX base, again (after a git pull)
+#   sudo ./build chroot      a shell inside the image
+#   sudo ./build status      which stages are done
+#   sudo ./build clean       throw the work folder away (asks first)
+#
+# Stages, in order: bootstrap packages ports platinum live iso
+#
+# It only ever writes inside work/ and out/ in this folder: no disk,
+# partition or boot entry of the computer it runs on is touched.
+# Needs bash, git, curl, bsdtar, chroot and about 30 GB free.
+
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+. "$REPO/build.d/config"
+[ -f "$REPO/build.local" ] && . "$REPO/build.local"
+ROOTFS="$WORK/rootfs"
+PORTS_OUT="$WORK/packages"
+ISO_STAGE="$WORK/iso"
+. "$REPO/build.d/lib.sh"
+for s in "$REPO"/build.d/[0-9]*.sh; do . "$s"; done
+
+STAGES=(bootstrap packages ports platinum live iso)
+
+usage() { sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; }
+
+cleanup() { umount_chroot "$ROOTFS" 2>/dev/null || true; }
+trap cleanup EXIT
+
+run_stage() {
+	local s=$1
+	shift
+	msg "$s $*"
+	"stage_$s" "$@"
+	# a stage run on part of its work (./build ports platinum-wm) isn't done
+	[ $# -gt 0 ] || stage_done "$s"
+}
+
+main() {
+	local cmd=${1:-all}
+	case $cmd in -h|--help|help) usage; exit 0 ;; esac
+	[ "$(id -u)" -eq 0 ] || die "build needs root (try: sudo ./build)"
+	mkdir -p "$WORK" "$OUT"
+	case $cmd in
+		all)
+			for s in "${STAGES[@]}"; do
+				if stage_is_done "$s"; then info "$s already done"; else run_stage "$s"; fi
+			done
+			msg "Platinum is ready in $OUT"
+			;;
+		again)
+			for s in packages ports platinum live iso; do run_stage "$s"; done
+			msg "Platinum is ready in $OUT"
+			;;
+		chroot)
+			mount_chroot "$ROOTFS"
+			chroot "$ROOTFS" env -i HOME=/root TERM="${TERM:-linux}" \
+				PATH=/usr/bin:/usr/sbin PLATINUM=/platinum PS1='(platinum) \w \$ ' /usr/bin/bash -l
+			;;
+		status)
+			for s in "${STAGES[@]}"; do
+				if stage_is_done "$s"; then echo "  * $s"; else echo "    $s"; fi
+			done
+			;;
+		clean)
+			if ask "Delete $WORK and everything built in it?"; then
+				umount_chroot "$ROOTFS"
+				rm -rf --one-file-system "$WORK"
+				msg "clean"
+			fi
+			;;
+		*)
+			local found=
+			for s in "${STAGES[@]}"; do [ "$s" = "$cmd" ] && found=1; done
+			[ -n "$found" ] || { usage; exit 2; }
+			shift
+			run_stage "$cmd" "$@"
+			;;
+	esac
+}
+
+main "$@"

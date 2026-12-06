@@ -1,0 +1,19 @@
+description="ALSA's sound profiles: which speaker, microphone and headphone socket is which on laptops like this one"
+url="https://github.com/alsa-project/alsa-ucm-conf"
+packager="Platinum Linux"
+maintainer="The ALSA project"
+
+# keep at the version of NuTyX's alsa-lib
+name=alsa-ucm-conf
+version=1.2.16
+release=1
+source=(https://www.alsa-project.org/files/pub/lib/alsa-ucm-conf-$version.tar.bz2)
+PKGMK_GROUPS=()
+
+build() {
+	cd alsa-ucm-conf-$version
+	install -d $PKG/usr/share/alsa
+	cp -r ucm2 $PKG/usr/share/alsa/
+	find $PKG -type d -exec chmod 755 {} +
+	find $PKG -type f -exec chmod 644 {} +
+}

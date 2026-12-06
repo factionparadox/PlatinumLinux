@@ -1,0 +1,51 @@
+description="The CachyOS kernel (BORE scheduler), cut down to the Framework 13 Pro and what plugs into it"
+url="https://github.com/CachyOS/linux"
+packager="Platinum Linux"
+maintainer="The Linux kernel developers; CachyOS"
+
+name=linux-cachyos
+version=7.3.7
+release=2
+_tag=cachyos-$version-$release
+source=(https://github.com/CachyOS/linux/releases/download/$_tag/$_tag.tar.gz
+        0001-bore-cachy.patch config.cachyos)
+makedepends=(bc cpio perl flex bison elfutils openssl zstd xz kmod python)
+# one package: the kernel and its modules belong together
+PKGMK_GROUPS=()
+
+build() {
+	F=${PLATINUM:-/platinum}
+	cd $_tag
+	patch -Np1 -i ../0001-bore-cachy.patch
+
+	# CachyOS's own settings ...
+	cp ../config.cachyos .config
+	make olddefconfig
+	# ... keeping only the drivers on Platinum's list (kernel/modules.list:
+	# the laptop, what plugs into it, every filesystem, virtual machines)
+	# and any this computer has loaded that the list doesn't have
+	{ cat $F/kernel/modules.list; [ -r /proc/modules ] && awk '{print $1, $2, 0}' /proc/modules; } \
+		| awk '!seen[$1]++' > ../modules.list
+	yes "" | make LSMOD=../modules.list localmodconfig >/dev/null
+	# ... then what Platinum must have built in to boot without help
+	scripts/kconfig/merge_config.sh -m .config $F/kernel/platinum.config
+	scripts/config -e CACHY -e SCHED_BORE \
+		--set-str LOCALVERSION -platinum -d LOCALVERSION_AUTO \
+		-d X86_NATIVE_CPU -e GENERIC_CPU --set-val X86_64_VERSION 3
+	make olddefconfig
+	# stop now, not an hour later, if anything the boot needs fell out
+	for o in EFI_STUB BLK_DEV_NVME EXT4_FS BTRFS_FS VFAT_FS SQUASHFS OVERLAY_FS \
+	         USB_STORAGE BLK_DEV_INITRD DRM_SIMPLEDRM SCHED_BORE; do
+		grep -q "^CONFIG_$o=y" .config || { echo "linux-cachyos: CONFIG_$o is not built in"; exit 1; }
+	done
+	for m in xe i915 iwlwifi snd_sof_pci_intel_ptl btusb thunderbolt hid_multitouch; do
+		grep -qx "$m 16384 0" ../modules.list || { echo "linux-cachyos: $m isn't on the driver list"; exit 1; }
+	done
+
+	make bzImage modules
+	make INSTALL_MOD_PATH=$PKG/usr INSTALL_MOD_STRIP=1 modules_install
+	rm -f $PKG/usr/lib/modules/*/build $PKG/usr/lib/modules/*/source
+	install -Dm644 arch/x86/boot/bzImage $PKG/boot/vmlinuz-platinum
+	install -m644 .config $PKG/boot/config-platinum
+	install -m644 System.map $PKG/boot/System.map-platinum
+}

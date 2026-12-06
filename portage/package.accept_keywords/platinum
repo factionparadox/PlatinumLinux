@@ -1,8 +1,0 @@
-# The 13 Pro's Panther Lake chip is new, so take the newest kernel and firmware
-sys-kernel/gentoo-sources ~amd64
-sys-kernel/linux-firmware ~amd64
-media-libs/libva-intel-media-driver ~amd64
-media-libs/gmmlib ~amd64
-media-fonts/chicagoflf ~amd64
-# Limine for the live USB boot menu
-sys-boot/limine ~amd64

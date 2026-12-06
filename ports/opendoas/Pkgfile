@@ -1,0 +1,24 @@
+description="doas: run a command as root (OpenBSD's, ported); Platinum's sudo"
+url="https://github.com/Duncaen/OpenDoas"
+packager="Platinum Linux"
+maintainer="Duncan Overbruck"
+
+name=opendoas
+version=6.8.2
+release=1
+source=(https://github.com/Duncaen/OpenDoas/releases/download/v$version/opendoas-$version.tar.xz)
+makedepends=(pam bison m4)
+PKGMK_GROUPS=()
+
+build() {
+	cd opendoas-$version
+	./configure --prefix=/usr --with-pam --with-timestamp
+	make
+	make DESTDIR=$PKG install
+	# PAM: the same password rules as logging in
+	install -Dm644 /dev/stdin $PKG/etc/pam.d/doas <<-EOF
+	auth      include   system-auth
+	account   include   system-account
+	session   include   system-session
+	EOF
+}

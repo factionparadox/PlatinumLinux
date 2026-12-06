@@ -19,7 +19,7 @@ static const int   floatborder  = 1;    /* px border around floating dialogs */
 #define TERM "st"
 static const char *termcmd[]   = { TERM, NULL };
 static const char *homecmd[]   = { TERM, "-c", "platinum-home", "-t", "Home", "-e", "platinum-home", NULL };
-static const char *browsercmd[]= { "firefox-bin", NULL };
+static const char *browsercmd[]= { "firefox", NULL };
 static const char *searchcmd[] = { "platinum-search", NULL };
 static const char *lockcmd[]   = { "platinum-lock", NULL };
 static const char *suspendcmd[]= { "platinum-suspend", NULL };

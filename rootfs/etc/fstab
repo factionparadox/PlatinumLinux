@@ -1,6 +1,0 @@
-# The root is a read-only EROFS image. /data, /etc, /var, /home and /tmp
-# are set up by /sbin/platinum-init before OpenRC starts; /home is its own
-# partition (platinum-home).
-/dev/root	/	erofs	ro	0 0
-# Encrypted swap, unlocked at boot; hibernation saves memory here too
-/dev/mapper/platinum-swap	none	swap	sw,nofail	0 0

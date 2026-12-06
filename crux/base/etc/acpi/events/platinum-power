@@ -1,3 +1,0 @@
-# the power button turns the laptop off cleanly
-event=button/power.*
-action=/sbin/poweroff

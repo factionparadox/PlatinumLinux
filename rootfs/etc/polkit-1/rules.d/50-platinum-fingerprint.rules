@@ -1,8 +1,0 @@
-// Platinum has no login session manager, so polkit can't tell that you're
-// sitting at the laptop. Let members of wheel use their own fingerprints.
-polkit.addRule(function(action, subject) {
-	if (action.id.indexOf("net.reactivated.fprint.device.") === 0 &&
-	    subject.isInGroup("wheel")) {
-		return polkit.Result.YES;
-	}
-});

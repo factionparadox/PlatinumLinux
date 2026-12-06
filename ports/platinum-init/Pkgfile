@@ -1,0 +1,20 @@
+description="platinum-init: Platinum's PID 1, one small C file; with halt, poweroff and reboot"
+url="https://github.com/factionparadox/PlatinumLinux"
+packager="Platinum Linux"
+maintainer="Platinum Linux"
+
+name=platinum-init
+version=1.0
+release=1
+source=()
+makedepends=(gcc make)
+
+build() {
+	F=${PLATINUM:-/platinum}
+	mkdir init && cp $F/init/Makefile $F/init/*.c init/
+	make -C init CFLAGS="$CFLAGS"
+	make -C init DESTDIR=$PKG install
+	# the boot, console and shutdown scripts
+	install -d $PKG/etc/platinum
+	install -m755 $F/init/etc/rc.boot $F/init/etc/rc.console $F/init/etc/rc.shutdown $PKG/etc/platinum/
+}

@@ -1,0 +1,47 @@
+# build.d/config: what goes into a Platinum image. Read by ./build.
+# Override any of these in build.local (same syntax, not tracked by git).
+
+PLATINUM_VERSION="1.0"
+
+# NuTyX: binaries, the cards package manager, and install-nutyx (pinned
+# to the commit the current 'nutyx' package was built from)
+NUTYX_URL="https://download.nutyx.org"
+NUTYX_GIT="https://github.com/NuTyX/nutyx"
+NUTYX_COMMIT="1e19f5c84f5d6b8691e579371a958543f1231638"
+
+# Where the work happens (inside the repo by default; needs ~30 GB), and
+# where the ISO goes
+WORK="$REPO/work"
+OUT="$REPO/out"
+ISO_LABEL="PLATINUM"
+
+# Ports are compiled for the Framework 13 Pro's Core Ultra 300 (Panther
+# Lake), and still run on the computer doing the build, as long as it is
+# any x86-64 from the last ten years or so (AVX2: x86-64-v3)
+PLATINUM_MARCH="x86-64-v3 -mtune=pantherlake"
+
+# ---------------------------------------------------------------- packages
+# From NuTyX, ready-built. Platinum's own ports (ports/ORDER) come after.
+PKGS_SYSTEM="nano less file man-db htop iproute2 kbd tzdata make-ca wget git
+unzip zip xz zstd cpio busybox cryptsetup e2fsprogs btrfs-progs dosfstools
+gptfdisk parted mtools efibootmgr squashfs libisoburn grub rsync
+acpid dhcpcd wpa-supplicant dbus upower"
+
+# The Framework 13 Pro (Intel Core Ultra 300): graphics, Wi-Fi and
+# Bluetooth, the NPU, the camera
+PKGS_FIRMWARE="i915-firmware xe-firmware iwlwifi-firmware btusb-firmware
+intel_vpu-firmware intel-ipu7-isys-firmware intel-ipu6-isys-firmware"
+
+PKGS_DESKTOP="xorg-server xorg-xinit xorg-xauth xorg-xf86-input-libinput
+xorg-xset xorg-xsetroot xorg-xrandr xorg-setxkbmap xorg-xrdb xorg-libxft xorg-libxinerama
+xorg-fontconfig mesa intel-media-driver imlib2 dejavu-ttf
+mc tmux scrot firefox pipewire alsa-utils fastfetch"
+
+# The live session's user (no password; doas without one)
+LIVE_USER="platinum"
+
+# Language, keyboard and clock (the installer keeps these)
+PLATINUM_LOCALE="en_GB.UTF-8"
+PLATINUM_KEYMAP="uk"
+PLATINUM_XKB_LAYOUT="gb"
+PLATINUM_TIMEZONE="Europe/London"

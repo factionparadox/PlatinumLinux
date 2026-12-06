@@ -1,0 +1,7 @@
+! Platinum Linux: the Framework 13 Pro's screen is about 200 dots per inch
+Xft.dpi: 192
+Xft.antialias: true
+Xft.hinting: true
+Xft.hintstyle: hintslight
+Xft.rgba: rgb
+Xcursor.size: 48

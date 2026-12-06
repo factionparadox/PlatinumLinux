@@ -1,0 +1,1 @@
+NuTyX has a systemd of its own; Platinum's has the birthDate field taken out and no homed or userdbd. 'platinum update' puts Platinum's back if a NuTyX update replaces it.

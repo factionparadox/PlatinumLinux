@@ -1,0 +1,19 @@
+# Platinum's ports, compiled top to bottom by ./build.
+# The liberated systemd first: it takes over from NuTyX's, and with it
+# systemd's PID-1 programs leave the disk before platinum-init arrives.
+systemd
+platinum-init
+opendoas
+linux-cachyos
+sof-bin
+alsa-ucm-conf
+fonts-platinum
+platinum-theme
+platinum-st
+platinum-wm
+platinummenu
+platinum-lock
+xss-lock
+xclip
+mpv
+platinum-base

@@ -1,0 +1,18 @@
+description="platinummenu: Platinum's menu and search, reworked from suckless dmenu"
+url="https://github.com/factionparadox/PlatinumLinux"
+packager="Platinum Linux"
+maintainer="Platinum Linux"
+
+name=platinummenu
+version=1.0
+release=1
+source=()
+makedepends=(xorgproto xorg-libx11 xorg-libxft xorg-libxinerama xorg-fontconfig)
+PKGMK_GROUPS=()
+
+build() {
+	cp -r ${PLATINUM:-/platinum}/menu menu && cd menu
+	make clean >/dev/null 2>&1 || true
+	make CFLAGS="$CFLAGS"
+	make DESTDIR=$PKG PREFIX=/usr install
+}

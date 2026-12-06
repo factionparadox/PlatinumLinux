@@ -1,0 +1,18 @@
+description="Platinum's fonts: ChicagoFLF (the Mac OS 9 system font look, public domain) and Fira Mono (the terminal)"
+url="https://fontlibrary.org/en/font/chicagoflf"
+packager="Platinum Linux"
+maintainer="Robin Casady (ChicagoFLF); Mozilla (Fira)"
+
+name=fonts-platinum
+version=1.0
+release=1
+source=(https://fontlibrary.org/assets/downloads/chicagoflf/a2e4a3d14e40fa7076a0a1bc06f3de43/chicagoflf.zip
+        https://github.com/mozilla/Fira/archive/4.202/Fira-4.202.tar.gz)
+makedepends=(unzip)
+PKGMK_GROUPS=()
+
+build() {
+	install -d $PKG/usr/share/fonts/TTF
+	find . -iname 'chicago*.ttf' -exec install -m644 {} $PKG/usr/share/fonts/TTF/ \;
+	install -m644 Fira-4.202/ttf/FiraMono-*.ttf $PKG/usr/share/fonts/TTF/
+}
