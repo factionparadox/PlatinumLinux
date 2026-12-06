@@ -24,7 +24,14 @@ stage_packages() {
 	local all
 	all=$(words "$PKGS_SYSTEM $PKGS_FIRMWARE $PKGS_DESKTOP")
 	info "installing $(echo "$all" | wc -w) programs and what they need"
-	in_chroot "cards install $all"
+	# NuTyX's server sometimes lists a new version a little before the file
+	# itself is up (or the other way round): sync again and retry once
+	in_chroot "cards install $all" || {
+		warn "a download failed; fetching NuTyX's package list again and retrying"
+		sleep 30
+		in_chroot "cards sync"
+		in_chroot "cards install $all"
+	}
 	install_halves lib
 	umount_chroot "$ROOTFS"
 }
