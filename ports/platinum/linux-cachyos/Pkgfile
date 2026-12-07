@@ -25,9 +25,10 @@ build() {
 	# ... keeping only the drivers on Platinum's list (kernel/modules.list:
 	# the laptop, what plugs into it, every filesystem, virtual machines)
 	# and any this computer has loaded that the list doesn't have
-	{ cat $F/kernel/modules.list; [ -r /proc/modules ] && awk '{print $1, $2, 0}' /proc/modules; } \
+	{ cat $F/kernel/modules.list; if [ -r /proc/modules ]; then awk '{print $1, $2, 0}' /proc/modules; fi; } \
 		| awk '!seen[$1]++' > ../modules.list
-	yes "" | make LSMOD=../modules.list localmodconfig >/dev/null
+	# (yes is killed by SIGPIPE when make finishes: not a failure)
+	{ yes "" || true; } | make LSMOD=../modules.list localmodconfig >/dev/null
 	# ... then what Platinum must have built in to boot without help
 	scripts/kconfig/merge_config.sh -m .config $F/kernel/platinum.config
 	scripts/config -e CACHY -e SCHED_BORE \

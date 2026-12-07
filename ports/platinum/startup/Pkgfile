@@ -20,7 +20,10 @@ build() {
 	make -C gnu-efi-4.0.4 ARCH=x86_64 lib gnuefi
 	cp -r ${PLATINUM:-/platinum}/boot startup && cd startup
 	make clean >/dev/null 2>&1 || true
-	f=$(ls /usr/share/fonts/TTF/ChicagoFLF*.ttf /usr/share/fonts/TTF/chicago*.ttf 2>/dev/null | head -n1)
+	f=
+	for x in /usr/share/fonts/TTF/ChicagoFLF*.ttf /usr/share/fonts/TTF/chicago*.ttf; do
+		[ -f "$x" ] && { f=$x; break; }
+	done
 	[ -n "$f" ] || { echo "no Chicago font (fonts-platinum)"; return 1; }
 	make GNUEFI=$SRC/gnu-efi-4.0.4 FONT="$f"
 	make GNUEFI=$SRC/gnu-efi-4.0.4 FONT="$f" DESTDIR=$PKG install
