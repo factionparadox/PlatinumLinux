@@ -1,7 +1,7 @@
 #!/bin/sh
-# /usr/lib/platinum/ports: kept for older scripts; porter does the work now.
+# /usr/lib/platinum/ports: kept for older scripts; ptpkg does the work now.
 case $1 in
-update) shift; [ "$1" = --dry-run ] && exec porter update -n; exec porter update ;;
-build) shift; exec porter build "$@" ;;
-*) exec porter "$@" ;;
+update) shift; [ "$1" = --dry-run ] && exec ptpkg update -n; exec ptpkg update ;;
+build) shift; exec ptpkg build "$@" ;;
+*) exec ptpkg "$@" ;;
 esac

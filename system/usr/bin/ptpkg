@@ -1,5 +1,6 @@
 #!/bin/bash
-# porter: Platinum's package manager. CRUX's way of doing things (a port is
+# ptpkg: Platinum's package manager ("Pt" for platinum, "pkg" for port package;
+# say it pee-tee-pkg). CRUX's way of doing things (a port is
 # a folder with a Pkgfile; pkgmk compiles it, pkgadd/pkgrm/pkginfo install,
 # remove and list), plus what CRUX leaves to you: working out what a
 # program needs and building that first.
@@ -8,17 +9,17 @@
 #     # Depends on: glib libx11 pango
 # Core programs (ports/core) are always there and never listed.
 #
-#   porter install NAME...    compile NAME and anything it needs that's missing
-#   porter remove NAME...     uninstall; refuses while something else needs it
-#   porter update [-n]        compile every port whose recipe or USE flags
+#   ptpkg install NAME...    compile NAME and anything it needs that's missing
+#   ptpkg remove NAME...     uninstall; refuses while something else needs it
+#   ptpkg update [-n]        compile every port whose recipe or USE flags
 #                             changed, needs first (-n: only say which)
-#   porter build NAME...      compile these again, changed or not
-#   porter depends NAME       everything NAME needs, in the order it's built
-#   porter dependents NAME    installed programs that need NAME
-#   porter orphans            installed only for something since removed
-#   porter list               installed ports: base, added (yours) or needed
-#   porter info NAME          version, needs, needed by, USE flags
-#   porter check              every port's needs exist and don't go in circles
+#   ptpkg build NAME...      compile these again, changed or not
+#   ptpkg depends NAME       everything NAME needs, in the order it's built
+#   ptpkg dependents NAME    installed programs that need NAME
+#   ptpkg orphans            installed only for something since removed
+#   ptpkg list               installed ports: base, added (yours) or needed
+#   ptpkg info NAME          version, needs, needed by, USE flags
+#   ptpkg check              every port's needs exist and don't go in circles
 #
 # State, all plain text:
 #   /var/lib/platinum/added     ports you installed yourself
@@ -34,7 +35,7 @@ TIERS="core desktop platinum"
 
 b() { printf '\033[1m%s\033[0m\n' "$*"; }
 say() { printf '%s\n' "$*"; }
-die() { printf 'porter: %s\n' "$*" >&2; exit 1; }
+die() { printf 'ptpkg: %s\n' "$*" >&2; exit 1; }
 needroot() { [ "$(id -u)" = 0 ] || exec doas "$0" "$@"; }
 
 # ------------------------------------------------------------ the ports
@@ -134,10 +135,10 @@ build_one() {
 cmd=${1:-help}; [ $# -gt 0 ] && shift
 case $cmd in
 install|add)
-	[ $# -gt 0 ] || die "usage: porter install NAME..."
+	[ $# -gt 0 ] || die "usage: ptpkg install NAME..."
 	needroot install "$@"
 	load
-	for p in "$@"; do exists "$p" || die "there's no recipe called $p (porter search finds them)"; done
+	for p in "$@"; do exists "$p" || die "there's no recipe called $p (ptpkg search finds them)"; done
 	resolve "$@"
 	todo=()
 	for p in "${RESOLVED[@]}"; do current "$p" || todo+=("$p"); done
@@ -159,15 +160,15 @@ install|add)
 	;;
 remove|uninstall)
 	force=; [ "$1" = -f ] && { force=1; shift; }
-	[ $# -gt 0 ] || die "usage: porter remove [-f] NAME..."
+	[ $# -gt 0 ] || die "usage: ptpkg remove [-f] NAME..."
 	needroot remove ${force:+-f} "$@"
 	load
 	for p in "$@"; do
 		installed "$p" || die "$p isn't installed"
-		[ "${TIER[$p]}" = core ] && [ -z "$force" ] && die "$p is part of the core system; porter won't remove it"
+		[ "${TIER[$p]}" = core ] && [ -z "$force" ] && die "$p is part of the core system; ptpkg won't remove it"
 		users=$(dependents "$p" | grep -vxF -f <(printf '%s\n' "$@") | tr '\n' ' ')
 		if [ -n "$users" ] && [ -z "$force" ]; then
-			die "$p is needed by: $users(remove those first, or porter remove -f)"
+			die "$p is needed by: $users(remove those first, or ptpkg remove -f)"
 		fi
 	done
 	for p in "$@"; do
@@ -181,7 +182,7 @@ remove|uninstall)
 		fi
 	done
 	o=$("$0" orphans)
-	[ -n "$o" ] && { say "Nothing needs these any more (porter remove them if you like):"; say "$o" | sed 's/^/  /'; }
+	[ -n "$o" ] && { say "Nothing needs these any more (ptpkg remove them if you like):"; say "$o" | sed 's/^/  /'; }
 	true
 	;;
 update)
@@ -202,14 +203,14 @@ update)
 	for p in "${todo[@]}"; do build_one "$p"; done
 	;;
 build|rebuild)
-	[ $# -gt 0 ] || die "usage: porter build NAME..."
+	[ $# -gt 0 ] || die "usage: ptpkg build NAME..."
 	needroot build "$@"
 	load
 	for p in "$@"; do exists "$p" || die "there's no recipe called $p"; done
 	for p in "$@"; do build_one "$p"; done
 	;;
 depends|deps)
-	[ $# -eq 1 ] || die "usage: porter depends NAME"
+	[ $# -eq 1 ] || die "usage: ptpkg depends NAME"
 	load
 	exists "$1" || die "there's no recipe called $1"
 	resolve "$1"
@@ -219,7 +220,7 @@ depends|deps)
 	done
 	;;
 dependents|rdeps)
-	[ $# -eq 1 ] || die "usage: porter dependents NAME"
+	[ $# -eq 1 ] || die "usage: ptpkg dependents NAME"
 	load
 	dependents "$1" | sed 's/^/  /'
 	;;
@@ -249,7 +250,7 @@ list)
 	done
 	;;
 info)
-	[ $# -eq 1 ] || die "usage: porter info NAME"
+	[ $# -eq 1 ] || die "usage: ptpkg info NAME"
 	load
 	exists "$1" || die "there's no recipe called $1"
 	d="$REPO/ports/${TIER[$1]}/$1"
@@ -264,7 +265,7 @@ info)
 	say "  USE flags:  $(pkgmk -F "$d")"
 	;;
 search)
-	[ $# -eq 1 ] || die "usage: porter search WORD"
+	[ $# -eq 1 ] || die "usage: ptpkg search WORD"
 	for f in "$REPO"/ports/*/*/Pkgfile; do
 		p=${f%/Pkgfile}; p=${p##*/}
 		desc=$(sed -n 's/^description="\(.*\)"$/\1/p' "$f" | head -n1)
@@ -286,6 +287,6 @@ help|-h|--help)
 	sed -n '2,/^set -o/{/^set -o/d;s/^# \{0,1\}//p}' "$0"
 	;;
 *)
-	die "no such job '$cmd' (porter help lists them)"
+	die "no such job '$cmd' (ptpkg help lists them)"
 	;;
 esac

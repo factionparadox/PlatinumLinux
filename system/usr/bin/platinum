@@ -45,7 +45,7 @@ help() {
 
 	  Words you'll see
 	    port, Pkgfile   a recipe for compiling a program, and its file
-	    porter          Platinum's package manager: works out what needs
+	    ptpkg          Platinum's package manager: works out what needs
 	                    what, then runs pkgmk and pkgadd in the right order
 	    pkgmk           compiles a port into a package
 	    pkgadd, pkgrm   install and remove packages; pkginfo tells you about them
@@ -63,24 +63,24 @@ recipe() {   # recipe NAME: the port's folder
 cmd="${1:-help}"; [ $# -gt 0 ] && shift
 case "$cmd" in
 	help|-h|--help) help ;;
-	search) need "$1"; run porter search "$1" ;;
-	info) need "$1"; run porter info "$1" ;;
-	add|install) need "$1"; asroot porter install "$@" ;;
-	remove|uninstall) need "$1"; asroot porter remove "$@" ;;
-	list) run porter list ;;
-	needs|depends) need "$1"; run porter depends "$1" ;;
-	leftovers|orphans) run porter orphans ;;
+	search) need "$1"; run ptpkg search "$1" ;;
+	info) need "$1"; run ptpkg info "$1" ;;
+	add|install) need "$1"; asroot ptpkg install "$@" ;;
+	remove|uninstall) need "$1"; asroot ptpkg remove "$@" ;;
+	list) run ptpkg list ;;
+	needs|depends) need "$1"; run ptpkg depends "$1" ;;
+	leftovers|orphans) run ptpkg orphans ;;
 	update|upgrade)
 		if [ -d "$REPO/.git" ]; then asroot git -C "$REPO" pull --ff-only || exit 1; fi
-		asroot porter update || exit 1
+		asroot ptpkg update || exit 1
 		asroot platinum-boot ;;
 	changes)
 		[ -d "$REPO/.git" ] && asroot git -C "$REPO" fetch -q && run git -C "$REPO" log --oneline HEAD..origin/main
 		b "These would be compiled:"
-		run porter update -n ;;
+		run ptpkg update -n ;;
 	rebuild)
 		need "$1"
-		asroot porter build "$@"
+		asroot ptpkg build "$@"
 		case " $* " in *" linux-cachyos "*|*" startup "*) asroot platinum-boot ;; esac ;;
 	flags)
 		case "$1" in
