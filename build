@@ -50,11 +50,31 @@ run_stage() {
 	[ $# -gt 0 ] || stage_done "$s"
 }
 
+# A work folder from the NuTyX version of Platinum (or anything older than
+# this layout) is cleared before building, keeping only the downloads.
+WORK_FORMAT=lfs-1
+check_work_format() {
+	[ "$(cat "$WORK/.format" 2>/dev/null)" = "$WORK_FORMAT" ] && return 0
+	if [ -e "$WORK/rootfs" ] || ls "$WORK"/.stage-* >/dev/null 2>&1; then
+		msg "clearing the old build in $WORK (from an earlier version of Platinum; downloads are kept)"
+		local m
+		for m in $(awk -v w="$WORK/" 'index($2, w) == 1 { print $2 }' /proc/mounts | sort -r); do
+			umount -l "$m" 2>/dev/null || true
+		done
+		awk -v w="$WORK/" 'index($2, w) == 1 { found = 1 } END { exit !found }' /proc/mounts \
+			&& die "something is still mounted inside $WORK; restart the computer and try again"
+		rm -rf --one-file-system "${WORK:?}/rootfs" "${WORK:?}/packages" "${WORK:?}/iso" \
+			"${WORK:?}/logs" "${WORK:?}/.steps" "${WORK:?}"/.stage-* "${WORK:?}/tbuild"
+	fi
+	echo "$WORK_FORMAT" > "$WORK/.format"
+}
+
 main() {
 	local cmd=${1:-all}
 	case $cmd in -h|--help|help) usage; exit 0 ;; esac
 	[ "$(id -u)" -eq 0 ] || die "build needs root (try: sudo ./build)"
 	mkdir -p "$WORK" "$OUT"
+	check_work_format
 	case $cmd in
 		all)
 			for s in "${STAGES[@]}"; do
