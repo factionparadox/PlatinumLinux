@@ -4,7 +4,7 @@
 name=nano
 version=9.2
 release=1
-source=(https://www.nano-editor.org/dist/v9/nano-9.2.tar.xz)
+source=(https://ftpmirror.gnu.org/nano/nano-$version.tar.xz)
 
 build() {
 	cd nano-$version

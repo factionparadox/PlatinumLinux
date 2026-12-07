@@ -4,7 +4,7 @@
 name=libaio
 version=0.3.113
 release=1
-source=(https://releases.pagure.org/libaio/libaio-0.3.113.tar.gz)
+source=(libaio-$version.tar.gz::https://deb.debian.org/debian/pool/main/liba/libaio/libaio_$version.orig.tar.gz)
 
 build() {
 	cd libaio-$version
