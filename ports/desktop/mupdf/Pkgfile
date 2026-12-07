@@ -1,4 +1,4 @@
-# Depends on: freetype harfbuzz libjpeg-turbo curl mesa libx11 libxext libxrandr libxi libxxf86vm
+# Depends on: glu freetype harfbuzz libjpeg-turbo curl mesa libx11 libxext libxrandr libxi libxxf86vm
 # Description: MuPDF, a fast viewer for PDF, EPUB, XPS and comic books
 # URL: https://mupdf.com
 

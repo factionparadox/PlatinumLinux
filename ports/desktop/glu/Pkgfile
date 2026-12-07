@@ -1,0 +1,17 @@
+# Depends on: mesa
+# Description: The OpenGL utility library (MuPDF's viewer needs its headers)
+# URL: https://gitlab.freedesktop.org/mesa/glu
+
+name=glu
+version=9.0.3
+release=1
+source=(https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz)
+
+build() {
+	cd glu-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D gl_provider=gl \
+		--default-library=shared
+	ninja
+	DESTDIR=$PKG ninja install
+}
