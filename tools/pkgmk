@@ -152,7 +152,7 @@ for s in "${source[@]}"; do
 	fi
 	case $file in
 		*.tar|*.tar.*|*.tgz|*.tbz2|*.txz|*.zip)
-			bsdtar -xf "$f" -C "$SRC" || die "$name: couldn't unpack $file" ;;
+			LC_ALL=C.UTF-8 bsdtar -xf "$f" -C "$SRC" || die "$name: couldn't unpack $file" ;;
 		*)
 			cp "$f" "$SRC/" ;;
 	esac

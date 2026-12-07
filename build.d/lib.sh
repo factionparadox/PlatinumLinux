@@ -79,7 +79,7 @@ in_chroot() {
 		[ -n "${!v:-}" ] && env+=("$v=${!v}")
 	done
 	chroot "$ROOTFS" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" \
-		PATH=/usr/bin:/usr/sbin LANG=C LC_ALL=C PLATINUM=/platinum \
+		PATH=/usr/bin:/usr/sbin LANG=C.UTF-8 PLATINUM=/platinum \
 		MAKEFLAGS="-j$(nproc)" TESTSUITEFLAGS="-j$(nproc)" "${env[@]}" \
 		/bin/bash -c "$1"
 }
