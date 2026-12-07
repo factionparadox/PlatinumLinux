@@ -1,0 +1,25 @@
+# Depends on: glib gsettings-desktop-schemas libxml2 libgudev
+# Description: GVfs, built for the Trash (and opening zip and tar files as folders) in Thunar; started over D-Bus when asked
+# URL: https://wiki.gnome.org/Projects/gvfs
+
+name=gvfs
+version=1.60.2
+release=1
+source=(https://download.gnome.org/sources/gvfs/1.60/gvfs-1.60.2.tar.xz)
+
+build() {
+	cd gvfs-$version
+	mkdir build && cd build
+	# the trash lives in gvfsd itself; every network, phone, camera, disc,
+	# password and systemd part is off
+	meson setup .. --prefix=/usr --buildtype=release \
+		-D systemduserunitdir=no -D tmpfilesdir=no \
+		-D admin=false -D afc=false -D afp=false -D archive=true -D burn=false \
+		-D cdda=false -D dnssd=false -D goa=false -D google=false -D gphoto2=false \
+		-D http=false -D mtp=false -D nfs=false -D onedrive=false -D sftp=false \
+		-D smb=false -D udisks2=false -D wsdd=false -D bluray=false -D fuse=false \
+		-D gcr=false -D gcrypt=false -D gudev=true -D keyring=false -D logind=false \
+		-D libusb=false -D man=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

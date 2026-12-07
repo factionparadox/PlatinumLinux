@@ -1,0 +1,17 @@
+# Depends on: glib
+# Description: Shared desktop settings that GVfs reads
+# URL: https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas
+
+name=gsettings-desktop-schemas
+version=50.1
+release=1
+source=(https://download.gnome.org/sources/gsettings-desktop-schemas/50/gsettings-desktop-schemas-50.1.tar.xz)
+
+build() {
+	cd gsettings-desktop-schemas-$version
+	sed -i -r 's:"(/system):"/org/gnome\1:g' schemas/*.in
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D introspection=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

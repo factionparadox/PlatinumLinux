@@ -1,4 +1,4 @@
-# Depends on: exo libxfce4ui libxfce4util xfconf gtk3 gdk-pixbuf pango libgudev libexif hicolor-icon-theme
+# Depends on: gvfs exo libxfce4ui libxfce4util xfconf gtk3 gdk-pixbuf pango libgudev libexif hicolor-icon-theme
 # Description: Thunar, the file manager (the Finder's job)
 # URL: https://docs.xfce.org/xfce/thunar/start
 
