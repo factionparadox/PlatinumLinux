@@ -1,0 +1,15 @@
+# Description: Public suffix list library (for curl)
+# URL: https://github.com/rockdaboot/libpsl
+
+name=libpsl
+version=0.23.3
+release=1
+source=(https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz)
+
+build() {
+	cd libpsl-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

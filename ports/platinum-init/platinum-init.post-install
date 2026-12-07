@@ -1,7 +1,0 @@
-#!/bin/sh
-# halt, poweroff and reboot are platinum-init under other names. They're
-# made here rather than shipped: pkgadd keeps every package's copies of
-# those names off the disk, so that systemd's never land (pkgadd.rules).
-for n in halt poweroff reboot; do ln -sfn platinum-init /usr/bin/$n; done
-ln -sfn /usr/lib/platinum/shutdown /usr/bin/shutdown
-true

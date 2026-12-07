@@ -1,0 +1,14 @@
+# Description: XCB utility library
+# URL: https://xcb.freedesktop.org
+
+name=xcb-util
+version=0.4.1
+release=1
+source=(https://xcb.freedesktop.org/dist/xcb-util-0.4.1.tar.xz)
+
+build() {
+	cd xcb-util-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

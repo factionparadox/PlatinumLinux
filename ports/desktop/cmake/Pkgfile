@@ -1,0 +1,17 @@
+# Description: The CMake build system
+# URL: https://cmake.org
+
+name=cmake
+version=4.4.2
+release=1
+source=(https://cmake.org/files/v4.4/cmake-4.4.2.tar.gz)
+
+build() {
+	cd cmake-$version
+	sed -i '/"lib64"/s/64//' Modules/GNUInstallDirs.cmake
+	./bootstrap --prefix=/usr --system-libs --mandir=/share/man --no-system-jsoncpp \
+		--no-system-cppdap --no-system-librhash --docdir=/share/doc/cmake-$version \
+		--parallel=$(nproc)
+	make
+	make DESTDIR=$PKG install
+}

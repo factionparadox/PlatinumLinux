@@ -1,0 +1,16 @@
+# Description: Loads kernel modules (modprobe, lsmod)
+# URL: https://github.com/kmod-project/kmod
+
+name=kmod
+version=34.2
+release=1
+source=(https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-34.2.tar.xz)
+flags=(zstd)
+
+build() {
+	cd kmod-$version
+	mkdir -p build && cd build
+	meson setup --prefix=/usr .. --buildtype=release -D manpages=false $(meson_use zstd)
+	ninja
+	DESTDIR=$PKG ninja install
+}

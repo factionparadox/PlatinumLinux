@@ -1,0 +1,14 @@
+# Description: Asynchronous I/O library (for LVM2)
+# URL: https://pagure.io/libaio
+
+name=libaio
+version=0.3.113
+release=1
+source=(https://releases.pagure.org/libaio/libaio-0.3.113.tar.gz)
+
+build() {
+	cd libaio-$version
+	sed -i '/install.*libaio.a/s/^/#/' src/Makefile
+	make
+	make DESTDIR=$PKG install
+}

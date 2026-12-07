@@ -1,0 +1,15 @@
+# Description: File type database
+# URL: https://gitlab.freedesktop.org/xdg/shared-mime-info
+
+name=shared-mime-info
+version=2.5.1
+release=1
+source=(https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/2.5.1/shared-mime-info-2.5.1.tar.gz)
+
+build() {
+	cd shared-mime-info-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D update-mimedb=false -D build-tests=false -D build-spec=false ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

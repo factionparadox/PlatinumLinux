@@ -1,0 +1,14 @@
+# Description: Access control lists
+# URL: https://savannah.nongnu.org/projects/acl
+
+name=acl
+version=2.4.0
+release=1
+source=(https://download.savannah.gnu.org/releases/acl/acl-2.4.0.tar.xz)
+
+build() {
+	cd acl-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/acl-$version
+	make
+	make DESTDIR=$PKG install
+}

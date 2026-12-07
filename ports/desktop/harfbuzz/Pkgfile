@@ -1,0 +1,16 @@
+# Description: Text shaping
+# URL: https://harfbuzz.github.io
+
+name=harfbuzz
+version=14.3.1
+release=1
+source=(https://github.com/harfbuzz/harfbuzz/releases/download/14.3.1/harfbuzz-14.3.1.tar.xz)
+
+build() {
+	cd harfbuzz-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D graphite2=disabled -D icu=disabled \
+		-D introspection=disabled -D docs=disabled -D tests=disabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

@@ -1,0 +1,14 @@
+# Description: Complex-number arithmetic
+# URL: https://www.multiprecision.org/mpc/
+
+name=mpc
+version=1.4.1
+release=1
+source=(https://ftpmirror.gnu.org/mpc/mpc-1.4.1.tar.xz)
+
+build() {
+	cd mpc-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/mpc-$version
+	make
+	make DESTDIR=$PKG install
+}

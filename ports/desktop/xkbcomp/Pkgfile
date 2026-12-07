@@ -1,0 +1,14 @@
+# Description: X program: xkbcomp
+# URL: https://www.x.org
+
+name=xkbcomp
+version=1.5.0
+release=1
+source=(https://www.x.org/pub/individual/app/xkbcomp-1.5.0.tar.xz)
+
+build() {
+	cd xkbcomp-1.5.0
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

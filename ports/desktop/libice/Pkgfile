@@ -1,0 +1,14 @@
+# Description: X library: libICE
+# URL: https://www.x.org
+
+name=libice
+version=1.1.2
+release=1
+source=(https://www.x.org/pub/individual/lib/libICE-1.1.2.tar.xz)
+
+build() {
+	cd libICE-1.1.2
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

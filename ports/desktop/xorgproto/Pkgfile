@@ -1,0 +1,15 @@
+# Description: X protocol headers
+# URL: https://www.x.org
+
+name=xorgproto
+version=2025.1
+release=1
+source=(https://xorg.freedesktop.org/archive/individual/proto/xorgproto-2025.1.tar.xz)
+
+build() {
+	cd xorgproto-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

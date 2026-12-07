@@ -1,0 +1,13 @@
+# Description: OpenGL loader generator (for libplacebo)
+# URL: https://github.com/Dav1dde/glad
+
+name=glad
+version=2.0.8
+release=1
+source=(https://github.com/Dav1dde/glad/archive/v2.0.8/glad-2.0.8.tar.gz)
+
+build() {
+	cd glad-$version
+	pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+	pip3 install --no-index --find-links dist --root=$PKG --no-deps --ignore-installed glad2
+}

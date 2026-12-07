@@ -1,0 +1,25 @@
+# Description: bzip2 compression
+# URL: https://sourceware.org/bzip2/
+
+name=bzip2
+version=1.0.8
+release=1
+source=(https://www.sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz
+        https://www.linuxfromscratch.org/patches/lfs/13.1/bzip2-1.0.8-install_docs-1.patch)
+
+build() {
+	cd bzip2-$version
+	patch -Np1 -i $SRC/bzip2-1.0.8-install_docs-1.patch
+	sed -i 's@\(ln -s -f \)$(PREFIX)/bin/@\1@' Makefile
+	sed -i "s@(PREFIX)/man@(PREFIX)/share/man@g" Makefile
+	make -f Makefile-libbz2_so CFLAGS="$CFLAGS -fPIC -D_FILE_OFFSET_BITS=64"
+	make clean
+	make CFLAGS="$CFLAGS -D_FILE_OFFSET_BITS=64"
+	make PREFIX=$PKG/usr install
+	cp -a libbz2.so.* $PKG/usr/lib
+	ln -sf libbz2.so.1.0.8 $PKG/usr/lib/libbz2.so
+	ln -sf libbz2.so.1.0.8 $PKG/usr/lib/libbz2.so.1
+	cp bzip2-shared $PKG/usr/bin/bzip2
+	for i in bzcat bunzip2; do ln -sf bzip2 $PKG/usr/bin/$i; done
+	rm -f $PKG/usr/lib/libbz2.a
+}

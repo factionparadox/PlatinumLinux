@@ -1,0 +1,14 @@
+# Description: Partition editor
+# URL: https://www.gnu.org/software/parted/
+
+name=parted
+version=3.7
+release=1
+source=(https://ftpmirror.gnu.org/parted/parted-3.7.tar.xz)
+
+build() {
+	cd parted-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

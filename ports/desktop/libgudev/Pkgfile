@@ -1,0 +1,15 @@
+# Description: GLib wrapper for udev (for upower)
+# URL: https://gitlab.gnome.org/GNOME/libgudev
+
+name=libgudev
+version=238
+release=1
+source=(https://download.gnome.org/sources/libgudev/238/libgudev-238.tar.xz)
+
+build() {
+	cd libgudev-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D introspection=disabled -D vapi=disabled -D tests=disabled ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

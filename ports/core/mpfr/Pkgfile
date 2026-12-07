@@ -1,0 +1,14 @@
+# Description: Multiple-precision floating point
+# URL: https://www.mpfr.org
+
+name=mpfr
+version=4.2.2
+release=1
+source=(https://ftpmirror.gnu.org/mpfr/mpfr-4.2.2.tar.xz)
+
+build() {
+	cd mpfr-$version
+	./configure --prefix=/usr --disable-static --enable-thread-safe --docdir=/usr/share/doc/mpfr-$version
+	make
+	make DESTDIR=$PKG install
+}

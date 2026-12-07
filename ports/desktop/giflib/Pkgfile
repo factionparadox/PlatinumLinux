@@ -1,0 +1,14 @@
+# Description: GIF images
+# URL: https://giflib.sourceforge.net
+
+name=giflib
+version=6.1.3
+release=1
+source=(https://sourceforge.net/projects/giflib/files/giflib-6.1.3.tar.gz)
+
+build() {
+	cd giflib-$version
+	make
+	make PREFIX=/usr DESTDIR=$PKG install
+	rm -f $PKG/usr/lib/libgif.a
+}

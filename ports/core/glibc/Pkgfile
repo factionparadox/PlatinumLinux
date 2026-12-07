@@ -1,0 +1,70 @@
+# Description: The GNU C library, time zones and the locales Platinum uses
+# URL: https://www.gnu.org/software/libc/
+
+name=glibc
+version=2.44
+release=1
+source=(https://ftpmirror.gnu.org/glibc/glibc-2.44.tar.xz
+        https://www.linuxfromscratch.org/patches/lfs/13.1/glibc-fhs-1.patch
+        https://www.linuxfromscratch.org/patches/lfs/13.1/glibc-2.44-upstream_fixes-1.patch
+        https://www.iana.org/time-zones/repository/releases/tzdata2026c.tar.gz)
+flags=(nls)
+
+build() {
+	cd glibc-$version
+	patch -Np1 -i $SRC/glibc-fhs-1.patch
+	patch -Np1 -i $SRC/glibc-2.44-upstream_fixes-1.patch
+	mkdir build && cd build
+	echo "rootsbindir=/usr/sbin" > configparms
+	# glibc picks its own optimisation; x86-64-v3 stays
+	CFLAGS="-O2 -march=x86-64-v3 -mtune=pantherlake -pipe" CXXFLAGS="$CFLAGS" \
+	../configure --prefix=/usr --disable-werror --disable-nscd \
+		libc_cv_slibdir=/usr/lib --enable-stack-protector=strong \
+		--enable-kernel=5.10
+	make
+	touch /etc/ld.so.conf
+	sed '/test-installation/s@$(PERL)@echo not running@' -i ../Makefile
+	make DESTDIR=$PKG install
+	sed '/RTLDLIST=/s@/usr@@g' -i $PKG/usr/bin/ldd
+	# gcc's own copies of these headers (from the temporary tools)
+	DIR=$(dirname $(gcc -print-libgcc-file-name))
+	[ -e $DIR/include/limits.h ]    || mv $DIR/include{-fixed,}/limits.h
+	[ -e $DIR/include/syslimits.h ] || mv $DIR/include{-fixed,}/syslimits.h
+	rm -rf $DIR/include-fixed/*
+	# the locales Platinum uses
+	mkdir -p $PKG/usr/lib/locale
+	for l in C.UTF-8:C en_GB.UTF-8:en_GB en_US.UTF-8:en_US; do
+		I18NPATH=$PKG/usr/share/i18n localedef --prefix=$PKG -i ${l#*:} -f UTF-8 ${l%%:*}
+	done
+	install -d $PKG/etc/ld.so.conf.d
+	cat > $PKG/etc/nsswitch.conf <<-"EOF"
+		# /etc/nsswitch.conf
+		passwd: files
+		group: files
+		shadow: files
+		hosts: files dns
+		networks: files
+		protocols: files
+		services: files
+		ethers: files
+		rpc: files
+	EOF
+	cat > $PKG/etc/ld.so.conf <<-"EOF"
+		# /etc/ld.so.conf
+		/usr/local/lib
+		/opt/lib
+		include /etc/ld.so.conf.d/*.conf
+	EOF
+	# time zones
+	# (the tzdata tarball unpacks straight into $SRC)
+	cd $SRC
+	ZONEINFO=$PKG/usr/share/zoneinfo
+	mkdir -p $ZONEINFO/{posix,right}
+	for tz in etcetera southamerica northamerica europe africa antarctica asia australasia backward; do
+		zic -L /dev/null   -d $ZONEINFO       ${tz}
+		zic -L /dev/null   -d $ZONEINFO/posix ${tz}
+		zic -L leapseconds -d $ZONEINFO/right ${tz}
+	done
+	cp zone.tab zone1970.tab iso3166.tab $ZONEINFO
+	zic -d $ZONEINFO -p America/New_York
+}

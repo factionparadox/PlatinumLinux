@@ -1,0 +1,14 @@
+# Description: Terminal multiplexer (the Home card)
+# URL: https://github.com/tmux/tmux
+
+name=tmux
+version=3.8
+release=1
+source=(https://github.com/tmux/tmux/releases/download/3.8/tmux-3.8.tar.gz)
+
+build() {
+	cd tmux-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,16 @@
+# Description: The Bourne-again shell
+# URL: https://www.gnu.org/software/bash/
+
+name=bash
+version=5.3
+release=1
+source=(https://ftpmirror.gnu.org/bash/bash-5.3.tar.gz)
+
+build() {
+	cd bash-$version
+	./configure --prefix=/usr --without-bash-malloc --with-installed-readline \
+		--docdir=/usr/share/doc/bash-$version
+	make
+	make DESTDIR=$PKG install
+	ln -s bash $PKG/usr/bin/sh
+}

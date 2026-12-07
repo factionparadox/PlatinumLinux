@@ -1,0 +1,17 @@
+# Description: Audio and video codecs (decoding, for mpv)
+# URL: https://ffmpeg.org
+
+name=ffmpeg
+version=9.0.1
+release=1
+source=(https://ffmpeg.org/releases/ffmpeg-9.0.1.tar.xz)
+
+build() {
+	cd ffmpeg-$version
+	./configure --prefix=/usr --enable-gpl --enable-version3 --disable-static --enable-shared \
+		--disable-debug --disable-doc --enable-libdav1d --enable-libopus --enable-libvorbis \
+		--enable-libfreetype --enable-libass --enable-openssl --enable-vaapi --enable-libpulse \
+		--cpu=x86-64-v3
+	make
+	make DESTDIR=$PKG install
+}

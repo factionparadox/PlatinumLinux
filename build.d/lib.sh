@@ -21,34 +21,53 @@ ask() {
 	done
 }
 
-need() {
-	local t missing=()
-	for t in "$@"; do command -v "$t" >/dev/null 2>&1 || missing+=("$t"); done
-	[ ${#missing[@]} -eq 0 ] || die "this computer is missing: ${missing[*]}"
-}
-
 words() { echo $1; }
 
 stage_done()    { touch "$WORK/.stage-$1"; }
 stage_is_done() { [ -e "$WORK/.stage-$1" ]; }
 
+# steps inside a stage (one per program in the toolchain stages), so a
+# stopped build carries on from the step it stopped at
+step_done()    { mkdir -p "$WORK/.steps"; touch "$WORK/.steps/$1"; }
+step_is_done() { [ -e "$WORK/.steps/$1" ]; }
+
+# run_logged NAME command...: runs it with its output in $WORK/logs/NAME.log
+# (and only the last lines on the screen if it fails)
+run_logged() {
+	local name=$1; shift
+	mkdir -p "$WORK/logs"
+	if "$@" > "$WORK/logs/$name.log" 2>&1; then
+		return 0
+	fi
+	warn "$name failed. The end of its log ($WORK/logs/$name.log):"
+	tail -n 30 "$WORK/logs/$name.log" >&2
+	warn "Send me those lines. Running sudo ./build again carries on from $name."
+	exit 1
+}
+
 # ---------------------------------------------------------------- chroot
 mount_chroot() {
 	local r=$1
-	mkdir -p "$r"/{dev,proc,sys,run,tmp,platinum}
+	mkdir -p "$r"/{dev,proc,sys,run,tmp,platinum,var/cache/platinum/sources}
 	mountpoint -q "$r/dev"      || mount --bind /dev "$r/dev"
 	mountpoint -q "$r/dev/pts"  || mount -t devpts devpts "$r/dev/pts" -o gid=5,mode=620
 	mountpoint -q "$r/proc"     || mount -t proc proc "$r/proc"
 	mountpoint -q "$r/sys"      || mount -t sysfs sysfs "$r/sys"
 	mountpoint -q "$r/run"      || mount -t tmpfs tmpfs "$r/run"
+	if [ -h "$r/dev/shm" ]; then
+		mkdir -p "$r$(realpath /dev/shm)"
+	else
+		mountpoint -q "$r/dev/shm" || mount -t tmpfs -o nosuid,nodev tmpfs "$r/dev/shm"
+	fi
 	mountpoint -q "$r/platinum" || mount --bind "$REPO" "$r/platinum"
-	cp -L /etc/resolv.conf "$r/etc/resolv.conf" 2>/dev/null || true
+	mountpoint -q "$r/var/cache/platinum/sources" || mount --bind "$WORK/sources" "$r/var/cache/platinum/sources"
+	[ -d "$r/etc" ] && cp -L /etc/resolv.conf "$r/etc/resolv.conf" 2>/dev/null || true
 }
 
 umount_chroot() {
 	local r=$1 m
-	for m in platinum run sys proc dev/pts dev; do
-		mountpoint -q "$r/$m" && umount -l "$r/$m"
+	for m in var/cache/platinum/sources platinum run sys proc dev/shm dev/pts dev; do
+		mountpoint -q "$r/$m" 2>/dev/null && umount -l "$r/$m"
 	done
 	return 0
 }
@@ -56,61 +75,36 @@ umount_chroot() {
 # in_chroot "commands": a bash snippet inside the image
 in_chroot() {
 	local env=() v
-	for v in http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY MAKEFLAGS; do
+	for v in http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY; do
 		[ -n "${!v:-}" ] && env+=("$v=${!v}")
 	done
-	chroot "$ROOTFS" env -i HOME=/root TERM="${TERM:-linux}" \
-		PATH=/usr/bin:/usr/sbin LANG=C LC_ALL=C PLATINUM=/platinum "${env[@]}" \
-		/usr/bin/bash -c "$1"
+	chroot "$ROOTFS" /usr/bin/env -i HOME=/root TERM="${TERM:-linux}" \
+		PATH=/usr/bin:/usr/sbin LANG=C LC_ALL=C PLATINUM=/platinum \
+		MAKEFLAGS="-j$(nproc)" TESTSUITEFLAGS="-j$(nproc)" "${env[@]}" \
+		/bin/bash -c "$1"
 }
 
-# install_halves SUFFIX...: NuTyX splits some packages (gtk3 is the
-# programs, gtk3.lib the library, gtk3.devel the headers) and one half
-# doesn't always ask for the other. Installs the named halves of
-# everything already installed, until nothing new turns up.
-install_halves() {
-	in_chroot '
-		while :; do
-			todo=""
-			for d in /var/lib/pkg/DB/*; do
-				n=${d##*/}
-				case $n in *.*) continue ;; esac
-				for h in '"$*"'; do
-					[ -d "$d.$h" ] && continue
-					grep -qs "^@$n\.$h\.cards-" /var/lib/pkg/depot/*/.REPO && todo="$todo $n.$h"
-				done
-			done
-			[ -n "$todo" ] || break
-			cards install $todo || exit 1
-		done
-	'
+# ---------------------------------------------------------------- sources
+# fetch URL [NAME]: into $WORK/sources (kept between builds), unless it's
+# there already
+fetch() {
+	local url=$1 name=${2:-${1##*/}} f
+	f="$WORK/sources/$name"
+	[ -s "$f" ] && return 0
+	info "downloading $name"
+	curl -fsSL --retry 3 --connect-timeout 30 -o "$f.part" "$url" || { rm -f "$f.part"; die "couldn't download $url"; }
+	mv "$f.part" "$f"
 }
 
-# NuTyX's server sometimes publishes a new package list (.REPO) without
-# refreshing the compressed copy (.REPO.zst) that cards downloads, and then
-# cards asks for package files that are already gone. After a cards sync,
-# take the plain list for any collection where it's the newer of the two.
-fresh_index() {
-	local d c base plain packed
-	for d in "$ROOTFS"/var/lib/pkg/depot/*/; do
-		c=$(basename "$d")
-		[ -f "$d.REPO" ] || continue
-		base="$NUTYX_URL/nutyx/x86_64/$c"
-		plain=$(curl -fsSI "$base/.REPO" 2>/dev/null | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')
-		packed=$(curl -fsSI "$base/.REPO.zst" 2>/dev/null | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')
-		[ -n "$plain" ] && [ -n "$packed" ] || continue
-		plain=$(date -d "$plain" +%s 2>/dev/null) || continue
-		packed=$(date -d "$packed" +%s 2>/dev/null) || continue
-		[ "$plain" -gt $((packed + 300)) ] || continue
-		curl -fsSL "$base/.REPO" -o "$d.REPO.new" || { rm -f "$d.REPO.new"; continue; }
-		# every package in a finished list carries a signature line (I...)
-		if awk '/^@/ { if (p && !s) bad++; p = 1; s = 0 } /^I/ { s = 1 }
-		        END { if (p && !s) bad++; exit bad ? 1 : 0 }' "$d.REPO.new"; then
-			info "NuTyX's $c package list is newer than its compressed copy; using it"
-			mv "$d.REPO.new" "$d.REPO"
-		else
-			rm -f "$d.REPO.new"
-			die "NuTyX is part-way through publishing an update to its '$c' packages (new ones aren't signed yet), so some downloads would fail. Nothing is wrong here: wait a few hours and run sudo ./build again; it carries on from this step."
-		fi
-	done
+# check_sum FILE SUM: md5 (32 hex) or sha256 (64 hex)
+check_sum() {
+	local f=$1 sum=$2 got
+	case ${#sum} in
+		32) got=$(md5sum "$f" | cut -d' ' -f1) ;;
+		64) got=$(sha256sum "$f" | cut -d' ' -f1) ;;
+		*)  die "bad checksum for $f: $sum" ;;
+	esac
+	[ "$got" = "$sum" ] && return 0
+	rm -f "$f"
+	die "$(basename "$f") didn't match its checksum (deleted it; run sudo ./build again to download it afresh)"
 }

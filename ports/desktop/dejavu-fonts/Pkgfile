@@ -1,0 +1,15 @@
+# Description: DejaVu fonts (the fallback for everything ChicagoFLF doesn't cover)
+# URL: https://dejavu-fonts.github.io
+
+name=dejavu-fonts
+version=2.37
+release=1
+source=(https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2)
+
+build() {
+	cd dejavu-fonts-ttf-$version
+	install -d $PKG/usr/share/fonts/dejavu $PKG/etc/fonts/conf.d $PKG/usr/share/fontconfig/conf.avail
+	install -m644 ttf/*.ttf $PKG/usr/share/fonts/dejavu/
+	install -m644 fontconfig/*.conf $PKG/usr/share/fontconfig/conf.avail/
+	for f in fontconfig/*.conf; do ln -s ../../../usr/share/fontconfig/conf.avail/${f##*/} $PKG/etc/fonts/conf.d/${f##*/}; done
+}

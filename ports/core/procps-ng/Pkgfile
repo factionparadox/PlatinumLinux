@@ -1,0 +1,15 @@
+# Description: ps, top, free, uptime
+# URL: https://gitlab.com/procps-ng/procps
+
+name=procps-ng
+version=4.0.7
+release=1
+source=(https://sourceforge.net/projects/procps-ng/files/Production/procps-ng-4.0.7.tar.xz)
+
+build() {
+	cd procps-ng-$version
+	./configure --prefix=/usr --docdir=/usr/share/doc/procps-ng-$version \
+		--disable-static --disable-kill --enable-watch8bit --without-systemd
+	make
+	make DESTDIR=$PKG install
+}

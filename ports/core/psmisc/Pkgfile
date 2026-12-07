@@ -1,0 +1,14 @@
+# Description: fuser, killall, pstree
+# URL: https://gitlab.com/psmisc/psmisc
+
+name=psmisc
+version=23.7
+release=1
+source=(https://sourceforge.net/projects/psmisc/files/psmisc/psmisc-23.7.tar.xz)
+
+build() {
+	cd psmisc-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

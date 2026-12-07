@@ -1,0 +1,16 @@
+# Description: Touchpad, keyboard and mouse handling
+# URL: https://www.freedesktop.org/wiki/Software/libinput/
+
+name=libinput
+version=1.31.3
+release=1
+source=(https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.31.3/libinput-1.31.3.tar.gz)
+
+build() {
+	cd libinput-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D debug-gui=false -D tests=false \
+		-D libwacom=false -D udev-dir=/usr/lib/udev -D documentation=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

@@ -1,0 +1,17 @@
+# Description: The PulseAudio client library only (Firefox talks to PipeWire through it)
+# URL: https://www.freedesktop.org/wiki/Software/PulseAudio/
+
+name=pulseaudio
+version=17.0
+release=1
+source=(https://www.freedesktop.org/software/pulseaudio/releases/pulseaudio-17.0.tar.xz)
+
+build() {
+	cd pulseaudio-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D daemon=false -D doxygen=false \
+		-D man=false -D tests=false -D database=simple -D bluez5=disabled \
+		-D systemd=disabled -D x11=disabled -D gtk=disabled ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

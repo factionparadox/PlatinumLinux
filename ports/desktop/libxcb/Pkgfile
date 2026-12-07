@@ -1,0 +1,14 @@
+# Description: X protocol C binding
+# URL: https://xcb.freedesktop.org
+
+name=libxcb
+version=1.17.0
+release=1
+source=(https://xorg.freedesktop.org/archive/individual/lib/libxcb-1.17.0.tar.xz)
+
+build() {
+	cd libxcb-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	LC_ALL=en_US.UTF-8 make
+	make DESTDIR=$PKG install
+}

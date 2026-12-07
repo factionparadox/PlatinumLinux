@@ -1,0 +1,15 @@
+# Description: OpenCL C library (for Mesa's Intel driver)
+# URL: https://libclc.llvm.org
+
+name=libclc
+version=22.1.8
+release=1
+source=(https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/llvm-project-22.1.8.src.tar.xz)
+
+build() {
+	cd llvm-project-$version.src
+	mkdir libclc/build && cd libclc/build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

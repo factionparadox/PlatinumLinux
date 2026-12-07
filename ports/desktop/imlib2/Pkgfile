@@ -1,0 +1,14 @@
+# Description: Image library (screenshots, the wallpaper)
+# URL: https://docs.enlightenment.org/api/imlib2/html/
+
+name=imlib2
+version=1.12.6
+release=1
+source=(https://downloads.sourceforge.net/enlightenment/imlib2-1.12.6.tar.xz)
+
+build() {
+	cd imlib2-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,16 @@
+# Description: Accessibility (GTK needs it)
+# URL: https://gitlab.gnome.org/GNOME/at-spi2-core
+
+name=at-spi2-core
+version=2.60.6
+release=1
+source=(https://download.gnome.org/sources/at-spi2-core/2.60/at-spi2-core-2.60.6.tar.xz)
+
+build() {
+	cd at-spi2-core-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D gtk2_atk_adaptor=false \
+		-D introspection=disabled -D use_systemd=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

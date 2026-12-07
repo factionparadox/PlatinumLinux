@@ -1,0 +1,15 @@
+# Description: Display timing calculator (for X)
+# URL: https://gitlab.freedesktop.org/xorg/lib/libxcvt
+
+name=libxcvt
+version=0.1.3
+release=1
+source=(https://www.x.org/pub/individual/lib/libxcvt-0.1.3.tar.xz)
+
+build() {
+	cd libxcvt-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

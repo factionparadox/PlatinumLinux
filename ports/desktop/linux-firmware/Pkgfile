@@ -1,0 +1,23 @@
+# Description: Firmware for the Framework 13 Pro's graphics, Wi-Fi, Bluetooth, NPU and camera (only those, from linux-firmware)
+# URL: https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git
+
+name=linux-firmware
+version=20261124
+release=1
+source=(https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz)
+nostrip=1
+
+build() {
+	cd linux-firmware-$version
+	f=$PKG/lib/firmware
+	install -d $f/intel
+	cp -a i915 xe $f/ 2>/dev/null || true
+	cp -a iwlwifi-* $f/ 2>/dev/null || true
+	cp -a intel/iwlwifi $f/intel/ 2>/dev/null || true
+	cp -a intel/ibt-* $f/intel/ 2>/dev/null || true
+	for d in vpu ipu ish; do [ -d intel/$d ] && cp -a intel/$d $f/intel/; done
+	cp -a regulatory.db regulatory.db.p7s $f/ 2>/dev/null || true
+	cp -a WHENCE LICENCE.* LICENSE.* $f/ 2>/dev/null || true
+	# linux-firmware keeps some as links to the real file
+	find $f -xtype l -delete
+}

@@ -1,0 +1,16 @@
+# Description: PipeWire's session manager
+# URL: https://pipewire.pages.freedesktop.org/wireplumber/
+
+name=wireplumber
+version=0.5.15
+release=1
+source=(https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/0.5.15/wireplumber-0.5.15.tar.bz2)
+
+build() {
+	cd wireplumber-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D system-lua=true -D systemd=disabled \
+		-D elogind=disabled -D introspection=disabled -D doc=disabled -D tests=false ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

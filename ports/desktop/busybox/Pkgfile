@@ -1,0 +1,19 @@
+# Description: One static program with a small shell and tools, for the live USB's start-up image only
+# URL: https://busybox.net
+
+name=busybox
+version=1.38.0
+release=1
+source=(https://busybox.net/downloads/busybox-1.38.0.tar.bz2)
+
+build() {
+	cd busybox-$version
+	make defconfig
+	sed -i -e 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' \
+		-e 's/^CONFIG_TC=y/# CONFIG_TC is not set/' \
+		-e 's/^CONFIG_FEATURE_TC_INGRESS=y/# CONFIG_FEATURE_TC_INGRESS is not set/' .config
+	make oldconfig </dev/null >/dev/null
+	make
+	# kept out of the way: the system's own tools are the real ones
+	install -Dm755 busybox $PKG/usr/lib/platinum/busybox
+}

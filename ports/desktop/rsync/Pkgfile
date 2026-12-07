@@ -1,0 +1,14 @@
+# Description: Copies files efficiently
+# URL: https://rsync.samba.org
+
+name=rsync
+version=3.5.0
+release=1
+source=(https://www.samba.org/ftp/rsync/src/rsync-3.5.0.tar.gz)
+
+build() {
+	cd rsync-$version
+	./configure --prefix=/usr --disable-xxhash --without-included-zlib
+	make
+	make DESTDIR=$PKG install
+}

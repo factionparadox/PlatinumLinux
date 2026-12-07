@@ -1,0 +1,11 @@
+# Description: Platinum's package maker
+# URL: https://github.com/factionparadox/PlatinumLinux
+
+name=pkgmk
+version=1
+release=1
+source=()
+
+build() {
+	install -Dm755 ${PLATINUM:-/platinum}/tools/pkgmk $PKG/usr/bin/pkgmk
+}

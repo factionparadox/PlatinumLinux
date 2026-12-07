@@ -1,0 +1,14 @@
+# Description: Assembler (for libjpeg-turbo, dav1d, ffmpeg)
+# URL: https://www.nasm.us
+
+name=nasm
+version=3.02
+release=1
+source=(https://www.nasm.us/pub/nasm/releasebuilds/3.02/nasm-3.02.tar.xz)
+
+build() {
+	cd nasm-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

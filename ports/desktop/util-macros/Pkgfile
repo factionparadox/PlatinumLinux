@@ -1,0 +1,13 @@
+# Description: X build macros
+# URL: https://www.x.org
+
+name=util-macros
+version=1.20.2
+release=1
+source=(https://www.x.org/pub/individual/util/util-macros-1.20.2.tar.xz)
+
+build() {
+	cd util-macros-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make DESTDIR=$PKG install
+}

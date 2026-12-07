@@ -1,0 +1,15 @@
+# Description: Event library (for tmux)
+# URL: https://libevent.org
+
+name=libevent
+version=2.1.13
+release=1
+source=(https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz)
+
+build() {
+	cd libevent-$version-stable
+	sed -i 's/python/&3/' event_rpcgen.py
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

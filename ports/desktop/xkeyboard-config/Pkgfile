@@ -1,0 +1,15 @@
+# Description: Keyboard layouts for X
+# URL: https://www.freedesktop.org/wiki/Software/XKeyboardConfig/
+
+name=xkeyboard-config
+version=2.48
+release=1
+source=(https://www.x.org/pub/individual/data/xkeyboard-config/xkeyboard-config-2.48.tar.xz)
+
+build() {
+	cd xkeyboard-config-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

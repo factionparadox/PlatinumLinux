@@ -1,0 +1,14 @@
+# Description: Disk encryption (LUKS)
+# URL: https://gitlab.com/cryptsetup/cryptsetup
+
+name=cryptsetup
+version=2.8.7
+release=1
+source=(https://www.kernel.org/pub/linux/utils/cryptsetup/v2.8/cryptsetup-2.8.7.tar.xz)
+
+build() {
+	cd cryptsetup-$version
+	./configure --prefix=/usr --disable-ssh-token --disable-asciidoc
+	make
+	make DESTDIR=$PKG install
+}

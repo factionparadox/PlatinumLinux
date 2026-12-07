@@ -1,0 +1,14 @@
+# Description: HTTP/2 library (for curl)
+# URL: https://nghttp2.org
+
+name=nghttp2
+version=1.70.0
+release=1
+source=(https://github.com/nghttp2/nghttp2/releases/download/v1.70.0/nghttp2-1.70.0.tar.xz)
+
+build() {
+	cd nghttp2-$version
+	./configure --prefix=/usr --disable-static --enable-lib-only
+	make
+	make DESTDIR=$PKG install
+}

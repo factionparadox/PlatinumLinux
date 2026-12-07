@@ -1,0 +1,15 @@
+# Description: OpenGL function loader (for X's glamor and GTK)
+# URL: https://github.com/anholt/libepoxy
+
+name=libepoxy
+version=1.5.10
+release=1
+source=(https://download.gnome.org/sources/libepoxy/1.5/libepoxy-1.5.10.tar.xz)
+
+build() {
+	cd libepoxy-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D docs=false -D tests=false ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

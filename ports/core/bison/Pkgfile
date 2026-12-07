@@ -1,0 +1,14 @@
+# Description: Parser generator
+# URL: https://www.gnu.org/software/bison/
+
+name=bison
+version=3.8.2
+release=1
+source=(https://ftpmirror.gnu.org/bison/bison-3.8.2.tar.xz)
+
+build() {
+	cd bison-$version
+	./configure --prefix=/usr --docdir=/usr/share/doc/bison-$version
+	make
+	make DESTDIR=$PKG install
+}

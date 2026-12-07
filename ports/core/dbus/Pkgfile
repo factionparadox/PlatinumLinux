@@ -1,0 +1,19 @@
+# Description: Message bus (for PipeWire, upower)
+# URL: https://www.freedesktop.org/wiki/Software/dbus
+
+name=dbus
+version=1.16.2
+release=1
+source=(https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz)
+
+build() {
+	cd dbus-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release --wrap-mode=nofallback \
+		-D systemd=disabled -D launchd=disabled -D x11_autolaunch=disabled \
+		-D runtime_dir=/run -D session_socket_dir=/tmp ..
+	ninja
+	DESTDIR=$PKG ninja install
+	install -d $PKG/var/lib/dbus
+	ln -sf /etc/machine-id $PKG/var/lib/dbus/machine-id
+}

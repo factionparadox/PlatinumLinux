@@ -1,0 +1,15 @@
+# Description: Video rendering (for mpv)
+# URL: https://code.videolan.org/videolan/libplacebo
+
+name=libplacebo
+version=7.360.1
+release=1
+source=(https://github.com/haasn/libplacebo/archive/v7.360.1/libplacebo-7.360.1.tar.gz)
+
+build() {
+	cd libplacebo-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D tests=false -D demos=false -D vulkan=disabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

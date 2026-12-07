@@ -1,0 +1,13 @@
+# Description: LZ4 compression
+# URL: https://lz4.org
+
+name=lz4
+version=1.10.0
+release=1
+source=(https://github.com/lz4/lz4/releases/download/v1.10.0/lz4-1.10.0.tar.gz)
+
+build() {
+	cd lz4-$version
+	make BUILD_STATIC=no PREFIX=/usr
+	make BUILD_STATIC=no PREFIX=/usr DESTDIR=$PKG install
+}

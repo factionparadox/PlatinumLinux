@@ -1,0 +1,21 @@
+# Description: The X server
+# URL: https://www.x.org
+
+name=xorg-server
+version=21.1.24
+release=1
+source=(https://www.x.org/pub/individual/xserver/xorg-server-21.1.24.tar.xz)
+
+build() {
+	cd xorg-server-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --localstatedir=/var --buildtype=release \
+		-D glamor=true -D xkb_output_dir=/var/lib/xkb -D suid_wrapper=true \
+		-D systemd_logind=false -D udev=true -D xvfb=false -D xnest=false \
+		-D xephyr=false -D secure-rpc=false
+	ninja
+	DESTDIR=$PKG ninja install
+	install -d $PKG/etc/X11/xorg.conf.d
+	# Xorg.wrap: who may start X (the person at the console)
+	printf 'allowed_users=console\nneeds_root_rights=auto\n' > $PKG/etc/X11/Xwrapper.config
+}

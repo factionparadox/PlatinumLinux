@@ -1,0 +1,14 @@
+# Description: XML parser
+# URL: https://libexpat.github.io
+
+name=expat
+version=2.8.3
+release=1
+source=(https://github.com/libexpat/libexpat/releases/download/R_2_8_3/expat-2.8.3.tar.xz)
+
+build() {
+	cd expat-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/expat-$version
+	make
+	make DESTDIR=$PKG install
+}

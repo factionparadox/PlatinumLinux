@@ -1,4 +1,4 @@
-# Stage 6: the ISO. UEFI only (the Framework 13 Pro has no other kind of
+# Stage 9: the ISO. UEFI only (the Framework 13 Pro has no other kind of
 # firmware), with a GRUB menu in the Platinum look. Every tool used here
 # comes from the image itself.
 
@@ -59,9 +59,9 @@ stage_iso() {
 	    linux /boot/vmlinuz-platinum init=/usr/bin/platinum-init quiet loglevel=3
 	    initrd /boot/initrd-platinum
 	}
-	menuentry "Platinum with NuTyX's kernel" {
-	    linux /boot/vmlinuz-nutyx init=/usr/bin/platinum-init quiet loglevel=3
-	    initrd /boot/initrd-nutyx
+	menuentry "Platinum without graphics drivers (if the screen stays black)" {
+	    linux /boot/vmlinuz-platinum init=/usr/bin/platinum-init nomodeset quiet loglevel=3
+	    initrd /boot/initrd-platinum
 	}
 	menuentry "Platinum with a rescue shell" {
 	    linux /boot/vmlinuz-platinum init=/usr/bin/platinum-init platinum.rescue console=tty0 console=ttyS0,115200

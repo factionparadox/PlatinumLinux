@@ -1,0 +1,15 @@
+# Description: The base icon theme
+# URL: https://www.freedesktop.org/wiki/Software/icon-theme/
+
+name=hicolor-icon-theme
+version=0.18
+release=1
+source=(https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-0.18.tar.xz)
+
+build() {
+	cd hicolor-icon-theme-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

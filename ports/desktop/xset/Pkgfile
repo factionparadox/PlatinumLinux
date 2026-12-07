@@ -1,0 +1,14 @@
+# Description: X program: xset
+# URL: https://www.x.org
+
+name=xset
+version=1.2.6
+release=1
+source=(https://www.x.org/pub/individual/app/xset-1.2.6.tar.xz)
+
+build() {
+	cd xset-1.2.6
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

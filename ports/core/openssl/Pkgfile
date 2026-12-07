@@ -1,0 +1,14 @@
+# Description: TLS and cryptography
+# URL: https://www.openssl.org
+
+name=openssl
+version=4.0.1
+release=1
+source=(https://github.com/openssl/openssl/releases/download/openssl-4.0.1/openssl-4.0.1.tar.gz)
+
+build() {
+	cd openssl-$version
+	./config --prefix=/usr --openssldir=/etc/ssl --libdir=lib shared zlib-dynamic
+	make
+	make DESTDIR=$PKG INSTALL_LIBS= MANSUFFIX=ssl install
+}

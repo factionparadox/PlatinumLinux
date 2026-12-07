@@ -1,0 +1,18 @@
+# Description: Console keyboard maps and fonts
+# URL: https://kbd-project.org
+
+name=kbd
+version=2.10.0
+release=1
+source=(https://www.kernel.org/pub/linux/utils/kbd/kbd-2.10.0.tar.xz
+        https://www.linuxfromscratch.org/patches/lfs/13.1/kbd-2.10.0-backspace-1.patch)
+
+build() {
+	cd kbd-$version
+	patch -Np1 -i $SRC/kbd-2.10.0-backspace-1.patch
+	sed -i '/RESIZECONS_PROGS=/s/yes/no/' configure
+	sed -i 's/resizecons.8 //' docs/man/man8/Makefile.in
+	./configure --prefix=/usr --disable-vlock
+	make
+	make DESTDIR=$PKG install
+}

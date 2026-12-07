@@ -1,0 +1,15 @@
+# Description: 2D graphics
+# URL: https://www.cairographics.org
+
+name=cairo
+version=1.18.4
+release=1
+source=(https://www.cairographics.org/releases/cairo-1.18.4.tar.xz)
+
+build() {
+	cd cairo-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D tests=disabled ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

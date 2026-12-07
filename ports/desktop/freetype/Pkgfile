@@ -1,0 +1,16 @@
+# Description: Font rendering
+# URL: https://freetype.org
+
+name=freetype
+version=2.14.3
+release=1
+source=(https://downloads.sourceforge.net/freetype/freetype-2.14.3.tar.xz)
+
+build() {
+	cd freetype-$version
+	sed -ri "s:.*(AUX_MODULES.*valid):\1:" modules.cfg
+	sed -r "s:.*(#.*SUBPIXEL_RENDERING) .*:\1:" -i include/freetype/config/ftoption.h
+	./configure --prefix=/usr --disable-static --enable-freetype-config --with-harfbuzz=no
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: Arbitrary-precision calculator
+# URL: https://git.gavinhoward.com/gavin/bc
+
+name=bc
+version=7.0.3
+release=1
+source=(https://github.com/gavinhoward/bc/releases/download/7.0.3/bc-7.0.3.tar.xz)
+
+build() {
+	cd bc-$version
+	CC="gcc -std=c99" ./configure --prefix=/usr -G -O3 -r
+	make
+	make DESTDIR=$PKG install
+}

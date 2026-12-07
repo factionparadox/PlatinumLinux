@@ -1,0 +1,3 @@
+# passwords and group passwords in the shadow files
+[ -f /etc/shadow ] || pwconv
+[ -f /etc/gshadow ] || grpconv

@@ -1,0 +1,14 @@
+# Description: ISO 9660 library (for xorriso)
+# URL: https://dev.lovelyhq.com/libburnia
+
+name=libisofs
+version=1.5.8.pl02
+release=1
+source=(https://files.libburnia-project.org/releases/libisofs-1.5.8.pl02.tar.gz)
+
+build() {
+	cd libisofs-1.5.8*/
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

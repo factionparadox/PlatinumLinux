@@ -1,0 +1,15 @@
+# Description: Translation tools and library
+# URL: https://www.gnu.org/software/gettext/
+
+name=gettext
+version=1.0
+release=1
+source=(https://ftpmirror.gnu.org/gettext/gettext-1.0.tar.xz)
+
+build() {
+	cd gettext-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/gettext-$version
+	make
+	make DESTDIR=$PKG install
+	chmod 0755 $PKG/usr/lib/preloadable_libintl.so
+}

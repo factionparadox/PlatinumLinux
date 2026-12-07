@@ -1,0 +1,14 @@
+# Description: Zstandard compression
+# URL: https://facebook.github.io/zstd/
+
+name=zstd
+version=1.5.7
+release=1
+source=(https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz)
+
+build() {
+	cd zstd-$version
+	make prefix=/usr
+	make prefix=/usr DESTDIR=$PKG install
+	rm -f $PKG/usr/lib/libzstd.a
+}

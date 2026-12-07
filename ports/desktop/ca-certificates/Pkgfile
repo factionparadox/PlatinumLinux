@@ -1,0 +1,12 @@
+# Description: The certificate authorities that HTTPS trusts (Mozilla's list, as curl publishes it)
+# URL: https://curl.se/docs/caextract.html
+
+name=ca-certificates
+version=20261203
+release=1
+source=(https://curl.se/ca/cacert-2026-12-03.pem)
+
+build() {
+	install -Dm644 $SRC/cacert-2026-12-03.pem $PKG/etc/ssl/certs/ca-certificates.crt
+	ln -s certs/ca-certificates.crt $PKG/etc/ssl/cert.pem
+}

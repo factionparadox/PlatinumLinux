@@ -1,0 +1,22 @@
+# Description: Line editing for command-line programs
+# URL: https://tiswww.case.edu/php/chet/readline/rltop.html
+
+name=readline
+version=8.3
+release=1
+source=(https://ftpmirror.gnu.org/readline/readline-8.3.tar.gz)
+
+build() {
+	cd readline-$version
+	sed -i '/MV.*old/d' Makefile.in
+	sed -i '/{OLDSUFF}/c:' support/shlib-install
+	sed -i 's/-Wl,-rpath,[^ ]*//' support/shobj-conf
+	sed -e '270a\
+	     else\
+	       chars_avail = 1;' \
+	    -e '288i\   result = -1;' \
+	    -i.orig input.c
+	./configure --prefix=/usr --disable-static --with-curses --docdir=/usr/share/doc/readline-$version
+	make SHLIB_LIBS="-lncursesw"
+	make SHLIB_LIBS="-lncursesw" DESTDIR=$PKG install
+}

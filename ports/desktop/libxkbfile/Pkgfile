@@ -1,0 +1,14 @@
+# Description: X library: libxkbfile
+# URL: https://www.x.org
+
+name=libxkbfile
+version=1.2.0
+release=1
+source=(https://www.x.org/pub/individual/lib/libxkbfile-1.2.0.tar.xz)
+
+build() {
+	cd libxkbfile-1.2.0
+	meson setup --prefix=/usr --buildtype=release build
+	ninja -C build
+	DESTDIR=$PKG ninja -C build install
+}

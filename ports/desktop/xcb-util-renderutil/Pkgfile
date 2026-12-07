@@ -1,0 +1,14 @@
+# Description: XCB utility library: xcb-util-renderutil
+# URL: https://www.x.org
+
+name=xcb-util-renderutil
+version=0.3.10
+release=1
+source=(https://xorg.freedesktop.org/archive/individual/lib/xcb-util-renderutil-0.3.10.tar.xz)
+
+build() {
+	cd xcb-util-renderutil-0.3.10
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

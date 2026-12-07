@@ -1,0 +1,206 @@
+#!/bin/bash
+#
+# pkgmk: Platinum's package maker. Builds one port into a package that
+# pkgadd (from CRUX's pkgutils) installs.
+#
+#   pkgmk [-o OUTDIR] PORTDIR    build the port; the package lands in OUTDIR
+#                                (default: the current folder)
+#   pkgmk -F PORTDIR             print the port's USE flags as they'd be used
+#                                (+on -off), e.g. "+X -wayland"
+#   pkgmk -S PORTDIR             print its sources, one "name url" per line
+#
+# A port is a folder with a Pkgfile:
+#
+#   # Description: what it is
+#   # URL: where it lives
+#   name=foo
+#   version=1.2
+#   release=1
+#   source=(https://example.org/foo-$version.tar.xz  other-name.tar.gz::https://...  local.patch)
+#   flags=(X wayland)        # the USE flags it understands (optional)
+#   build() {
+#       cd foo-$version
+#       ./configure --prefix=/usr $(use_enable X x11)
+#       make
+#       make DESTDIR=$PKG install
+#   }
+#
+# Sources are looked for in $PKGMK_SOURCE_DIR (and downloaded there with
+# curl if missing and curl exists). Each one is checked against the port's
+# .sha256 file if it lists it, or else against the sum recorded the first
+# time it was used ($PKGMK_SUMS_DIR). Archives are unpacked into $SRC;
+# anything else is copied there. Files in the port folder are used as they
+# are.
+#
+# Settings come from /etc/pkgmk.conf; USE flags from /etc/platinum/use
+# (USE="...") and /etc/platinum/use.d/NAME (one line of flags).
+
+set -o pipefail
+
+conf=/etc/pkgmk.conf
+[ -f "$conf" ] && . "$conf"
+: "${PKGMK_SOURCE_DIR:=/var/cache/platinum/sources}"
+: "${PKGMK_SUMS_DIR:=/var/lib/platinum/sums}"
+: "${PKGMK_WORK_DIR:=/var/tmp/pkgmk}"
+export CFLAGS CXXFLAGS LDFLAGS MAKEFLAGS
+
+die() { echo "pkgmk: $*" >&2; exit 1; }
+
+mode=make out=$PWD
+while getopts "o:FS" o; do
+	case $o in
+		o) out=$OPTARG ;;
+		F) mode=flags ;;
+		S) mode=sources ;;
+		*) exit 2 ;;
+	esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 1 ] || die "usage: pkgmk [-o OUTDIR] [-F] [-S] PORTDIR"
+port=$(cd "$1" && pwd) || die "no such port: $1"
+[ -f "$port/Pkgfile" ] || die "$port has no Pkgfile"
+
+# ------------------------------------------------------------ USE flags
+USE=""
+[ -f /etc/platinum/use ] && . /etc/platinum/use
+
+# _flag_state NAME: the last word about NAME wins (global, then per-port)
+_flag_state() {
+	local f state=off
+	for f in $USE $_PORT_USE; do
+		case $f in
+			"$1") state=on ;;
+			"-$1") state=off ;;
+		esac
+	done
+	[ $state = on ]
+}
+use() {
+	local f known=
+	for f in "${flags[@]}"; do [ "$f" = "$1" ] && known=1; done
+	[ -n "$known" ] || echo "pkgmk: warning: $name asks about USE flag '$1' but doesn't list it in flags=()" >&2
+	_flag_state "$1"
+}
+use_enable()  { if use "$1"; then echo "--enable-${2:-$1}"; else echo "--disable-${2:-$1}"; fi; }
+use_with()    { if use "$1"; then echo "--with-${2:-$1}"; else echo "--without-${2:-$1}"; fi; }
+meson_use()   { if use "$1"; then echo "-D${2:-$1}=enabled"; else echo "-D${2:-$1}=disabled"; fi; }
+meson_bool()  { if use "$1"; then echo "-D${2:-$1}=true"; else echo "-D${2:-$1}=false"; fi; }
+cmake_use()   { if use "$1"; then echo "-D${2}=ON"; else echo "-D${2}=OFF"; fi; }
+
+# ------------------------------------------------------------ the Pkgfile
+flags=() source=() nostrip=
+. "$port/Pkgfile" || die "can't read $port/Pkgfile"
+[ -n "$name" ] && [ -n "$version" ] && [ -n "$release" ] || die "$port/Pkgfile needs name, version and release"
+_PORT_USE=""
+[ -f "/etc/platinum/use.d/$name" ] && _PORT_USE=$(cat "/etc/platinum/use.d/$name")
+
+if [ $mode = flags ]; then
+	s=""
+	for f in "${flags[@]}"; do
+		if _flag_state "$f"; then s="$s +$f"; else s="$s -$f"; fi
+	done
+	echo "${s# }"
+	exit 0
+fi
+
+# _src ENTRY: "file url" for a source entry (url empty for a local file)
+_src() {
+	case $1 in
+		*::*) echo "${1%%::*} ${1#*::}" ;;
+		*://*) echo "${1##*/} $1" ;;
+		*) echo "$1" ;;
+	esac
+}
+if [ $mode = sources ]; then
+	for s in "${source[@]}"; do _src "$s"; done
+	exit 0
+fi
+
+type build >/dev/null 2>&1 || die "$port/Pkgfile has no build()"
+
+# ------------------------------------------------------------ fetch, check
+work="$PKGMK_WORK_DIR/$name"
+SRC="$work/src"
+PKG="$work/pkg"
+rm -rf "$work"
+mkdir -p "$SRC" "$PKG" "$PKGMK_SUMS_DIR"
+export SRC PKG name version release
+
+sumfile="$PKGMK_SUMS_DIR/$name.sha256"
+for s in "${source[@]}"; do
+	set -- $(_src "$s")
+	file=$1 url=${2:-}
+	if [ -z "$url" ]; then
+		[ -e "$port/$file" ] || die "$name: $file isn't in the port folder"
+		cp -r "$port/$file" "$SRC/"
+		continue
+	fi
+	f="$PKGMK_SOURCE_DIR/$file"
+	if [ ! -s "$f" ]; then
+		command -v curl >/dev/null || die "$name: $file isn't downloaded (and there's no curl here)"
+		echo "pkgmk: downloading $file"
+		curl -fL --retry 3 -o "$f.part" "$url" || { rm -f "$f.part"; die "$name: couldn't download $url"; }
+		mv "$f.part" "$f"
+	fi
+	got=$(sha256sum "$f" | cut -d' ' -f1)
+	want=$(awk -v f="$file" '$2 == f { print $1 }' "$port/.sha256" 2>/dev/null)
+	[ -n "$want" ] || want=$(awk -v f="$file" '$2 == f { print $1 }' "$sumfile" 2>/dev/null)
+	if [ -z "$want" ]; then
+		echo "$got  $file" >> "$sumfile"
+	elif [ "$got" != "$want" ]; then
+		die "$name: $file doesn't match its checksum (delete $f to download it again)"
+	fi
+	case $file in
+		*.tar|*.tar.*|*.tgz|*.tbz2|*.txz|*.zip)
+			bsdtar -xf "$f" -C "$SRC" || die "$name: couldn't unpack $file" ;;
+		*)
+			cp "$f" "$SRC/" ;;
+	esac
+done
+
+# ------------------------------------------------------------ build
+echo "pkgmk: building $name $version-$release ($(bash "$0" -F "$port"))"
+(
+	set -e
+	cd "$SRC"
+	build
+) || die "$name: build() failed"
+
+# ------------------------------------------------------------ tidy, strip
+cd "$PKG"
+rm -f usr/share/info/dir
+find . \( -name '*.la' -o -name perllocal.pod -o -name .packlist \) -type f -delete 2>/dev/null
+_flag_state doc || rm -rf usr/share/doc usr/share/gtk-doc usr/doc
+_flag_state nls || [ "$name" = glibc ] || rm -rf usr/share/locale
+if [ -z "$nostrip" ]; then
+	find . -type f \( -perm -u+x -o -name '*.so*' -o -name '*.a' \) -print0 2>/dev/null |
+	while IFS= read -r -d '' f; do
+		case $(file -bi "$f" 2>/dev/null) in
+			*application/x-sharedlib*|*application/x-pie-executable*|*application/x-executable*)
+				# strip rewrites the file: keep setuid and the rest of its mode
+				m=$(stat -c %a "$f")
+				strip --strip-unneeded "$f" 2>/dev/null || true
+				chmod "$m" "$f" ;;
+			*application/x-archive*)
+				strip --strip-debug "$f" 2>/dev/null || true ;;
+		esac
+	done
+fi
+find . -depth -type d -empty -delete 2>/dev/null
+mkdir -p "$PKG"
+
+# ------------------------------------------------------------ package
+mkdir -p "$out"
+# entries without a leading ./ (that's how pkgadd records file names)
+set -- $(ls -A)
+comp=-J ext=xz
+bsdtar --version 2>/dev/null | grep -q zstd && { comp=--zstd; ext=zst; }
+pkg="$out/$name#$version-$release.pkg.tar.$ext"
+if [ $# -gt 0 ]; then
+	bsdtar $comp -cf "$pkg" "$@" || die "$name: couldn't make the package"
+else
+	bsdtar $comp -cf "$pkg" -T /dev/null || die "$name: couldn't make the package"
+fi
+cd /
+rm -rf "$work"
+echo "pkgmk: made $pkg"

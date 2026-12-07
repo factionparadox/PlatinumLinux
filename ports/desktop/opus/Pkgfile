@@ -1,0 +1,15 @@
+# Description: Opus audio
+# URL: https://opus-codec.org
+
+name=opus
+version=1.6.1
+release=1
+source=(https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz)
+
+build() {
+	cd opus-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D docs=disabled -D tests=disabled ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

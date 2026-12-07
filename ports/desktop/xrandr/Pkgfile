@@ -1,0 +1,14 @@
+# Description: X program: xrandr
+# URL: https://www.x.org
+
+name=xrandr
+version=1.5.4
+release=1
+source=(https://www.x.org/pub/individual/app/xrandr-1.5.4.tar.xz)
+
+build() {
+	cd xrandr-1.5.4
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,16 @@
+# Description: The man command
+# URL: https://www.nongnu.org/man-db/
+
+name=man-db
+version=2.13.1
+release=1
+source=(https://download.savannah.gnu.org/releases/man-db/man-db-2.13.1.tar.xz)
+
+build() {
+	cd man-db-$version
+	./configure --prefix=/usr --docdir=/usr/share/doc/man-db-$version --sysconfdir=/etc \
+		--disable-setuid --enable-cache-owner=bin --with-systemdtmpfilesdir= \
+		--with-systemdsystemunitdir=
+	make
+	make DESTDIR=$PKG install
+}

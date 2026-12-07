@@ -1,0 +1,13 @@
+# Description: Python templates (for Mesa)
+# URL: https://www.makotemplates.org
+
+name=mako
+version=1.4.1
+release=1
+source=(https://files.pythonhosted.org/packages/source/M/Mako/mako-1.4.1.tar.gz)
+
+build() {
+	cd mako-$version
+	pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+	pip3 install --no-index --find-links dist --root=$PKG --no-deps --ignore-installed Mako
+}

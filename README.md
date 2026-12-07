@@ -1,21 +1,29 @@
 # Platinum Linux
 
 A personal OS for one machine: the **Framework Laptop 13 Pro** (Core Ultra
-300). NuTyX underneath, its own init, a CachyOS kernel cut down to this
-laptop, and a Mac OS 9 Platinum desktop.
+300), compiled from source for it. Linux From Scratch underneath, its own
+init, a CachyOS kernel cut down to this laptop, and a Mac OS 9 Platinum
+desktop.
 
-- **NuTyX** for the base: ready-built programs through its package
-  manager, `cards`. Platinum's own parts are ports (recipes) compiled with
-  NuTyX's `pkgmk`.
+- **Linux From Scratch 13.1** for the base, and its companion book (BLFS)
+  for the desktop's programs: every one compiled from its original source
+  as a **port** (a recipe in `ports/`), for this laptop's CPU
+  (`-march=x86-64-v3 -mtune=pantherlake`). No distribution's package server
+  anywhere: only each program's own tarball, checked against a checksum.
+  Firefox and the Intel firmware come ready-made from Mozilla and kernel.org.
+- **USE flags**: one line in `/etc/platinum/use` turns features on (word)
+  or off (-word) for every program; `/etc/platinum/use.d/<program>` for
+  one. A changed flag recompiles only what uses it.
+- **pkgmk** (ours) compiles a port into a package; **pkgadd/pkgrm/pkginfo**
+  (from CRUX) install, remove and list them.
 - **platinum-init**: our own init in C. It runs one boot script, keeps the
-  desktop running on the first console, and shuts down cleanly. systemd is
-  there only as libraries, `udevd`, `tmpfiles` and `sysusers`, liberated
-  (no birthDate field); its PID-1 programs never land on the disk.
-- **linux-cachyos**: the CachyOS kernel (BORE scheduler) from CachyOS's own
-  settings, carrying only the drivers in `kernel/modules.list` (the laptop,
-  what plugs into it, every filesystem, virtual machines). Started by the
-  firmware directly, no initramfs. NuTyX's kernel stays installed as a
-  fallback, with its own boot entry.
+  desktop running on the first console, and shuts down cleanly. No systemd,
+  no OpenRC; udev is taken from systemd's source on its own.
+- **linux-cachyos**: the CachyOS kernel (BORE scheduler) carrying only the
+  drivers in `kernel/modules.list`. Started by the firmware directly, no
+  boot loader, no initramfs.
+- **Battery first**: the CPU leans towards saving power, idle devices sleep
+  (PCI, USB, sound), compressed swap in memory (zram), few services.
 - **X11, no compositor.** Nothing redraws when nothing changes.
 - **platinum-wm**: our own window manager in C. Every window is a **card**,
   each workspace is a **stack**, one card on screen at a time under a
@@ -28,30 +36,36 @@ laptop, and a Mac OS 9 Platinum desktop.
   you see after switching on (the disks aren't encrypted, so the screen is
   locked instead).
 - **`platinum`**: everyday jobs in plain words (`platinum help`); each one
-  prints the `cards` command it runs.
+  prints the command it runs.
 
 ## Building the ISO
 
-On any Linux computer (x86-64 from the last ten years or so) with `git`,
-`curl`, `bsdtar` and about 30 GB free:
+On any Linux computer with an x86-64 CPU that has AVX2, and about 40 GB
+free (on Arch-based systems the build offers to install what it needs):
 
     git clone https://github.com/factionparadox/PlatinumLinux && cd PlatinumLinux && sudo ./build
 
 It writes only inside the repo's `work/` and `out/` folders; no disk,
 partition or boot entry of that computer is touched. The ISO lands in
-`out/`. Stages, each skipped once done:
+`out/`. It takes hours (everything is compiled), and stops at anything
+that fails with the end of its log; run it again and it carries on from
+there. Stages, each skipped once done:
 
-1. **bootstrap**: NuTyX's own `install-nutyx` lays down the base.
-2. **packages**: ready-built programs from NuTyX (`build.d/config`).
-3. **ports**: Platinum's ports (`ports/ORDER`), compiled in the image for
-   the laptop's CPU. The kernel is the long one.
-4. **platinum**: settings, and the live USB's user.
-5. **live**: the squashed image and a live initramfs for each kernel.
-6. **iso**: a UEFI ISO with a GRUB menu in the Platinum look.
+1. **host**: checks the computer doing the build.
+2. **sources**: LFS's tarballs, checked against LFS's checksums (`lfs/sources`).
+3. **toolchain**: LFS chapters 5–6, as an ordinary user, not root.
+4. **temptools**: LFS chapter 7 in the image, then the packaging tools.
+5. **core**: LFS chapter 8 as ports (`ports/core`).
+6. **desktop**: X, Mesa, GTK, sound, networking, disks, Firefox (`ports/desktop`).
+7. **platinum**: the kernel, the init, the desktop and the look (`ports/platinum`).
+8. **configure**: settings, the live USB's user, the recipes for `platinum update`.
+9. **live**, **iso**: the squashed image, its start-up, and a UEFI ISO with
+   a GRUB menu in the Platinum look.
 
-`sudo ./build again` redoes everything after the base (after a `git pull`),
-`sudo ./build ports platinum-wm` rebuilds one port, `sudo ./build chroot`
-opens a shell inside the image, `sudo ./build status` shows what's done.
+`sudo ./build again` redoes the tiers and the ISO after a `git pull`
+(only changed recipes compile), `sudo ./build desktop mesa` rebuilds one
+port, `sudo ./build chroot` opens a shell inside the image,
+`sudo ./build status` shows what's done.
 
 ## Installing
 
@@ -64,21 +78,30 @@ a card of its own. It installs over a system you already have:
   is, and Platinum uses your folder in it as the same user who owns it now.
   It refuses to erase a partition that has home folders on it.
 - an existing swap partition, or a swap file it makes, for hibernation
-- "Platinum" goes first in the boot order, with "Platinum (NuTyX kernel)"
-  after it
+- "Platinum" goes first in the boot order, with "Platinum (previous
+  kernel)" after it
+
+## Keeping it up to date
+
+`platinum update` fetches Platinum's latest recipes into
+`/usr/src/platinum` and compiles whatever changed on the laptop itself;
+`platinum changes` shows what that would be. `platinum flags` shows the USE
+flags, `platinum flags edit` changes them.
 
 ## What's where
 
 | Path | What |
 |---|---|
-| `build`, `build.d/` | the ISO builder and its stages; `build.d/config` lists NuTyX's packages |
-| `ports/` | Platinum's ports, built in the order in `ports/ORDER` |
+| `build`, `build.d/` | the builder and its stages; `build.d/config` has the compiler and USE flag defaults |
+| `lfs/` | LFS's source list and the toolchain steps |
+| `tools/pkgmk` | Platinum's package maker |
+| `ports/core`, `ports/desktop`, `ports/platinum` | the recipes, each tier built in the order in its `ORDER` |
 | `init/` | platinum-init and its boot, console and shutdown scripts |
 | `system/` | Platinum's scripts and settings, installed by the platinum-base port |
 | `system/usr/bin/platinum-install` | the installer |
 | `kernel/` | what the kernel must have built in, and its driver list |
-| `initramfs/` | the live USB's start-up, made from NuTyX's |
-| `wm/`, `menu/`, `lock/`, `theme/` | the desktop |
+| `initramfs/` | the live USB's start-up |
+| `wm/`, `menu/`, `lock/`, `theme/`, `sound/` | the desktop |
 
 ## Keys
 
@@ -100,7 +123,7 @@ a card of its own. It installs over a system you already have:
 | Super+Shift+S | screenshot a region |
 | Ctrl+Super+Shift+Esc | log out |
 
-Change any of these in `wm/config.h`, then `sudo ./build ports platinum-wm` and `sudo ./build again` for a new ISO.
+Change any of these in `wm/config.h`, then `sudo ./build platinum platinum-wm` and `sudo ./build again` for a new ISO (or `platinum rebuild platinum-wm` on the laptop).
 
 ## Theme
 
@@ -125,15 +148,11 @@ doesn't carry them. Don't pass on an ISO that includes them.
 
 ## Status
 
-Tested in a virtual machine (with NuTyX's kernel standing in for the BORE
-kernel, which is only compiled on the computer doing the build): building
-the image and ISO, the live USB with the installer on top, installing over
-another system while its btrfs home partition (an @home subvolume) is kept
-byte for byte, starting through the firmware's boot entry, the lock screen
-at start-up, the desktop, doas, Firefox, locking, restart and power-off.
+The new from-source build (LFS 13.1) is written and its first stages are
+tested; the full build runs on the computer doing it. The NuTyX version
+before it was tested end to end in a virtual machine.
 
-Not testable there, so unproven until it runs on the laptop: the BORE
-kernel booting the real hardware (the "Platinum (NuTyX kernel)" entry is
-there if it doesn't), Wi-Fi, sound, the touchpad, sleep and hibernate,
-brightness, and Intel's graphics and video drivers on Panther Lake. The
-fingerprint reader isn't supported yet.
+Not testable in a virtual machine, so unproven until it runs on the laptop:
+the BORE kernel booting the real hardware, Wi-Fi, sound, the touchpad,
+sleep and hibernate, brightness, and Intel's graphics and video drivers on
+Panther Lake. The fingerprint reader isn't supported yet.

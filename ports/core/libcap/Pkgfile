@@ -1,0 +1,14 @@
+# Description: POSIX capabilities
+# URL: https://sites.google.com/site/fullycapable/
+
+name=libcap
+version=2.78
+release=1
+source=(https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.78.tar.xz)
+
+build() {
+	cd libcap-$version
+	sed -i '/install -m.*STA/d' libcap/Makefile
+	make prefix=/usr lib=lib PAM_CAP=no
+	make prefix=/usr lib=lib PAM_CAP=no DESTDIR=$PKG install
+}

@@ -1,0 +1,12 @@
+# Platinum's own: built last, in this order
+linux-cachyos
+platinum-init
+fonts-platinum
+platinum-theme
+platinum-cursors
+platinum-sounds
+platinum-st
+platinum-wm
+platinummenu
+platinum-lock
+platinum-base

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Platinum's live USB start-up (the initramfs's /init, run by busybox).
+# Finds the USB stick (labelled PLATINUM), mounts the system image on it
+# with a layer in memory on top, so the live session can change anything,
+# and hands over to platinum-init. The installed system needs none of
+# this: its kernel starts straight from the disk.
+export PATH=/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs -o mode=0755 devtmpfs /dev
+
+label=PLATINUM init=/usr/bin/platinum-init
+for a in $(cat /proc/cmdline); do
+	case $a in
+		platinum.label=*) label=${a#*=} ;;
+		init=*) init=${a#*=} ;;
+	esac
+done
+
+fail() {
+	echo
+	echo "Platinum's live USB couldn't start: $*"
+	echo "Here's a shell (busybox). Type exit to try again."
+	sh
+}
+
+echo "Looking for the Platinum USB stick..."
+while :; do
+	dev=""
+	i=0
+	# USB sticks can take a few seconds to appear
+	while [ $i -lt 40 ]; do
+		dev=$(findfs LABEL="$label" 2>/dev/null) && break
+		i=$((i + 1))
+		sleep 0.5
+	done
+	[ -n "$dev" ] || { fail "no disk labelled $label"; continue; }
+
+	mkdir -p /iso /sfs /rw /newroot
+	mount -o ro "$dev" /iso || { fail "can't mount $dev"; continue; }
+	[ -f /iso/boot/platinum.sfs ] || { umount /iso; fail "$dev has no boot/platinum.sfs"; continue; }
+	mount -t squashfs -o loop,ro /iso/boot/platinum.sfs /sfs || { umount /iso; fail "can't open the system image"; continue; }
+	mount -t tmpfs -o size=75%,mode=0755 tmpfs /rw
+	mkdir -p /rw/upper /rw/work
+	mount -t overlay overlay -o lowerdir=/sfs,upperdir=/rw/upper,workdir=/rw/work /newroot \
+		|| { umount /rw /sfs /iso; fail "can't lay the memory layer over the image"; continue; }
+	break
+done
+
+# /run in the new system, with the stick and the image kept in reach (the
+# installer copies the image from there)
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run
+mkdir -p /newroot/run/platinum/iso /newroot/run/platinum/sfs /newroot/run/platinum/rw
+mount --move /iso /newroot/run/platinum/iso
+mount --move /sfs /newroot/run/platinum/sfs
+mount --move /rw /newroot/run/platinum/rw
+mount --move /dev /newroot/dev
+umount /proc /sys
+exec switch_root /newroot "$init"

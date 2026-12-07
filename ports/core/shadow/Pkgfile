@@ -1,0 +1,84 @@
+# Description: Users, groups and passwords (useradd, passwd, login, su)
+# URL: https://github.com/shadow-maint/shadow
+
+name=shadow
+version=4.20.2
+release=1
+source=(https://github.com/shadow-maint/shadow/releases/download/4.20.2/shadow-4.20.2.tar.xz)
+flags=(pam)
+
+build() {
+	cd shadow-$version
+	find man -name Makefile.in -exec sed -i 's/getspnam\.3 / /' {} \;
+	find man -name Makefile.in -exec sed -i 's/passwd\.5 / /' {} \;
+	sed -e 's@#ENCRYPT_METHOD DES@ENCRYPT_METHOD YESCRYPT@' \
+	    -e 's:#ENCRYPT_METHOD SHA512:ENCRYPT_METHOD YESCRYPT:' \
+	    -e 's@/var/spool/mail@/var/mail@' \
+	    -e '/PATH=/{s@/sbin:@@;s@/bin:@@}' \
+	    -i etc/login.defs
+	./configure --sysconfdir=/etc --disable-static --without-libbsd \
+		--with-{b,yes}crypt --disable-logind --with-group-name-max-length=32 \
+		$(use_with pam libpam)
+	make
+	make exec_prefix=/usr pamddir= DESTDIR=$PKG install
+	make -C man DESTDIR=$PKG install-man
+	mkdir -p $PKG/etc/default
+	cat > $PKG/etc/default/useradd <<-EOF
+		GROUP=999
+		HOME=/home
+		INACTIVE=-1
+		EXPIRE=
+		SHELL=/bin/bash
+		SKEL=/etc/skel
+		CREATE_MAIL_SPOOL=no
+	EOF
+	if use pam; then
+		for f in FAIL_DELAY FAILLOG_ENAB LASTLOG_ENAB MAIL_CHECK_ENAB OBSCURE_CHECKS_ENAB \
+		         PORTTIME_CHECKS_ENAB QUOTAS_ENAB CONSOLE MOTD_FILE FTMP_FILE NOLOGINS_FILE \
+		         ENV_HZ PASS_MIN_LEN SU_WHEEL_ONLY PASS_CHANGE_TRIES PASS_ALWAYS_WARN \
+		         CHFN_AUTH ENCRYPT_METHOD ENVIRON_FILE; do
+			sed -i "s/^${f}/# &/" $PKG/etc/login.defs
+		done
+		install -d $PKG/etc/pam.d
+		cat > $PKG/etc/pam.d/login <<-"EOF"
+			# /etc/pam.d/login
+			auth      optional    pam_faildelay.so  delay=3000000
+			auth      requisite   pam_nologin.so
+			auth      include     system-auth
+			account   required    pam_access.so
+			account   include     system-account
+			session   required    pam_env.so
+			session   required    pam_limits.so
+			session   include     system-session
+			password  include     system-password
+		EOF
+		printf '# /etc/pam.d/passwd\npassword  include     system-password\n' > $PKG/etc/pam.d/passwd
+		cat > $PKG/etc/pam.d/su <<-"EOF"
+			# /etc/pam.d/su
+			auth      sufficient  pam_rootok.so
+			auth      include     system-auth
+			account   include     system-account
+			session   required    pam_env.so
+			session   include     system-session
+		EOF
+		cat > $PKG/etc/pam.d/chpasswd <<-"EOF"
+			# /etc/pam.d/chpasswd
+			auth      sufficient  pam_rootok.so
+			auth      include     system-auth
+			account   include     system-account
+			password  include     system-password
+		EOF
+		sed -e s/chpasswd/newusers/ $PKG/etc/pam.d/chpasswd > $PKG/etc/pam.d/newusers
+		for p in chfn chgpasswd chsh groupadd groupdel groupmems groupmod useradd userdel usermod chage; do
+			cat > $PKG/etc/pam.d/$p <<-EOF
+				# /etc/pam.d/$p
+				auth      sufficient  pam_rootok.so
+				auth      include     system-auth
+				account   include     system-account
+				session   include     system-session
+				password  include     system-password
+			EOF
+		done
+	fi
+	touch $PKG/etc/sub{u,g}id
+}

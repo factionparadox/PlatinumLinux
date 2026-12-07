@@ -1,0 +1,14 @@
+# Description: Subtitle rendering (for mpv)
+# URL: https://github.com/libass/libass
+
+name=libass
+version=0.17.5
+release=1
+source=(https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz)
+
+build() {
+	cd libass-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
 #
-# build: make Platinum Linux. A NuTyX base, Platinum's own ports compiled
-# for it (the BORE kernel among them), a live system and a bootable ISO.
+# build: make Platinum Linux from source. Linux From Scratch 13.1 as the
+# base, every program compiled for the Framework 13 Pro from the recipes
+# in ports/ (with your USE flags), Platinum's own init, kernel and desktop,
+# then a live system and a bootable ISO.
 #
 #   sudo ./build             build whatever isn't built yet; the ISO lands in out/
+#                            (stops at anything that fails, with its log, and
+#                            carries on from there next time)
 #   sudo ./build <stage>     run one stage again
-#   sudo ./build ports platinum-wm
-#                            rebuild only the named ports
-#   sudo ./build again       everything after the NuTyX base, again (after a git pull)
+#   sudo ./build desktop mesa
+#                            rebuild only the named ports of a tier
+#   sudo ./build again       every tier, configure, live and ISO again (after a
+#                            git pull: only changed recipes are compiled)
 #   sudo ./build chroot      a shell inside the image
 #   sudo ./build status      which stages are done
 #   sudo ./build clean       throw the work folder away (asks first)
 #
-# Stages, in order: bootstrap packages ports platinum live iso
+# Stages, in order: host sources toolchain temptools core desktop platinum
+#                   configure live iso
 #
 # It only ever writes inside work/ and out/ in this folder: no disk,
-# partition or boot entry of the computer it runs on is touched.
-# Needs bash, git, curl, bsdtar, chroot and about 30 GB free.
+# partition or boot entry of the computer it runs on is touched. Needs
+# about 40 GB free and an x86-64 CPU with AVX2.
 
 set -euo pipefail
 
@@ -24,14 +30,13 @@ REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 . "$REPO/build.d/config"
 [ -f "$REPO/build.local" ] && . "$REPO/build.local"
 ROOTFS="$WORK/rootfs"
-PORTS_OUT="$WORK/packages"
 ISO_STAGE="$WORK/iso"
 . "$REPO/build.d/lib.sh"
 for s in "$REPO"/build.d/[0-9]*.sh; do . "$s"; done
 
-STAGES=(bootstrap packages ports platinum live iso)
+STAGES=(host sources toolchain temptools core desktop platinum configure live iso)
 
-usage() { sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'; }
 
 cleanup() { umount_chroot "$ROOTFS" 2>/dev/null || true; }
 trap cleanup EXIT
@@ -58,7 +63,7 @@ main() {
 			msg "Platinum is ready in $OUT"
 			;;
 		again)
-			for s in packages ports platinum live iso; do run_stage "$s"; done
+			for s in core desktop platinum configure live iso; do run_stage "$s"; done
 			msg "Platinum is ready in $OUT"
 			;;
 		chroot)

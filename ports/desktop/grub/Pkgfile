@@ -1,0 +1,17 @@
+# Description: Boot loader (only for the live USB's menu; installed systems boot straight from the firmware)
+# URL: https://www.gnu.org/software/grub/
+
+name=grub
+version=2.14
+release=1
+source=(https://ftpmirror.gnu.org/grub/grub-2.14.tar.xz)
+
+build() {
+	cd grub-$version
+	unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
+	sed 's/--image-base/--nonexist-linker-option/' -i configure
+	./configure --prefix=/usr --sysconfdir=/etc --target=x86_64 --with-platform=efi \
+		--disable-efiemu --disable-werror --enable-grub-mkfont
+	make
+	make DESTDIR=$PKG install
+}

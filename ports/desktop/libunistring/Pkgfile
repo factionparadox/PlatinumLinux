@@ -1,0 +1,14 @@
+# Description: Unicode string library
+# URL: https://www.gnu.org/software/libunistring/
+
+name=libunistring
+version=1.4.2
+release=1
+source=(https://ftpmirror.gnu.org/libunistring/libunistring-1.4.2.tar.xz)
+
+build() {
+	cd libunistring-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/libunistring-$version
+	make
+	make DESTDIR=$PKG install
+}

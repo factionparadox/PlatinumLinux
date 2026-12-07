@@ -1,0 +1,14 @@
+# Description: Netlink library (for wpa_supplicant)
+# URL: https://github.com/thom311/libnl
+
+name=libnl
+version=3.12.0
+release=1
+source=(https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz)
+
+build() {
+	cd libnl-$version
+	./configure --prefix=/usr --sysconfdir=/etc --disable-static
+	make
+	make DESTDIR=$PKG install
+}

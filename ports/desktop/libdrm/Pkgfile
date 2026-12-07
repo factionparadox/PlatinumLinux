@@ -1,0 +1,15 @@
+# Description: Direct rendering library
+# URL: https://dri.freedesktop.org
+
+name=libdrm
+version=2.4.134
+release=1
+source=(https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz)
+
+build() {
+	cd libdrm-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release -D udev=true -D valgrind=disabled ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

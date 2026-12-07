@@ -1,0 +1,14 @@
+# Description: Pager
+# URL: https://www.greenwoodsoftware.com/less/
+
+name=less
+version=704
+release=1
+source=(https://www.greenwoodsoftware.com/less/less-704.tar.gz)
+
+build() {
+	cd less-$version
+	./configure --prefix=/usr --sysconfdir=/etc
+	make
+	make DESTDIR=$PKG install
+}

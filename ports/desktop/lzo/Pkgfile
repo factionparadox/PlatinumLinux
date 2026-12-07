@@ -1,0 +1,14 @@
+# Description: LZO compression (for btrfs-progs)
+# URL: https://www.oberhumer.com/opensource/lzo/
+
+name=lzo
+version=2.10
+release=1
+source=(https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz)
+
+build() {
+	cd lzo-$version
+	./configure --prefix=/usr --enable-shared --disable-static --docdir=/usr/share/doc/lzo-$version
+	make
+	make DESTDIR=$PKG install
+}

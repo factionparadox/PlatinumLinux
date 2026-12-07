@@ -1,0 +1,14 @@
+# Description: X authorisation library
+# URL: https://www.x.org
+
+name=libxau
+version=1.0.12
+release=1
+source=(https://www.x.org/pub/individual/lib/libXau-1.0.12.tar.xz)
+
+build() {
+	cd libXau-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

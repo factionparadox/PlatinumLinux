@@ -1,0 +1,20 @@
+# Description: Small, fast build system
+# URL: https://ninja-build.org
+
+name=ninja
+version=1.13.2
+release=1
+source=(https://github.com/ninja-build/ninja/archive/v1.13.2/ninja-1.13.2.tar.gz)
+
+build() {
+	cd ninja-$version
+	sed -i '/int Guess/a \
+	  int   j = 0;\
+	  char* jobs = getenv( "NINJAJOBS" );\
+	  if ( jobs != NULL ) j = atoi( jobs );\
+	  if ( j > 0 ) return j;\
+	' src/ninja.cc
+	python3 configure.py --bootstrap --verbose
+	install -Dm755 ninja $PKG/usr/bin/ninja
+	install -Dm644 misc/bash-completion $PKG/usr/share/bash-completion/completions/ninja
+}

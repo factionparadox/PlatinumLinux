@@ -1,0 +1,28 @@
+# Description: LLVM and Clang (Mesa's Intel driver needs them to compile its shaders)
+# URL: https://llvm.org
+
+name=llvm
+version=22.1.8
+release=1
+source=(https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/llvm-project-22.1.8.src.tar.xz
+        https://www.linuxfromscratch.org/patches/blfs/13.1/llvm-22.1.8-upstream_fix-1.patch)
+flags=(llvm)
+
+build() {
+	cd llvm-project-$version.src
+	patch -Np1 -i $SRC/llvm-22.1.8-upstream_fix-1.patch
+	grep -rl '#!.*python$' | xargs sed -i '1s/python$/python3/'
+	sed 's/utility/tool/' -i llvm/utils/FileCheck/CMakeLists.txt
+	mkdir -p llvm/build && cd llvm/build
+	CC=gcc CXX=g++ cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_SKIP_INSTALL_RPATH=ON \
+		-D LLVM_ENABLE_FFI=ON -D CMAKE_BUILD_TYPE=Release -D LLVM_BUILD_LLVM_DYLIB=ON \
+		-D LLVM_LINK_LLVM_DYLIB=ON -D LLVM_ENABLE_RTTI=ON -D LLVM_TARGETS_TO_BUILD="host" \
+		-D LLVM_ENABLE_PROJECTS=clang -D LLVM_BINUTILS_INCDIR=/usr/include \
+		-D LLVM_INCLUDE_BENCHMARKS=OFF -D LLVM_INCLUDE_TESTS=OFF -D LLVM_INCLUDE_EXAMPLES=OFF \
+		-D CLANG_DEFAULT_PIE_ON_LINUX=ON -D CLANG_CONFIG_FILE_SYSTEM_DIR=/etc/clang \
+		-W no-author -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+	install -d $PKG/etc/clang
+	for i in clang clang++; do echo -fstack-protector-strong > $PKG/etc/clang/$i.cfg; done
+}

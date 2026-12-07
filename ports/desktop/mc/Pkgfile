@@ -1,0 +1,14 @@
+# Description: Midnight Commander (the Home card)
+# URL: https://midnight-commander.org
+
+name=mc
+version=4.8.33
+release=1
+source=(http://ftp.midnight-commander.org/mc-4.8.33.tar.xz)
+
+build() {
+	cd mc-$version
+	./configure --prefix=/usr --sysconfdir=/etc --enable-charset --with-screen=ncurses
+	make
+	make DESTDIR=$PKG install
+}

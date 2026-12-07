@@ -147,7 +147,7 @@ int main(int argc, char **argv)
 		return remote(!strcmp(name, "poweroff") || !strcmp(name, "reboot") ||
 		              !strcmp(name, "halt") ? name : argc > 1 ? argv[1] : "");
 
-	/* Started by an initramfs that didn't bring /dev along (NuTyX's
+	/* Started by an initramfs that didn't bring /dev along (some initramfs
 	 * switches root without it): mount the device folder ourselves, and
 	 * talk to the console rather than wherever the initramfs pointed us */
 	if (access("/dev/console", F_OK) < 0)

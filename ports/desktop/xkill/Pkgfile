@@ -1,0 +1,14 @@
+# Description: X program: xkill
+# URL: https://www.x.org
+
+name=xkill
+version=1.0.7
+release=1
+source=(https://www.x.org/pub/individual/app/xkill-1.0.7.tar.xz)
+
+build() {
+	cd xkill-1.0.7
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

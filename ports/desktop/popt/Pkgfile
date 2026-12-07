@@ -1,0 +1,14 @@
+# Description: Command-line option parsing library
+# URL: https://github.com/rpm-software-management/popt
+
+name=popt
+version=1.19
+release=1
+source=(https://ftp.osuosl.org/pub/rpm/popt/releases/popt-1.x/popt-1.19.tar.gz)
+
+build() {
+	cd popt-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

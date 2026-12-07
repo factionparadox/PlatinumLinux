@@ -1,0 +1,23 @@
+# Description: OpenGL for the Intel graphics (iris), with llvmpipe as the software fallback
+# URL: https://mesa3d.org
+
+name=mesa
+version=26.1.7
+release=1
+source=(https://mesa.freedesktop.org/archive/mesa-26.1.7.tar.xz)
+flags=(vulkan llvm)
+
+build() {
+	cd mesa-$version
+	mkdir build && cd build
+	gallium=iris,softpipe
+	use llvm && gallium=iris,llvmpipe,softpipe
+	vulkan="[]"
+	use vulkan && vulkan=intel
+	meson setup .. --prefix=/usr --buildtype=release -D platforms=x11 \
+		-D gallium-drivers=$gallium -D vulkan-drivers=$vulkan -D valgrind=disabled \
+		-D video-codecs=all -D libunwind=disabled -D glx=dri -D egl=enabled \
+		-D gbm=enabled -D gles1=disabled $(meson_use llvm)
+	ninja
+	DESTDIR=$PKG ninja install
+}

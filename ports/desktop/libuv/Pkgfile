@@ -1,0 +1,15 @@
+# Description: Asynchronous I/O library (for CMake)
+# URL: https://libuv.org
+
+name=libuv
+version=1.52.1
+release=1
+source=(https://dist.libuv.org/dist/v1.52.1/libuv-v1.52.1.tar.gz)
+
+build() {
+	cd libuv-v$version
+	sh autogen.sh
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

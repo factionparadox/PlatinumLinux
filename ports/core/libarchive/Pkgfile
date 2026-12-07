@@ -1,0 +1,14 @@
+# Description: Archive library and bsdtar (what packages are made and installed with)
+# URL: https://www.libarchive.org
+
+name=libarchive
+version=3.8.11
+release=1
+source=(https://www.libarchive.org/downloads/libarchive-3.8.11.tar.xz)
+
+build() {
+	cd libarchive-$version
+	./configure --prefix=/usr --disable-static --without-xml2 --without-expat
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: X program: xsetroot
+# URL: https://www.x.org
+
+name=xsetroot
+version=1.1.4
+release=1
+source=(https://www.x.org/pub/individual/app/xsetroot-1.1.4.tar.xz)
+
+build() {
+	cd xsetroot-1.1.4
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

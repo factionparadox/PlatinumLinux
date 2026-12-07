@@ -1,0 +1,14 @@
+# Description: Applies patches
+# URL: https://savannah.gnu.org/projects/patch/
+
+name=patch
+version=2.8
+release=1
+source=(https://ftpmirror.gnu.org/patch/patch-2.8.tar.xz)
+
+build() {
+	cd patch-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

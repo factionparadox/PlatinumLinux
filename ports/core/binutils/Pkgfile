@@ -1,0 +1,19 @@
+# Description: The linker, assembler and other tools for object files
+# URL: https://www.gnu.org/software/binutils/
+
+name=binutils
+version=2.47
+release=1
+source=(https://sourceware.org/pub/binutils/releases/binutils-2.47.tar.xz)
+
+build() {
+	cd binutils-$version
+	mkdir build && cd build
+	../configure --prefix=/usr --sysconfdir=/etc --enable-ld=default \
+		--enable-plugins --enable-shared --disable-werror --enable-64-bit-bfd \
+		--enable-new-dtags --with-system-zlib --with-lib-path=/usr/lib \
+		--enable-default-hash-style=gnu --enable-gprofng=no
+	make tooldir=/usr
+	make tooldir=/usr DESTDIR=$PKG install
+	rm -rf $PKG/usr/lib/lib{bfd,ctf,ctf-nobfd,gprofng,opcodes,sframe}.a $PKG/usr/share/doc/gprofng
+}

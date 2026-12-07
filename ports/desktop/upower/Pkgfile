@@ -1,0 +1,16 @@
+# Description: Battery information
+# URL: https://upower.freedesktop.org
+
+name=upower
+version=1.91.3
+release=1
+source=(https://gitlab.freedesktop.org/upower/upower/-/archive/v1.91.3/upower-v1.91.3.tar.bz2)
+
+build() {
+	cd upower-v$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D gtk-doc=false -D man=false \
+		-D introspection=disabled -D systemdsystemunitdir=no -D polkit=disabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

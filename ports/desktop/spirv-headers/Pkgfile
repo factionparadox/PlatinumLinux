@@ -1,0 +1,15 @@
+# Description: SPIR-V headers
+# URL: https://github.com/KhronosGroup/SPIRV-Headers
+
+name=spirv-headers
+version=1.4.357.0
+release=1
+source=(https://github.com/KhronosGroup/SPIRV-Headers/archive/vulkan-sdk-1.4.357.0/SPIRV-Headers-vulkan-sdk-1.4.357.0.tar.gz)
+
+build() {
+	cd SPIRV-Headers-vulkan-sdk-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

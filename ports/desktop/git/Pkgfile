@@ -1,0 +1,14 @@
+# Description: Version control (platinum update fetches Platinum's recipes with it)
+# URL: https://git-scm.com
+
+name=git
+version=2.55.0
+release=1
+source=(https://www.kernel.org/pub/software/scm/git/git-2.55.0.tar.xz)
+
+build() {
+	cd git-$version
+	./configure --prefix=/usr --with-gitconfig=/etc/gitconfig --with-python=python3 --with-libpcre2
+	make NO_TCLTK=1
+	make NO_TCLTK=1 perllibdir=/usr/lib/perl5/5.44/site_perl DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: LuaJIT (mpv's scripts)
+# URL: https://luajit.org
+
+name=luajit
+version=20260213
+release=1
+source=(https://anduin.linuxfromscratch.org/BLFS/luajit/luajit-20260213.tar.xz)
+
+build() {
+	cd luajit-$version 2>/dev/null || cd LuaJIT-*
+	make PREFIX=/usr amalg
+	make PREFIX=/usr DESTDIR=$PKG install
+	rm -f $PKG/usr/lib/libluajit-5.1.a
+}

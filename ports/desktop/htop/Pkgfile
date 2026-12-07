@@ -1,0 +1,14 @@
+# Description: Process viewer
+# URL: https://htop.dev
+
+name=htop
+version=3.5.3
+release=1
+source=(https://github.com/htop-dev/htop/releases/download/3.5.3/htop-3.5.3.tar.xz)
+
+build() {
+	cd htop-$version
+	./configure --prefix=/usr --enable-unicode
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,19 @@
+# Description: GTK 3 (Firefox draws its windows with it)
+# URL: https://www.gtk.org
+
+name=gtk3
+version=3.24.52
+release=1
+source=(https://download.gnome.org/sources/gtk/3.24/gtk-3.24.52.tar.xz)
+flags=(wayland)
+
+build() {
+	cd gtk-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D man=false -D broadway_backend=false \
+		-D x11_backend=true $(meson_bool wayland wayland_backend) -D introspection=false \
+		-D colord=no -D print_backends=file -D tracker3=false -D examples=false -D tests=false \
+		-D demos=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

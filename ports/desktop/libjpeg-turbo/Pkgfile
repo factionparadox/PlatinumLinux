@@ -1,0 +1,16 @@
+# Description: JPEG images
+# URL: https://libjpeg-turbo.org
+
+name=libjpeg-turbo
+version=3.2.0
+release=1
+source=(https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.0.tar.gz)
+
+build() {
+	cd libjpeg-turbo-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=RELEASE -D ENABLE_STATIC=FALSE \
+		-D CMAKE_INSTALL_DEFAULT_LIBDIR=lib -D CMAKE_SKIP_INSTALL_RPATH=ON ..
+	make
+	make DESTDIR=$PKG install
+}

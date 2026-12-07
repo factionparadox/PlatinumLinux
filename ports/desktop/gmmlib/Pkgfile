@@ -1,0 +1,15 @@
+# Description: Intel graphics memory library (for the media driver)
+# URL: https://github.com/intel/gmmlib
+
+name=gmmlib
+version=22.10.0
+release=1
+source=(https://github.com/lfs-book/gmmlib/archive/v22.10.0/gmmlib-22.10.0.tar.gz)
+
+build() {
+	cd gmmlib-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -D BUILD_TYPE=Release -G Ninja -W no-author ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

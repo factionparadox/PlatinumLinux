@@ -1,0 +1,15 @@
+# Description: SQL database engine
+# URL: https://sqlite.org
+
+name=sqlite
+version=3530400
+release=1
+source=(https://sqlite.org/2026/sqlite-autoconf-3530400.tar.gz)
+
+build() {
+	cd sqlite-autoconf-$version
+	./configure --prefix=/usr --disable-static --enable-fts4 --enable-fts5 \
+		CPPFLAGS="-D SQLITE_ENABLE_COLUMN_METADATA=1 -D SQLITE_ENABLE_UNLOCK_NOTIFY=1 -D SQLITE_ENABLE_DBSTAT_VTAB=1 -D SQLITE_SECURE_DELETE=1"
+	make LDFLAGS.rpath=""
+	make DESTDIR=$PKG install
+}

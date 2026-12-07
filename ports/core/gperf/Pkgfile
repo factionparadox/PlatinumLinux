@@ -1,0 +1,14 @@
+# Description: Perfect hash function generator
+# URL: https://www.gnu.org/software/gperf/
+
+name=gperf
+version=3.3
+release=1
+source=(https://ftpmirror.gnu.org/gperf/gperf-3.3.tar.gz)
+
+build() {
+	cd gperf-$version
+	./configure --prefix=/usr --docdir=/usr/share/doc/gperf-$version
+	make
+	make DESTDIR=$PKG install
+}

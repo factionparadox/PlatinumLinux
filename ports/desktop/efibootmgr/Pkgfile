@@ -1,0 +1,13 @@
+# Description: Sets up the computer's boot menu entries (the installer uses it)
+# URL: https://github.com/rhboot/efibootmgr
+
+name=efibootmgr
+version=18
+release=1
+source=(https://github.com/rhboot/efibootmgr/archive/18/efibootmgr-18.tar.gz)
+
+build() {
+	cd efibootmgr-$version
+	make EFIDIR=platinum EFI_LOADER=vmlinuz.efi
+	make install EFIDIR=platinum DESTDIR=$PKG
+}

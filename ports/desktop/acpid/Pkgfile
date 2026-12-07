@@ -1,0 +1,15 @@
+# Description: Acts on power button, lid and AC events
+# URL: https://sourceforge.net/projects/acpid2/
+
+name=acpid
+version=2.0.34
+release=1
+source=(https://downloads.sourceforge.net/acpid2/acpid-2.0.34.tar.xz)
+
+build() {
+	cd acpid-$version
+	./configure --prefix=/usr --docdir=/usr/share/doc/acpid-$version
+	make
+	make DESTDIR=$PKG install
+	install -d $PKG/etc/acpi/events
+}

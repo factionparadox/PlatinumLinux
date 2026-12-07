@@ -1,0 +1,14 @@
+# Description: Foreign function interface
+# URL: https://sourceware.org/libffi/
+
+name=libffi
+version=3.8.0
+release=1
+source=(https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz)
+
+build() {
+	cd libffi-$version
+	./configure --prefix=/usr --disable-static --with-gcc-arch=x86-64-v3
+	make
+	make DESTDIR=$PKG install
+}

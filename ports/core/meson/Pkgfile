@@ -1,0 +1,14 @@
+# Description: The Meson build system
+# URL: https://mesonbuild.com
+
+name=meson
+version=1.12.0
+release=1
+source=(https://github.com/mesonbuild/meson/releases/download/1.12.0/meson-1.12.0.tar.gz)
+
+build() {
+	cd meson-$version
+	pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
+	pip3 install --no-index --find-links dist --root=$PKG --no-deps --ignore-installed meson
+	install -Dm644 data/shell-completions/bash/meson $PKG/usr/share/bash-completion/completions/meson
+}

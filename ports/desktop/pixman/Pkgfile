@@ -1,0 +1,15 @@
+# Description: Pixel manipulation (for X and cairo)
+# URL: https://www.pixman.org
+
+name=pixman
+version=0.46.4
+release=1
+source=(https://www.cairographics.org/releases/pixman-0.46.4.tar.gz)
+
+build() {
+	cd pixman-$version
+	mkdir build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

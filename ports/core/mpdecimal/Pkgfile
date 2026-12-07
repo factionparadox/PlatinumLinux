@@ -1,0 +1,14 @@
+# Description: Decimal arithmetic (for Python)
+# URL: https://www.bytereef.org/mpdecimal/
+
+name=mpdecimal
+version=4.0.1
+release=1
+source=(https://www.bytereef.org/software/mpdecimal/releases/mpdecimal-4.0.1.tar.gz)
+
+build() {
+	cd mpdecimal-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/mpdecimal-$version
+	make
+	make DESTDIR=$PKG install
+}

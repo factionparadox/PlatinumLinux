@@ -1,0 +1,14 @@
+# Description: X library: libxshmfence
+# URL: https://www.x.org
+
+name=libxshmfence
+version=1.3.3
+release=1
+source=(https://www.x.org/pub/individual/lib/libxshmfence-1.3.3.tar.xz)
+
+build() {
+	cd libxshmfence-1.3.3
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

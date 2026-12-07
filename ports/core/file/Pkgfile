@@ -1,0 +1,14 @@
+# Description: Tells what kind of file a file is
+# URL: https://www.darwinsys.com/file/
+
+name=file
+version=5.48
+release=1
+source=(https://astron.com/pub/file/file-5.48.tar.gz)
+
+build() {
+	cd file-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

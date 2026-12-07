@@ -1,0 +1,19 @@
+# Description: pkgadd, pkgrm and pkginfo, from CRUX
+# URL: https://crux.nu
+
+name=pkgutils
+version=5.40.12
+release=1
+source=(https://crux.nu/files/pkgutils-5.40.12.tar.xz)
+
+build() {
+	cd pkgutils-$version
+	make pkgadd LDFLAGS="$(pkg-config --libs libarchive)"
+	install -Dm755 pkgadd $PKG/usr/bin/pkgadd
+	ln -s pkgadd $PKG/usr/bin/pkgrm
+	ln -s pkgadd $PKG/usr/bin/pkginfo
+	for m in pkgadd.8 pkgrm.8 pkginfo.8; do
+		sed -e "s/#VERSION#/$version/" $m.in > $m
+		install -Dm644 $m $PKG/usr/share/man/man8/$m
+	done
+}

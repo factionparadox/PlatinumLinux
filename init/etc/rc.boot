@@ -25,13 +25,11 @@ ln -sfn /proc/self/fd/0 /dev/stdin
 ln -sfn /proc/self/fd/1 /dev/stdout
 ln -sfn /proc/self/fd/2 /dev/stderr
 ln -sfn /proc/kcore /dev/core
-# crashes leave nothing behind (there's no systemd-coredump to take them)
+# crashes leave a core file in the program's folder, nothing more
 echo core > /proc/sys/kernel/core_pattern
 
 step "Devices"
-for u in /usr/lib/systemd/systemd-udevd /usr/bin/udevd /usr/lib/udev/udevd; do
-	[ -x "$u" ] && { "$u" --daemon; break; }
-done
+/usr/sbin/udevd --daemon
 udevadm trigger --type=subsystems --action=add
 udevadm trigger --type=devices --action=add
 udevadm settle --timeout=10
@@ -52,10 +50,17 @@ mount -o remount,rw / 2>/dev/null
 mount -a -t nonfs,noproc,nosysfs,nodevtmpfs,nodevpts,notmpfs,nocgroup2,noefivarfs
 mnt tmpfs /tmp mode=1777,nosuid,nodev
 swapon -a 2>/dev/null
-# the users, groups, folders and links NuTyX's packages ask for
-have systemd-sysusers && systemd-sysusers 2>/dev/null
-have systemd-tmpfiles && systemd-tmpfiles --create --remove --boot 2>/dev/null
-[ -s /etc/machine-id ] || { have systemd-machine-id-setup && systemd-machine-id-setup >/dev/null 2>&1; }
+# compressed swap in memory first; the disk's swap (for hibernating) after it
+if [ -e /sys/block/zram0 ] || modprobe zram 2>/dev/null; then
+	if [ -w /sys/block/zram0/disksize ] && ! grep -q zram0 /proc/swaps; then
+		echo zstd > /sys/block/zram0/comp_algorithm 2>/dev/null
+		echo $(( $(awk '/MemTotal/ { print $2 }' /proc/meminfo) / 2 ))K > /sys/block/zram0/disksize
+		mkswap /dev/zram0 >/dev/null && swapon -p 100 /dev/zram0
+	fi
+fi
+# this computer's identity for D-Bus, made once
+[ -s /etc/machine-id ] || dbus-uuidgen --ensure=/etc/machine-id
+mkdir -p /var/log /var/lib/dbus /run/dbus
 
 step "Clock, name, keyboard"
 hwclock --hctosys --utc 2>/dev/null
@@ -66,10 +71,34 @@ ip link set lo up
 have sysctl && sysctl -q --system 2>/dev/null
 : > /run/utmp
 
+step "Power"
+# The battery settings: the CPU leans towards saving power, and every
+# device that can sleep when idle does (PCI, USB except keyboards and mice,
+# SATA links, the sound card). Change them in rc.local if you need to.
+for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+	[ -w "$f" ] && echo balance_power > "$f"
+done
+for f in /sys/bus/pci/devices/*/power/control; do
+	[ -w "$f" ] && echo auto > "$f"
+done
+for d in /sys/bus/usb/devices/*; do
+	[ -w "$d/power/control" ] || continue
+	# input devices (class 03) stay awake, so keys and clicks aren't missed
+	grep -qs '^03$' "$d"/*/bInterfaceClass && continue
+	echo auto > "$d/power/control"
+done
+for f in /sys/class/scsi_host/*/link_power_management_policy; do
+	[ -w "$f" ] && echo med_power_with_dipm > "$f"
+done
+[ -w /sys/module/snd_hda_intel/parameters/power_save ] && echo 1 > /sys/module/snd_hda_intel/parameters/power_save
+echo 1500 > /proc/sys/vm/dirty_writeback_centisecs
+echo 5 > /proc/sys/vm/laptop_mode
+echo 0 > /proc/sys/kernel/nmi_watchdog 2>/dev/null
+
 step "Services"
-# a small system log, so daemons' messages go to /var/log/messages and
-# not across the screen
-have busybox && busybox syslogd -S -s 1024 -b 2
+# the system log, so daemons' messages go to /var/log and not across the
+# screen
+have syslogd && syslogd
 # each one only if it is installed; none is restarted if it stops
 if have dbus-daemon; then
 	mkdir -p /run/dbus

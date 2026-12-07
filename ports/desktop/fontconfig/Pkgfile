@@ -1,0 +1,15 @@
+# Description: Finds and configures fonts
+# URL: https://www.freedesktop.org/wiki/Software/fontconfig/
+
+name=fontconfig
+version=2.18.3
+release=1
+source=(https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.3/fontconfig-2.18.3.tar.xz)
+
+build() {
+	cd fontconfig-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-docs \
+		--docdir=/usr/share/doc/fontconfig-$version
+	make
+	make DESTDIR=$PKG install
+}

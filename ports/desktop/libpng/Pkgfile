@@ -1,0 +1,14 @@
+# Description: PNG images
+# URL: http://www.libpng.org/pub/png/libpng.html
+
+name=libpng
+version=1.6.58
+release=1
+source=(https://downloads.sourceforge.net/libpng/libpng-1.6.58.tar.xz)
+
+build() {
+	cd libpng-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: Btrfs file system tools
+# URL: https://btrfs.readthedocs.io
+
+name=btrfs-progs
+version=7.1
+release=1
+source=(https://www.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs/btrfs-progs-v7.1.tar.xz)
+
+build() {
+	cd btrfs-progs-v$version
+	./configure --prefix=/usr --disable-static --disable-documentation
+	make
+	make DESTDIR=$PKG install
+}

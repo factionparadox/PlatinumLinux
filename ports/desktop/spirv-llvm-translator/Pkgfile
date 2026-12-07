@@ -1,0 +1,17 @@
+# Description: SPIR-V and LLVM converter (for Mesa's Intel driver)
+# URL: https://github.com/KhronosGroup/SPIRV-LLVM-Translator
+
+name=spirv-llvm-translator
+version=22.1.5
+release=1
+source=(https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/v22.1.5/SPIRV-LLVM-Translator-22.1.5.tar.gz)
+
+build() {
+	cd SPIRV-LLVM-Translator-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -D BUILD_SHARED_LIBS=ON \
+		-D CMAKE_SKIP_INSTALL_RPATH=ON -D LLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr \
+		-D LLVM_INCLUDE_TESTS=OFF -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

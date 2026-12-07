@@ -1,0 +1,17 @@
+# Description: Image loading for GTK
+# URL: https://gitlab.gnome.org/GNOME/gdk-pixbuf
+
+name=gdk-pixbuf
+version=2.44.7
+release=1
+source=(https://download.gnome.org/sources/gdk-pixbuf/2.44/gdk-pixbuf-2.44.7.tar.xz)
+
+build() {
+	cd gdk-pixbuf-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D png=enabled -D jpeg=enabled \
+		-D gif=disabled -D tiff=disabled -D thumbnailer=disabled -D introspection=disabled \
+		-D man=false -D glycin=disabled --wrap-mode=nofallback
+	ninja
+	DESTDIR=$PKG ninja install
+}

@@ -1,0 +1,16 @@
+# Description: GNU awk
+# URL: https://www.gnu.org/software/gawk/
+
+name=gawk
+version=5.4.1
+release=1
+source=(https://ftpmirror.gnu.org/gawk/gawk-5.4.1.tar.xz)
+
+build() {
+	cd gawk-$version
+	sed -i 's/extras//' Makefile.in
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+	rm -f $PKG/usr/bin/gawk-$version
+}

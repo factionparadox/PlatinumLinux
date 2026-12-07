@@ -1,0 +1,14 @@
+# Description: Simple text editor
+# URL: https://www.nano-editor.org
+
+name=nano
+version=9.2
+release=1
+source=(https://www.nano-editor.org/dist/v9/nano-9.2.tar.xz)
+
+build() {
+	cd nano-$version
+	./configure --prefix=/usr --sysconfdir=/etc --enable-utf8 --docdir=/usr/share/doc/nano-$version
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,15 @@
+# Description: Downloads things over HTTP(S) and more
+# URL: https://curl.se
+
+name=curl
+version=8.21.0
+release=1
+source=(https://curl.se/download/curl-8.21.0.tar.xz)
+
+build() {
+	cd curl-$version
+	./configure --prefix=/usr --disable-static --with-openssl \
+		--with-ca-bundle=/etc/ssl/certs/ca-certificates.crt --with-ca-path=/etc/ssl/certs
+	make
+	make DESTDIR=$PKG install
+}

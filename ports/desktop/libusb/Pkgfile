@@ -1,0 +1,14 @@
+# Description: USB library
+# URL: https://libusb.info
+
+name=libusb
+version=1.0.30
+release=1
+source=(https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2)
+
+build() {
+	cd libusb-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

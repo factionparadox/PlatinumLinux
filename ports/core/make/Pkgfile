@@ -1,0 +1,14 @@
+# Description: GNU make
+# URL: https://www.gnu.org/software/make/
+
+name=make
+version=4.4.1
+release=1
+source=(https://ftpmirror.gnu.org/make/make-4.4.1.tar.gz)
+
+build() {
+	cd make-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

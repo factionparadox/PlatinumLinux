@@ -1,0 +1,13 @@
+# Description: Network service and protocol names (/etc/services, /etc/protocols)
+# URL: https://www.iana.org/protocols
+
+name=iana-etc
+version=20260805
+release=1
+source=(https://github.com/Mic92/iana-etc/releases/download/20260805/iana-etc-20260805.tar.gz)
+
+build() {
+	cd iana-etc-$version
+	install -d $PKG/etc
+	cp services protocols $PKG/etc
+}

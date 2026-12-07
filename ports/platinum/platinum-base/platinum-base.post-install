@@ -1,0 +1,21 @@
+#!/bin/sh
+# Say whose system this is
+. /etc/platinum/version 2>/dev/null
+cat > /etc/os-release <<EOR
+NAME="Platinum Linux"
+PRETTY_NAME="Platinum Linux${PLATINUM_VERSION:+ $PLATINUM_VERSION}"
+ID=platinum
+VERSION_ID=${PLATINUM_VERSION:-2.0}
+HOME_URL=https://github.com/factionparadox/PlatinumLinux
+LOGO=platinum
+EOR
+# Platinum's rules for pkgadd (which files an update may replace) join
+# pkgadd's own settings, including any added since the last update
+c=/etc/pkgadd.conf
+while IFS= read -r line; do
+	case $line in ''|'#'*) continue ;; esac
+	grep -qxF -- "$line" $c 2>/dev/null || printf '%s\n' "$line" >> $c
+done < /etc/platinum/pkgadd.rules
+# the font cache, so the desktop's fonts are found at once
+fc-cache -s >/dev/null 2>&1
+true

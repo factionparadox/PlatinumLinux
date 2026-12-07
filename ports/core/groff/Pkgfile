@@ -1,0 +1,14 @@
+# Description: Text formatter (for man pages)
+# URL: https://www.gnu.org/software/groff/
+
+name=groff
+version=1.24.1
+release=1
+source=(https://ftpmirror.gnu.org/groff/groff-1.24.1.tar.gz)
+
+build() {
+	cd groff-$version
+	PAGE=A4 ./configure --prefix=/usr
+	make -j1
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: Pipeline library (for man-db)
+# URL: https://libpipeline.gitlab.io/libpipeline/
+
+name=libpipeline
+version=1.5.8
+release=1
+source=(https://download.savannah.gnu.org/releases/libpipeline/libpipeline-1.5.8.tar.gz)
+
+build() {
+	cd libpipeline-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

@@ -1,0 +1,14 @@
+# Description: FAT file system tools (for the EFI partition)
+# URL: https://github.com/dosfstools/dosfstools
+
+name=dosfstools
+version=4.2
+release=1
+source=(https://github.com/dosfstools/dosfstools/releases/download/v4.2/dosfstools-4.2.tar.gz)
+
+build() {
+	cd dosfstools-$version
+	./configure --prefix=/usr --enable-compat-symlinks --mandir=/usr/share/man --docdir=/usr/share/doc/dosfstools-$version
+	make
+	make DESTDIR=$PKG install
+}

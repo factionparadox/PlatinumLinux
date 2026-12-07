@@ -1,0 +1,14 @@
+# Description: X library: libpciaccess
+# URL: https://www.x.org
+
+name=libpciaccess
+version=0.19
+release=1
+source=(https://www.x.org/pub/individual/lib/libpciaccess-0.19.tar.xz)
+
+build() {
+	cd libpciaccess-0.19
+	meson setup --prefix=/usr --buildtype=release build
+	ninja -C build
+	DESTDIR=$PKG ninja -C build install
+}

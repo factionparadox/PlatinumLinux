@@ -6,6 +6,12 @@
 . /etc/platinum.conf
 . /etc/profile.d/platinum.sh
 
+# the session's message bus (PipeWire and GTK programs talk over it): the
+# rest of this script runs inside it, and it ends with the session
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null; then
+	exec dbus-run-session -- "$0" "$@"
+fi
+
 # join the App Nap group, so platinum-wm can slow down hidden cards
 doas -n /usr/bin/platinum-adopt $$ 2>/dev/null
 
@@ -16,7 +22,6 @@ xrdb -merge /usr/share/platinum/Xresources
 setxkbmap "${PLATINUM_XKB_LAYOUT:-gb}"
 xsetroot -solid '#DDDDDD' -cursor_name left_ptr 2>/dev/null
 
-eval "$(dbus-launch --sh-syntax --exit-with-session)"
 # sound: PipeWire, its session manager and the PulseAudio bridge Firefox uses
 if command -v pipewire >/dev/null; then
 	pipewire &

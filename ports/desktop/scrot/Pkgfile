@@ -1,0 +1,14 @@
+# Description: Screenshots
+# URL: https://github.com/resurrecting-open-source-projects/scrot
+
+name=scrot
+version=2.0.0
+release=1
+source=(https://github.com/resurrecting-open-source-projects/scrot/releases/download/2.0.0/scrot-2.0.0.tar.gz)
+
+build() {
+	cd scrot-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

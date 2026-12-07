@@ -1,0 +1,17 @@
+# Description: GLib (for GTK, PipeWire, mc)
+# URL: https://gitlab.gnome.org/GNOME/glib
+
+name=glib
+version=2.88.3
+release=1
+source=(https://download.gnome.org/sources/glib/2.88/glib-2.88.3.tar.xz)
+flags=(introspection)
+
+build() {
+	cd glib-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D introspection=disabled \
+		-D glib_debug=disabled -D man-pages=disabled -D sysprof=disabled -D tests=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

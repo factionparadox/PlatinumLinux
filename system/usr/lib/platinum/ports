@@ -1,0 +1,92 @@
+#!/bin/bash
+# /usr/lib/platinum/ports: builds and installs Platinum's ports on the
+# installed system, the same way ./build does in the image. The platinum
+# command runs it; you don't need to.
+#
+#   ports update [--dry-run]   every port whose recipe or USE flags changed
+#   ports build NAME...        these ports, whether they changed or not
+#
+# A port is compiled again when its recipe changes or the USE flags it uses
+# do (the stamp in /var/lib/platinum/stamps is what it was built from).
+set -o pipefail
+REPO=${PLATINUM_REPO:-/usr/src/platinum}
+STAMPS=/var/lib/platinum/stamps
+OUT=/var/cache/platinum/packages
+mkdir -p "$STAMPS" "$OUT" /var/cache/platinum/sources
+
+b() { printf '\033[1m%s\033[0m\n' "$*"; }
+die() { echo "platinum: $*" >&2; exit 1; }
+
+tier_of() {
+	local t
+	for t in core desktop platinum; do
+		[ -f "$REPO/ports/$t/$1/Pkgfile" ] && { echo "$t"; return 0; }
+	done
+	return 1
+}
+
+# the same hash ./build keeps: the port's folder, the folders named in its
+# FROM file, and its USE flags
+stamp() {
+	local tier=$1 p=$2 dirs=("$REPO/ports/$1/$2") d
+	if [ -f "$REPO/ports/$tier/$p/FROM" ]; then
+		while read -r d; do [ -n "$d" ] && dirs+=("$REPO/$d"); done < "$REPO/ports/$tier/$p/FROM"
+	fi
+	{ find "${dirs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 cat; pkgmk -F "$REPO/ports/$tier/$p"; } \
+		| sha256sum | cut -c1-16
+}
+
+build_one() {
+	local tier=$1 p=$2 st f s
+	st=$(stamp "$tier" "$p")
+	b "compiling $p"
+	rm -f "$OUT/$p"#*
+	PLATINUM=$REPO pkgmk -o "$OUT" "$REPO/ports/$tier/$p" || die "$p didn't build (nothing was changed)"
+	f=$(ls "$OUT/$p"#*.pkg.tar.* | head -1)
+	if pkginfo -i | grep -q "^$p "; then pkgadd -u "$f"; else pkgadd "$f"; fi || die "couldn't install $p"
+	for s in "$REPO/ports/$tier/$p/post-install" "$REPO/ports/$tier/$p/$p.post-install"; do
+		[ -f "$s" ] && bash "$s"
+	done
+	echo "$st" > "$STAMPS/$p"
+}
+
+case $1 in
+update)
+	dry=; [ "$2" = --dry-run ] && dry=1
+	n=0
+	for tier in core desktop platinum; do
+		while read -r p; do
+			case $p in ''|'#'*) continue ;; esac
+			st=$(stamp "$tier" "$p")
+			if [ "$(cat "$STAMPS/$p" 2>/dev/null)" = "$st" ] && pkginfo -i | grep -q "^$p "; then
+				continue
+			fi
+			n=$((n + 1))
+			if [ -n "$dry" ]; then echo "  $p"; else build_one "$tier" "$p"; fi
+		done < "$REPO/ports/$tier/ORDER"
+	done
+	# programs you added yourself
+	if [ -f /var/lib/platinum/added ]; then
+		while read -r p; do
+			tier=$(tier_of "$p") || continue
+			st=$(stamp "$tier" "$p")
+			[ "$(cat "$STAMPS/$p" 2>/dev/null)" = "$st" ] && continue
+			n=$((n + 1))
+			if [ -n "$dry" ]; then echo "  $p"; else build_one "$tier" "$p"; fi
+		done < /var/lib/platinum/added
+	fi
+	[ $n -eq 0 ] && echo "Everything is up to date."
+	true
+	;;
+build)
+	shift
+	for p in "$@"; do
+		tier=$(tier_of "$p") || die "there's no recipe called $p"
+		build_one "$tier" "$p"
+	done
+	;;
+*)
+	echo "usage: ports update [--dry-run] | ports build NAME..." >&2
+	exit 2
+	;;
+esac

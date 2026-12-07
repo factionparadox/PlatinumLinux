@@ -1,0 +1,17 @@
+# Description: Device mapper (for encrypted disks) and LVM
+# URL: https://sourceware.org/lvm2/
+
+name=lvm2
+version=2.03.42
+release=1
+source=(https://sourceware.org/ftp/lvm2/LVM2.2.03.42.tgz)
+
+build() {
+	cd LVM2.$version
+	PATH+=:/usr/sbin ./configure --prefix=/usr --enable-cmdlib --enable-pkgconfig --enable-udev_sync \
+		--with-thin-check= --with-thin-dump= --with-thin-repair= --with-thin-restore= \
+		--with-cache-check= --with-cache-dump= --with-cache-repair= --with-cache-restore=
+	make
+	make DESTDIR=$PKG install
+	sed -e '/locking_dir =/{s/#//;s/var/run/}' -i $PKG/etc/lvm/lvm.conf
+}

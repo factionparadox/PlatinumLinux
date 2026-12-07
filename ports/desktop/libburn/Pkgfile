@@ -1,0 +1,14 @@
+# Description: Optical disc library (for xorriso)
+# URL: https://dev.lovelyhq.com/libburnia
+
+name=libburn
+version=1.5.8
+release=1
+source=(https://files.libburnia-project.org/releases/libburn-1.5.8.tar.gz)
+
+build() {
+	cd libburn-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

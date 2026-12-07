@@ -1,0 +1,14 @@
+# Description: Stream editor
+# URL: https://www.gnu.org/software/sed/
+
+name=sed
+version=4.10
+release=1
+source=(https://ftpmirror.gnu.org/sed/sed-4.10.tar.xz)
+
+build() {
+	cd sed-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

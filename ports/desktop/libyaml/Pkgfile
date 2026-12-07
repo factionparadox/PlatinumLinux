@@ -1,0 +1,14 @@
+# Description: YAML library
+# URL: https://pyyaml.org
+
+name=libyaml
+version=0.2.5
+release=1
+source=(https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz)
+
+build() {
+	cd yaml-$version
+	./configure --prefix=/usr --disable-static
+	make
+	make DESTDIR=$PKG install
+}

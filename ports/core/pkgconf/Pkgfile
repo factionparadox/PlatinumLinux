@@ -1,0 +1,18 @@
+# Description: Finds compiler and linker flags for libraries (pkg-config)
+# URL: https://github.com/pkgconf/pkgconf
+
+name=pkgconf
+version=3.0.5
+release=1
+source=(https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.5.tar.xz
+        https://github.com/mesonbuild/meson/releases/download/1.12.0/meson-1.12.0.tar.gz)
+
+build() {
+	cd pkgconf-$version
+	mkdir build && cd build
+	python3 $SRC/meson-1.12.0/meson.py setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+	ln -s pkgconf $PKG/usr/bin/pkg-config
+	ln -s pkgconf.1 $PKG/usr/share/man/man1/pkg-config.1
+}

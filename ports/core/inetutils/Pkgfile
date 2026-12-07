@@ -1,0 +1,18 @@
+# Description: Basic network programs (ping, hostname, ftp, telnet)
+# URL: https://www.gnu.org/software/inetutils/
+
+name=inetutils
+version=2.8
+release=1
+source=(https://ftpmirror.gnu.org/inetutils/inetutils-2.8.tar.gz)
+
+build() {
+	cd inetutils-$version
+	sed -i 's/def HAVE_TERMCAP_TGETENT/ 1/' telnet/telnet.c
+	./configure --prefix=/usr --bindir=/usr/bin --localstatedir=/var \
+		--disable-logger --disable-whois --disable-rcp --disable-rexec \
+		--disable-rlogin --disable-rsh --disable-servers
+	make
+	make DESTDIR=$PKG install
+	mv $PKG/usr/{,s}bin/ifconfig
+}

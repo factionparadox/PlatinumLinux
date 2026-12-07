@@ -1,0 +1,14 @@
+# Description: Extended file attributes
+# URL: https://savannah.nongnu.org/projects/attr
+
+name=attr
+version=2.6.0
+release=1
+source=(https://download.savannah.gnu.org/releases/attr/attr-2.6.0.tar.gz)
+
+build() {
+	cd attr-$version
+	./configure --prefix=/usr --disable-static --sysconfdir=/etc --docdir=/usr/share/doc/attr-$version
+	make
+	make DESTDIR=$PKG install
+}

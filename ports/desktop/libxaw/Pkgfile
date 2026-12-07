@@ -1,0 +1,14 @@
+# Description: X library: libXaw
+# URL: https://www.x.org
+
+name=libxaw
+version=1.0.16
+release=1
+source=(https://www.x.org/pub/individual/lib/libXaw-1.0.16.tar.xz)
+
+build() {
+	cd libXaw-1.0.16
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

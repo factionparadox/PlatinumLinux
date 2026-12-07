@@ -1,0 +1,14 @@
+# Description: xorriso, which makes the ISO
+# URL: https://dev.lovelyhq.com/libburnia
+
+name=libisoburn
+version=1.5.8.pl02
+release=1
+source=(https://files.libburnia-project.org/releases/libisoburn-1.5.8.pl02.tar.gz)
+
+build() {
+	cd libisoburn-1.5.8*/
+	./configure --prefix=/usr --disable-static --enable-pkg-check-modules
+	make
+	make DESTDIR=$PKG install
+}

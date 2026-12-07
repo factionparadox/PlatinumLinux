@@ -1,41 +1,30 @@
 # build.d/config: what goes into a Platinum image. Read by ./build.
 # Override any of these in build.local (same syntax, not tracked by git).
 
-PLATINUM_VERSION="1.0"
+PLATINUM_VERSION="2.0"
 
-# NuTyX: binaries, the cards package manager, and install-nutyx (pinned
-# to the commit the current 'nutyx' package was built from)
-NUTYX_URL="https://download.nutyx.org"
-NUTYX_GIT="https://github.com/NuTyX/nutyx"
-NUTYX_COMMIT="1e19f5c84f5d6b8691e579371a958543f1231638"
-
-# Where the work happens (inside the repo by default; needs ~30 GB), and
-# where the ISO goes
+# Where the work happens (inside the repo by default; needs about 40 GB),
+# and where the ISO goes
 WORK="$REPO/work"
 OUT="$REPO/out"
 ISO_LABEL="PLATINUM"
 
-# Ports are compiled for the Framework 13 Pro's Core Ultra 300 (Panther
-# Lake), and still run on the computer doing the build, as long as it is
-# any x86-64 from the last ten years or so (AVX2: x86-64-v3)
-PLATINUM_MARCH="x86-64-v3 -mtune=pantherlake"
+# The base: Linux From Scratch 13.1 (its package versions; Platinum's own
+# init instead of systemd or SysVinit). lfs/sources lists every tarball
+# with LFS's checksum.
+LFS_VERSION="13.1"
 
-# ---------------------------------------------------------------- packages
-# From NuTyX, ready-built. Platinum's own ports (ports/ORDER) come after.
-PKGS_SYSTEM="nano less file man-db htop iproute2 kbd tzdata make-ca wget git
-unzip zip xz zstd cpio busybox cryptsetup e2fsprogs btrfs-progs dosfstools
-gptfdisk parted mtools efibootmgr squashfs libisoburn grub rsync
-acpid dhcpcd wpa-supplicant dbus upower"
+# Everything is compiled for the Framework 13 Pro's Core Ultra 300 (Panther
+# Lake). It still runs on the computer doing the build if that's any
+# x86-64 with AVX2 (x86-64-v3), which is needed for the chroot stages.
+PLATINUM_CFLAGS="-O2 -march=x86-64-v3 -mtune=pantherlake -pipe"
+PLATINUM_LDFLAGS="-Wl,-O1,--as-needed"
 
-# The Framework 13 Pro (Intel Core Ultra 300): graphics, Wi-Fi and
-# Bluetooth, the NPU, the camera
-PKGS_FIRMWARE="i915-firmware xe-firmware iwlwifi-firmware btusb-firmware
-intel_vpu-firmware intel-ipu7-isys-firmware intel-ipu6-isys-firmware"
-
-PKGS_DESKTOP="xorg-server xorg-xinit xorg-xauth xorg-xf86-input-libinput
-xorg-xset xorg-xsetroot xorg-xrandr xorg-setxkbmap xorg-xrdb xorg-libxft xorg-libxinerama
-xorg-fontconfig mesa intel-media-driver imlib2 dejavu-ttf
-mc tmux scrot firefox pipewire alsa-utils fastfetch"
+# USE flags for the whole system: a word turns a feature on, -word turns it
+# off. Each port lists the flags it understands (flags=(...) in its
+# Pkgfile); per-program flags go in system/etc/platinum/use.d/<name>.
+# Changing them later: edit /etc/platinum/use and run 'platinum update'.
+PLATINUM_USE="X alsa pipewire dbus pam udev ssl zstd lz4 llvm -wayland -systemd -elogind -nls -doc -vulkan -test -gtk-doc -introspection"
 
 # The live session's user (no password; doas without one)
 LIVE_USER="platinum"

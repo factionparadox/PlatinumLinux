@@ -1,0 +1,14 @@
+# Description: FLAC audio
+# URL: https://xiph.org/flac/
+
+name=flac
+version=1.5.0
+release=1
+source=(https://github.com/xiph/flac/releases/download/1.5.0/flac-1.5.0.tar.xz)
+
+build() {
+	cd flac-$version
+	./configure --prefix=/usr --disable-thorough-tests --docdir=/usr/share/doc/flac-$version
+	make
+	make DESTDIR=$PKG install
+}

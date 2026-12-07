@@ -1,0 +1,24 @@
+# Description: Python 3
+# URL: https://www.python.org
+
+name=python
+version=3.14.7
+release=1
+source=(https://www.python.org/ftp/python/3.14.7/Python-3.14.7.tar.xz
+        https://www.linuxfromscratch.org/patches/lfs/13.1/Python-3.14.7-openssl_4-1.patch)
+
+build() {
+	cd Python-$version
+	patch -Np1 -i $SRC/Python-3.14.7-openssl_4-1.patch
+	./configure --prefix=/usr --enable-shared --with-system-expat \
+		--enable-optimizations --without-static-libpython
+	make
+	make DESTDIR=$PKG install
+	install -d $PKG/etc
+	cat > $PKG/etc/pip.conf <<-EOF
+		[global]
+		root-user-action = ignore
+		disable-pip-version-check = true
+	EOF
+	ln -sf python3 $PKG/usr/bin/python
+}

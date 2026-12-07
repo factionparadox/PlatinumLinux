@@ -1,0 +1,22 @@
+# Description: Sound (and the PulseAudio and ALSA bridges)
+# URL: https://pipewire.org
+
+name=pipewire
+version=1.6.8
+release=1
+source=(https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.8/pipewire-1.6.8.tar.bz2)
+
+build() {
+	cd pipewire-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D session-managers="[]" \
+		-D systemd=disabled -D examples=disabled -D tests=disabled -D man=disabled \
+		-D gstreamer=disabled -D bluez5=disabled -D libcamera=disabled -D jack=disabled \
+		-D pipewire-jack=disabled -D selinux=disabled -D pipewire-alsa=enabled -D sndfile=enabled
+	ninja
+	DESTDIR=$PKG ninja install
+	# ALSA programs play through PipeWire too
+	install -d $PKG/etc/alsa/conf.d
+	ln -sf /usr/share/alsa/alsa.conf.d/50-pipewire.conf $PKG/etc/alsa/conf.d/50-pipewire.conf
+	ln -sf /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf $PKG/etc/alsa/conf.d/99-pipewire-default.conf
+}

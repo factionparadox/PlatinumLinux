@@ -1,0 +1,16 @@
+# Description: XML library
+# URL: https://gitlab.gnome.org/GNOME/libxml2
+
+name=libxml2
+version=2.15.3
+release=1
+source=(https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz)
+
+build() {
+	cd libxml2-$version
+	sed -i "/'git'/,+3d" meson.build
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D history=enabled -D icu=disabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

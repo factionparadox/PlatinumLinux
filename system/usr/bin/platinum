@@ -1,7 +1,6 @@
 #!/bin/sh
 # platinum: everyday jobs on Platinum Linux in plain words. Each one prints
-# the real command it runs, so you can learn cards as you go (or type it
-# yourself).
+# the real command it runs, so you can learn the tools as you go.
 #
 #   platinum help        this list
 
@@ -9,86 +8,115 @@ b() { printf '\033[1m%s\033[0m\n' "$*"; }
 run() { printf '\033[2m$ %s\033[0m\n' "$*"; "$@"; }
 need() { [ -n "$1" ] || { echo "usage: platinum $cmd <program>"; exit 1; }; }
 asroot() { if [ "$(id -u)" = 0 ]; then run "$@"; else run doas "$@"; fi; }
+REPO=/usr/src/platinum
+P=/usr/lib/platinum/ports
 
 help() {
 	b "platinum: looking after Platinum Linux"
 	cat <<-'EOF'
 
-	  Getting programs
-	    platinum search <word>    find programs by name or description
-	    platinum info <program>   what it is, its version, what it needs
-	    platinum add <program>    install it, with everything it needs
+	  Programs
+	    platinum search <word>    find a program among Platinum's recipes
+	    platinum info <program>   what it is, its version, its USE flags
+	    platinum add <program>    compile it and install it
 	    platinum remove <program> uninstall it
 	    platinum list             everything installed
 
 	  Keeping up to date
-	    platinum update           fetch the latest versions and install them, then
-	                              put back Platinum's own systemd and kernel files
-	    platinum changes          what an update would change, without doing it
-	    platinum kernel           compile the kernel again so it also drives
-	                              whatever is plugged in right now
+	    platinum update           fetch Platinum's latest recipes and compile
+	                              whatever changed (your USE flags included)
+	    platinum changes          what an update would compile, without doing it
+	    platinum rebuild <program>  compile it again anyway
+
+	  USE flags (features compiled in or out)
+	    platinum flags            the flags for every program
+	    platinum flags <program>  the ones a program understands, on or off
+	    platinum flags edit       change them (then: platinum update)
 
 	  Finding out
 	    platinum files <program>  every file a program installed
 	    platinum owner <file>     which program a file belongs to
-	    platinum why <program>    what needs it, so you know if it's safe to remove
 
-	  Programs come ready-built from NuTyX, through its package manager,
-	  cards. Platinum's own (the desktop, the init, the kernel) are
-	  compiled from the recipes in Platinum's repository with ./build.
+	  Everything is compiled on this computer for this computer, from the
+	  recipes in /usr/src/platinum/ports (a copy of Platinum's repository).
 
 	  Words you'll see
-	    cards             NuTyX's package manager
-	    collection        a group of NuTyX's packages (os, apps, kernels)
-	    .devel .man .fr   the parts NuTyX splits a program into: headers
-	                      for compiling against it, its manual, a language
-	    port, Pkgfile     a recipe for compiling a program, and its file
-
-	  The same jobs with cards itself
-	    search  cards search <word>          add     doas cards install <program>
-	    remove  doas cards remove <program>  update  doas cards sync; doas cards upgrade
-	    list    cards list                   files   cards files <program>
-	    owner   cards query <file>           why     cards dependent <program>
+	    port, Pkgfile   a recipe for compiling a program, and its file
+	    pkgmk           compiles a port into a package
+	    pkgadd, pkgrm   install and remove packages; pkginfo tells you about them
+	    USE flag        a feature you can turn on (word) or off (-word)
 	EOF
+}
+
+recipe() {   # recipe NAME: the port's folder
+	for t in core desktop platinum; do
+		[ -f "$REPO/ports/$t/$1/Pkgfile" ] && { echo "$REPO/ports/$t/$1"; return 0; }
+	done
+	return 1
 }
 
 cmd="${1:-help}"; [ $# -gt 0 ] && shift
 case "$cmd" in
 	help|-h|--help) help ;;
-	search) need "$1"; run cards search "$@" ;;
-	info) need "$1"; run cards info -b "$1" ;;
-	add|install) need "$1"; asroot cards install "$@" ;;
-	remove|uninstall) need "$1"; asroot cards remove "$@" ;;
-	list) run cards list ;;
-	changes) asroot cards sync >/dev/null; run cards diff ;;
+	search)
+		need "$1"
+		for f in "$REPO"/ports/*/*/Pkgfile; do
+			d=$(dirname "$f"); n=$(basename "$d")
+			desc=$(sed -n 's/^# Description: //p; s/^description="\(.*\)"$/\1/p' "$f" | head -1)
+			printf '%s\t%s\n' "$n" "$desc"
+		done | grep -i -- "$1" | sort | awk -F'\t' '{ printf "  %-22s %s\n", $1, $2 }' ;;
+	info)
+		need "$1"
+		d=$(recipe "$1") || { echo "There's no recipe called $1."; exit 1; }
+		. "$d/Pkgfile" 2>/dev/null
+		desc=$(sed -n 's/^# Description: //p; s/^description="\(.*\)"$/\1/p' "$d/Pkgfile" | head -1)
+		b "$1 $version"
+		echo "  $desc"
+		echo "  recipe:    $d"
+		echo "  installed: $(pkginfo -i | awk -v n="$1" '$1 == n { print $2 }')"
+		echo "  USE flags: $(pkgmk -F "$d")" ;;
+	add|install)
+		need "$1"
+		recipe "$1" >/dev/null || { echo "There's no recipe called $1 (platinum search finds them)."; exit 1; }
+		asroot sh -c "$P build $1 && { grep -qx '$1' /var/lib/platinum/added 2>/dev/null || echo '$1' >> /var/lib/platinum/added; }" ;;
+	remove|uninstall)
+		need "$1"
+		asroot pkgrm "$1"
+		[ -f /var/lib/platinum/added ] && asroot sed -i "/^$1\$/d" /var/lib/platinum/added ;;
+	list) run pkginfo -i ;;
 	update|upgrade)
-		asroot cards sync || exit 1
-		asroot cards upgrade || exit 1
-		# NuTyX's systemd replaces Platinum's liberated one in an update:
-		# put Platinum's back (its PID-1 programs stay off the disk either way)
-		for p in /usr/share/platinum/held/*.cards-*; do
-			[ -f "$p" ] || continue
-			n=$(basename "$p"); n=${n%%.cards-*}
-			v=$(sed -n 's/^V//p' "/var/lib/pkg/DB/$n/META" 2>/dev/null | head -1)
-			case $(basename "$p") in
-				"$n.cards-$v"-*) ;;
-				*) asroot pkgadd -u -f "$p"
-				   echo "Note: NuTyX moved $n on; Platinum's copy (put back) is older."
-				   echo "      Rebuild it from Platinum's repository: sudo ./build ports $n" ;;
-			esac
-		done
+		if [ -d "$REPO/.git" ]; then asroot git -C "$REPO" pull --ff-only || exit 1; fi
+		asroot "$P" update || exit 1
 		asroot platinum-boot ;;
+	changes)
+		[ -d "$REPO/.git" ] && asroot git -C "$REPO" fetch -q && run git -C "$REPO" log --oneline HEAD..origin/main
+		b "These would be compiled:"
+		run "$P" update --dry-run ;;
+	rebuild)
+		need "$1"
+		asroot "$P" build "$@"
+		case " $* " in *" linux-cachyos "*) asroot platinum-boot ;; esac ;;
+	flags)
+		case "$1" in
+			"") b "For every program (/etc/platinum/use):"
+			    sed -n 's/^USE="\(.*\)"/  \1/p' /etc/platinum/use
+			    for f in /etc/platinum/use.d/*; do [ -f "$f" ] && echo "  $(basename "$f"): $(cat "$f")"; done ;;
+			edit) asroot "${EDITOR:-mcedit}" /etc/platinum/use
+			      echo "Now run: platinum update" ;;
+			*) d=$(recipe "$1") || { echo "There's no recipe called $1."; exit 1; }
+			   f=$(pkgmk -F "$d")
+			   if [ -n "$f" ]; then echo "$1: $f"; else echo "$1 has no USE flags."; fi
+			   echo "(change them for $1 alone in /etc/platinum/use.d/$1)" ;;
+		esac ;;
+	files) need "$1"; run pkginfo -l "$1" ;;
+	owner) need "$1"; run pkginfo -o "${1#/}" ;;
 	kernel)
 		cat <<-'EOF'
-		Platinum's kernel is compiled from its repository, on the computer
-		you build Platinum on:  sudo ./build ports linux-cachyos
-		It adds whatever that computer has loaded to Platinum's driver list.
-		To include something plugged in here, add the names `lsmod` shows
-		to kernel/modules.list in the repository first.
+		Platinum's kernel only has drivers for the Framework 13 Pro and what
+		plugs into it. To add something plugged in now, add the names lsmod
+		shows to kernel/modules.list in /usr/src/platinum, then:
+		  platinum rebuild linux-cachyos
 		EOF
 		run lsmod ;;
-	files) need "$1"; run cards files "$1" ;;
-	owner) need "$1"; run cards query "${1#/}" ;;
-	why) need "$1"; run cards dependent "$1" ;;
 	*) echo "platinum: no such job '$cmd'"; echo; help; exit 1 ;;
 esac

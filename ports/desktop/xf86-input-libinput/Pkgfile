@@ -1,0 +1,14 @@
+# Description: libinput for X
+# URL: https://www.x.org
+
+name=xf86-input-libinput
+version=1.5.0
+release=1
+source=(https://www.x.org/pub/individual/driver/xf86-input-libinput-1.5.0.tar.xz)
+
+build() {
+	cd xf86-input-libinput-$version
+	./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+	make
+	make DESTDIR=$PKG install
+}

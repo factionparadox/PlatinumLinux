@@ -1,0 +1,15 @@
+# Description: Gets an address from the network (DHCP)
+# URL: https://github.com/NetworkConfiguration/dhcpcd
+
+name=dhcpcd
+version=10.5.3
+release=1
+source=(https://github.com/NetworkConfiguration/dhcpcd/releases/download/v10.5.3/dhcpcd-10.5.3.tar.xz)
+
+build() {
+	cd dhcpcd-$version
+	./configure --prefix=/usr --sysconfdir=/etc --libexecdir=/usr/lib/dhcpcd \
+		--dbdir=/var/lib/dhcpcd --runstatedir=/run --disable-privsep
+	make
+	make DESTDIR=$PKG install
+}

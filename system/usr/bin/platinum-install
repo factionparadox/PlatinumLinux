@@ -376,14 +376,14 @@ disk=/dev/$(lsblk -no PKNAME "$esp")
 num=$(cat "/sys/class/block/$(basename "$esp")/partition")
 for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
 common="ro init=/usr/bin/platinum-init quiet loglevel=3 $resume"
-efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum (NuTyX kernel)" -l '\EFI\platinum\nutyx.efi' \
-	-u "initrd=\\EFI\\platinum\\nutyx.img root=UUID=$rootuuid rootfstype=ext4 $common"
+efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum (previous kernel)" -l '\EFI\platinum\vmlinuz-old.efi' \
+	-u "root=PARTUUID=$rootpart rootfstype=ext4 $common"
 efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum" -l '\EFI\platinum\vmlinuz.efi' \
 	-u "root=PARTUUID=$rootpart rootfstype=ext4 $common"
 # Platinum first, its fallback second, then whatever was there
 order=$(efibootmgr | sed -n 's/^BootOrder: //p')
 main=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\s*$/\1/p; s/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\t.*/\1/p' | head -1)
-fall=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum (NuTyX kernel).*/\1/p' | head -1)
+fall=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum (previous kernel).*/\1/p' | head -1)
 rest=$(echo "$order" | tr ',' '\n' | grep -vx -e "$main" -e "$fall" | paste -sd, -)
 efibootmgr -q -o "$main,$fall${rest:+,$rest}"
 
@@ -393,7 +393,7 @@ cleanup
 echo
 b "Platinum is installed."
 say "Take the USB stick out. When Platinum starts, type your password at the"
-say "lock screen. If it ever won't start, pick \"Platinum (NuTyX kernel)\" from"
+say "lock screen. If it ever won't start, pick \"Platinum (previous kernel)\" from"
 say "the boot menu (F12 at power-on)."
 echo
 if yesno "Restart now?"; then /usr/bin/platinum-init reboot; fi

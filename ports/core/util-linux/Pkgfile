@@ -1,0 +1,19 @@
+# Description: Disk, mount and system programs (mount, fdisk, agetty, lsblk)
+# URL: https://github.com/util-linux/util-linux
+
+name=util-linux
+version=2.42.2
+release=1
+source=(https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.2.tar.xz)
+
+build() {
+	cd util-linux-$version
+	./configure --bindir=/usr/bin --libdir=/usr/lib --runstatedir=/run \
+		--sbindir=/usr/sbin --disable-chfn-chsh --disable-login --disable-nologin \
+		--disable-su --disable-setpriv --disable-runuser --disable-pylibmount \
+		--disable-liblastlog2 --disable-static --without-python --without-systemd \
+		--without-systemdsystemunitdir ADJTIME_PATH=/var/lib/hwclock/adjtime \
+		--docdir=/usr/share/doc/util-linux-$version
+	make
+	make DESTDIR=$PKG install
+}

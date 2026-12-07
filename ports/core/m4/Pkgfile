@@ -1,0 +1,14 @@
+# Description: GNU macro processor
+# URL: https://www.gnu.org/software/m4/
+
+name=m4
+version=1.4.21
+release=1
+source=(https://ftpmirror.gnu.org/m4/m4-1.4.21.tar.xz)
+
+build() {
+	cd m4-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}

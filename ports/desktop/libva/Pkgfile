@@ -1,0 +1,15 @@
+# Description: Video decoding on the GPU (VA-API)
+# URL: https://github.com/intel/libva
+
+name=libva
+version=2.24.1
+release=1
+source=(https://github.com/intel/libva/archive/2.24.1/libva-2.24.1.tar.gz)
+
+build() {
+	cd libva-$version
+	mkdir -p build && cd build
+	meson setup --prefix=/usr --buildtype=release ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

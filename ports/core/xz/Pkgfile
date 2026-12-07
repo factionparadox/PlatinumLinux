@@ -1,0 +1,14 @@
+# Description: XZ and LZMA compression
+# URL: https://tukaani.org/xz/
+
+name=xz
+version=5.8.3
+release=1
+source=(https://github.com//tukaani-project/xz/releases/download/v5.8.3/xz-5.8.3.tar.xz)
+
+build() {
+	cd xz-$version
+	./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/xz-$version
+	make
+	make DESTDIR=$PKG install
+}
