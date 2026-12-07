@@ -83,6 +83,12 @@ static void quit(const Arg *arg);
 
 static Display *dpy;
 static Window root, bar, wmcheck;
+/* drag and drop: holding a drag over the menu bar flips through the cards,
+ * like the Mac's spring-loaded folders, so you can drop on another card */
+static Atom xdndaware, xdndenter, xdndposition, xdndstatus, xdndleave, xdnddrop,
+            xdndfinished;
+static Window springsrc;
+static long springsince, springlast;
 static int screen, sw, sh, bh;
 static int curws;
 static int running = 1;
@@ -964,12 +970,77 @@ propertynotify(XEvent *e)
 	}
 }
 
+static long
+nowms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000;
+}
+
+static void
+xdndreply(Window to, Atom type, long l1)
+{
+	XEvent ev;
+	memset(&ev, 0, sizeof ev);
+	ev.xclient.type = ClientMessage;
+	ev.xclient.window = to;
+	ev.xclient.message_type = type;
+	ev.xclient.format = 32;
+	ev.xclient.data.l[0] = bar;
+	ev.xclient.data.l[1] = l1;
+	XSendEvent(dpy, to, False, NoEventMask, &ev);
+}
+
+/* a drag over the menu bar: never accepted here, but while it stays, the
+ * cards on this stack come up one after another (springtick) */
+static void
+barxdnd(XClientMessageEvent *cme)
+{
+	Window src = (Window)cme->data.l[0];
+	if (cme->message_type == xdndposition) {
+		if (springsrc != src) {
+			springsrc = src;
+			springsince = nowms();
+			springlast = 0;
+		}
+		/* not accepted; and keep the positions coming */
+		xdndreply(src, xdndstatus, 2);
+	} else if (cme->message_type == xdndleave) {
+		springsrc = 0;
+	} else if (cme->message_type == xdnddrop) {
+		springsrc = 0;
+		xdndreply(src, xdndfinished, 0);
+	}
+}
+
+static void
+springtick(void)
+{
+	long t = nowms();
+	Client *c = sel[curws], *n;
+	/* the first card after 0.7s on the bar, then one every 1.5s: time to
+	 * move down onto the card you want */
+	if (!springsrc || t - springsince < 700 || (springlast && t - springlast < 1500))
+		return;
+	n = c ? nextcard(c) : firstcard(curws);
+	if (n && n != c) {
+		gotocard(n);
+		drawbar();
+	}
+	springlast = t;
+}
+
 static void
 clientmessage(XEvent *e)
 {
 	XClientMessageEvent *cme = &e->xclient;
 	Client *c = wintoclient(cme->window);
 
+	if (cme->window == bar) {
+		barxdnd(cme);
+		return;
+	}
 	if (!c)
 		return;
 	if (cme->message_type == netatom[NetWMState]) {
@@ -1137,6 +1208,18 @@ setup(void)
 	draw = XftDrawCreate(dpy, barbuf, DefaultVisual(dpy, screen),
 	    DefaultColormap(dpy, screen));
 	XMapRaised(dpy, bar);
+	xdndaware = XInternAtom(dpy, "XdndAware", False);
+	xdndenter = XInternAtom(dpy, "XdndEnter", False);
+	xdndposition = XInternAtom(dpy, "XdndPosition", False);
+	xdndstatus = XInternAtom(dpy, "XdndStatus", False);
+	xdndleave = XInternAtom(dpy, "XdndLeave", False);
+	xdnddrop = XInternAtom(dpy, "XdndDrop", False);
+	xdndfinished = XInternAtom(dpy, "XdndFinished", False);
+	{
+		long v = 5;
+		XChangeProperty(dpy, bar, xdndaware, XA_ATOM, 32, PropModeReplace,
+		    (unsigned char *)&v, 1);
+	}
 
 	/* EWMH */
 	wmcheck = XCreateSimpleWindow(dpy, root, 0, 0, 1, 1, 0, 0, 0);
@@ -1202,10 +1285,16 @@ run(void)
 			break;
 		FD_ZERO(&fds);
 		FD_SET(fd, &fds);
-		/* wake at most once a second, refresh the status every few */
+		/* wake at most once a second, refresh the status every few;
+		 * ten times a second while a drag waits on the menu bar */
 		tv.tv_sec = statusevery;
+		if (springsrc) {
+			tv.tv_sec = 0;
+			tv.tv_usec = 100000;
+		}
 		if (select(fd + 1, &fds, NULL, NULL, &tv) == -1 && errno != EINTR)
 			die("platinum-wm: select failed");
+		springtick();
 		if (time(NULL) - last >= statusevery) {
 			last = time(NULL);
 			updatestatus();

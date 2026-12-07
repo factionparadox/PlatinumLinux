@@ -76,7 +76,7 @@ typedef struct {
 	Icon *icon, *small;
 } Ent;
 
-enum { W_FOLDER, W_TRASH, W_INFO, W_ALERT };
+enum { W_FOLDER, W_TRASH, W_INFO, W_ALERT, W_PROGRESS };
 enum { V_ICONS, V_LIST };
 enum { S_NAME, S_DATE, S_SIZE, S_KIND };
 
@@ -97,7 +97,20 @@ struct Win {
 	char msg[4][300];
 	int nmsg, action, twobuttons;
 	char ok[32];
+	struct Job *job;  /* progress windows */
 	Win *next;        /* front to back */
+};
+
+typedef struct Job Job;
+struct Job {
+	pid_t pid;
+	int fd, move, stopped, rl;
+	char rb[8192], cur[300], what[400], err[400];
+	long long total, done;
+	int items, doneitems;
+	long start;
+	Win *pw;
+	Job *next;
 };
 
 typedef struct {
@@ -125,7 +138,8 @@ typedef struct {
 
 enum { A_NONE, A_EMPTYTRASH };
 enum { M_OPEN = 1, M_INFO, M_RENAME, M_TRASH, M_NEWFOLDER, M_DUP, M_ICONS,
-       M_LIST, M_EMPTY, M_PUTAWAY, M_ENCLOSING, M_HIDDEN, M_HOME };
+       M_LIST, M_EMPTY, M_PUTAWAY, M_ENCLOSING, M_HIDDEN, M_HOME, M_COPY, M_CUT,
+       M_PASTE };
 
 enum { D_NONE, D_MOVE, D_RESIZE, D_THUMB, D_BAND, D_PENDING, D_ITEMS };
 
@@ -152,7 +166,27 @@ static int ndicons, deskfocus, trashfull, showhidden;
 static Icon *icons;
 static Saved *saved;
 static char home[PATH_MAX], hometrash[PATH_MAX], statefile[PATH_MAX];
-static int inofd = -1, needdraw = 1, copyjobs;
+static int inofd = -1, needdraw = 1, mapped;
+static Time lasttime = CurrentTime;
+
+/* the clipboard (Copy, Cut, Paste) and drag and drop between programs */
+static Atom a_clipboard, a_targets, a_urilist, a_gnomefiles, a_textplain, a_prop, a_dndprop;
+static Atom xdndaware, xdndenter, xdndposition, xdndstatus, xdndleave, xdnddrop,
+            xdndfinished, xdndselection, xdndcopy, xdndmove, xdndtypelist;
+static char **clip, **dragged;
+static int nclip, clipcut, ndragged;
+static char pastedest[PATH_MAX];
+static int pastestage;
+/* a drag coming in from another program */
+static Window xsrc;
+static int xhasuri, xaccept, xtotrash;
+static Atom xaction, xtype;
+static char xdest[PATH_MAX];
+/* a drag going out to another program */
+static int grabbed, originx, originy, dragoutside;
+static Window xcur;
+static int xcuraccept;
+static Atom xcuraction;
 static volatile sig_atomic_t gotchld;
 
 /* pointer */
@@ -187,7 +221,7 @@ static struct {
 /* colours */
 typedef struct { unsigned long pix; XftColor xft; } Col;
 static Col c_desk, c_face, c_light, c_shadow, c_dark, c_black, c_stripe, c_dim,
-           c_content, c_hilite, c_sorted, c_track, c_white, c_yellow;
+           c_content, c_hilite, c_sorted, c_track, c_white, c_yellow, c_bar, c_barlight;
 
 /* ------------------------------------------------------------ helpers */
 
@@ -1503,16 +1537,14 @@ drawheader(Win *w, Parts *p)
 	fill(h.x, h.y, h.w, h.h, c_face);
 	bevel(h.x, h.y, h.w, h.h, c_light, c_shadow);
 	fill(h.x, h.y + h.h - S, h.w, S, c_dark);
-	if (copyjobs && isfront(w))
-		snprintf(s, sizeof s, "Copying…");
-	else if (w->type == W_TRASH)
-		snprintf(s, sizeof s, "%d %s", w->n, w->n == 1 ? "item" : "items");
-	else if (statvfs(w->path, &vfs) == 0) {
+	/* as the Finder had it: the items on the left, the space on the right */
+	snprintf(s, sizeof s, "%d %s", w->n, w->n == 1 ? "item" : "items");
+	text(flabel, h.x + P(8), base, s, c_black, h.w / 2 - P(8));
+	if (w->type != W_TRASH && statvfs(w->path, &vfs) == 0) {
 		human((off_t)vfs.f_bavail * vfs.f_frsize, avail, sizeof avail);
-		snprintf(s, sizeof s, "%d %s, %s available", w->n, w->n == 1 ? "item" : "items", avail);
-	} else
-		snprintf(s, sizeof s, "%d %s", w->n, w->n == 1 ? "item" : "items");
-	text(flabel, h.x + (h.w - textw(flabel, s)) / 2, base, s, c_black, h.w - P(8));
+		snprintf(s, sizeof s, "%s available", avail);
+		text(flabel, h.x + h.w - P(8) - textw(flabel, s), base, s, c_black, h.w / 2 - P(8));
+	}
 }
 
 static void
@@ -1592,11 +1624,20 @@ drawalert(Win *w)
 		drawbutton(alertbutton(w, 1), "Cancel", 0);
 }
 
+static void drawprogress(Win *w, Parts *p);
+
 static void
 drawwin(Win *w)
 {
 	Parts p;
 	parts(w, &p);
+	if (w->type == W_PROGRESS) {
+		fill(w->x + P(2), w->y + P(2), w->w, w->h, c_shadow);
+		frame(w->x, w->y, w->w, w->h, c_black);
+		drawtitle(w, &p);
+		drawprogress(w, &p);
+		return;
+	}
 	if (w->type == W_ALERT) {
 		fill(w->x + P(3), w->y + P(3), w->w, w->h, c_shadow);
 		drawalert(w);
@@ -1659,7 +1700,7 @@ drawdrag(void)
 	Parts p;
 	Rect ic, lb;
 	int i, ddx = dlastx - dx0, ddy = dlasty - dy0;
-	if (drag != D_ITEMS || !dwin)
+	if (drag != D_ITEMS || !dwin || dragoutside)
 		return;
 	parts(dwin, &p);
 	for (i = 0; i < dwin->n; i++)
@@ -1856,6 +1897,8 @@ static void
 closewin(Win *w)
 {
 	Win **pp;
+	if (w->type == W_PROGRESS && w->job)
+		w->job->pw = NULL;
 	if (isfolder(w)) {
 		remember(w, 0);
 		if (w->wd >= 0)
@@ -1923,6 +1966,873 @@ run(char *const argv[])
 		_exit(127);
 	}
 	return pid;
+}
+
+/* ------------------------------------------------------------ copying
+ *
+ * Copies and moves run in a child process, which tells Discovery how far
+ * it has got over a pipe:
+ *     T <bytes> <items>          the total, worked out first
+ *     P <bytes> <items> <name>   done so far, and what it's on
+ *     E <message>                it stopped, and why
+ *     D                          all done
+ * so Discovery keeps drawing, and a progress window can show a bar and a
+ * Stop button. A move on one disk is a rename; across disks it's a copy,
+ * then the original goes (only once the copy has finished). */
+
+static Job *jobs;
+
+static int cp_fd;
+static volatile sig_atomic_t cp_stop;
+static const char *cp_dst;    /* the top-level item being made now */
+
+static void cp_onterm(int sig) { (void)sig; cp_stop = 1; }
+
+static void
+cp_stopnow(void)
+{
+	/* stopped: the half-made item goes, so nothing is left half-copied */
+	if (cp_dst)
+		removeall(cp_dst);
+	dprintf(cp_fd, "E Stopped.\n");
+	_exit(1);
+}
+static long long cp_done, cp_total;
+static int cp_items, cp_doneitems;
+static long cp_last;
+
+static void
+cp_report(const char *name, int force)
+{
+	long t = nowms();
+	if (!force && t - cp_last < 80)
+		return;
+	cp_last = t;
+	dprintf(cp_fd, "P %lld %d %s\n", cp_done, cp_doneitems, name ? name : "");
+}
+
+static void
+cp_fail(const char *what, const char *path)
+{
+	dprintf(cp_fd, "E %s “%s”: %s\n", what, basename_of(path), strerror(errno));
+	_exit(1);
+}
+
+static int
+cp_count(const char *p, const struct stat *st, int f, struct FTW *ftw)
+{
+	(void)p; (void)ftw;
+	if (f == FTW_F)
+		cp_total += st->st_size;
+	cp_items++;
+	return 0;
+}
+
+static void
+cp_file(const char *src, const char *dst, struct stat *st)
+{
+	static char b[1 << 20];
+	int in, out;
+	ssize_t n;
+	int plain = 0;
+	struct timespec times[2];
+
+	if ((in = open(src, O_RDONLY | O_CLOEXEC)) < 0)
+		cp_fail("Couldn't read", src);
+	if ((out = open(dst, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600)) < 0)
+		cp_fail("Couldn't make", dst);
+	for (;;) {
+		if (!plain) {
+			n = copy_file_range(in, NULL, out, NULL, sizeof b, 0);
+			if (n < 0 && (errno == EXDEV || errno == EINVAL || errno == ENOSYS ||
+			              errno == EOPNOTSUPP || errno == EBADF)) {
+				plain = 1;
+				continue;
+			}
+		} else {
+			n = read(in, b, sizeof b);
+			if (n > 0) {
+				ssize_t o = 0;
+				while (o < n) {
+					ssize_t k = write(out, b + o, n - o);
+					if (k < 0)
+						cp_fail("Couldn't write", dst);
+					o += k;
+				}
+			}
+		}
+		if (n < 0)
+			cp_fail("Couldn't copy", src);
+		if (n == 0)
+			break;
+		if (cp_stop) {
+			close(out);
+			cp_stopnow();
+		}
+		cp_done += n;
+		cp_report(basename_of(src), 0);
+	}
+	fchmod(out, st->st_mode & 07777);
+	times[0] = st->st_atim;
+	times[1] = st->st_mtim;
+	futimens(out, times);
+	close(in);
+	if (close(out) < 0)
+		cp_fail("Couldn't finish", dst);
+}
+
+static void
+cp_tree(const char *src, const char *dst)
+{
+	struct stat st;
+	struct timespec times[2];
+
+	if (lstat(src, &st) < 0)
+		cp_fail("Couldn't find", src);
+	if (S_ISDIR(st.st_mode)) {
+		DIR *d;
+		struct dirent *de;
+		char s2[PATH_MAX], d2[PATH_MAX];
+		if (mkdir(dst, 0700) < 0)
+			cp_fail("Couldn't make the folder", dst);
+		if (!(d = opendir(src)))
+			cp_fail("Couldn't open", src);
+		while ((de = readdir(d))) {
+			if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
+				continue;
+			if (cp_stop)
+				cp_stopnow();
+			joinpath(s2, src, de->d_name);
+			joinpath(d2, dst, de->d_name);
+			cp_tree(s2, d2);
+		}
+		closedir(d);
+		chmod(dst, st.st_mode & 07777);
+		times[0] = st.st_atim;
+		times[1] = st.st_mtim;
+		utimensat(AT_FDCWD, dst, times, 0);
+	} else if (S_ISLNK(st.st_mode)) {
+		char t[PATH_MAX];
+		ssize_t k = readlink(src, t, sizeof t - 1);
+		if (k < 0)
+			cp_fail("Couldn't read", src);
+		t[k] = 0;
+		if (symlink(t, dst) < 0)
+			cp_fail("Couldn't make", dst);
+	} else if (S_ISREG(st.st_mode)) {
+		cp_file(src, dst, &st);
+	} else if (S_ISFIFO(st.st_mode)) {
+		mkfifo(dst, st.st_mode & 07777);
+	}
+	/* devices and sockets are left behind: they aren't files to copy */
+	cp_doneitems++;
+	cp_report(basename_of(src), 0);
+}
+
+static void
+cp_work(char **src, char **dst, int n, int move)
+{
+	int i;
+	for (i = 0; i < n; i++)
+		nftw(src[i], cp_count, 32, FTW_PHYS);
+	dprintf(cp_fd, "T %lld %d\n", cp_total, cp_items);
+	for (i = 0; i < n; i++) {
+		if (move && rename(src[i], dst[i]) == 0) {
+			long long before = cp_total;
+			int bi = cp_items;
+			cp_total = 0;
+			cp_items = 0;
+			nftw(dst[i], cp_count, 32, FTW_PHYS);
+			cp_done += cp_total;
+			cp_doneitems += cp_items;
+			cp_total = before;
+			cp_items = bi;
+			cp_report(basename_of(src[i]), 1);
+			continue;
+		}
+		if (move && errno != EXDEV)
+			cp_fail("Couldn't move", src[i]);
+		if (cp_stop)
+			cp_stopnow();
+		cp_dst = dst[i];
+		cp_tree(src[i], dst[i]);
+		cp_dst = NULL;
+		if (move)
+			removeall(src[i]);
+	}
+	cp_report(NULL, 1);
+	dprintf(cp_fd, "D\n");
+}
+
+static void
+startjob(char **src, char **dst, int n, int move, const char *destdir)
+{
+	int p[2];
+	pid_t pid;
+	Job *j;
+
+	if (n <= 0 || pipe(p) < 0)
+		return;
+	pid = fork();
+	if (pid == 0) {
+		close(ConnectionNumber(dpy));
+		close(p[0]);
+		signal(SIGTERM, cp_onterm);
+		signal(SIGHUP, SIG_DFL);
+		signal(SIGCHLD, SIG_DFL);
+		cp_fd = p[1];
+		cp_work(src, dst, n, move);
+		_exit(0);
+	}
+	close(p[1]);
+	if (pid < 0) {
+		close(p[0]);
+		return;
+	}
+	fcntl(p[0], F_SETFL, O_NONBLOCK);
+	fcntl(p[0], F_SETFD, FD_CLOEXEC);
+	j = ecalloc(1, sizeof *j);
+	j->pid = pid;
+	j->fd = p[0];
+	j->move = move;
+	j->start = nowms();
+	if (n == 1)
+		snprintf(j->what, sizeof j->what, "%s “%s” to “%s”", move ? "Moving" : "Copying",
+		         basename_of(src[0]), basename_of(destdir));
+	else
+		snprintf(j->what, sizeof j->what, "%s %d items to “%s”", move ? "Moving" : "Copying",
+		         n, basename_of(destdir));
+	j->next = jobs;
+	jobs = j;
+}
+
+static void
+progresswin(Job *j)
+{
+	Win *w = ecalloc(1, sizeof *w);
+	w->type = W_PROGRESS;
+	w->wd = -1;
+	w->job = j;
+	snprintf(w->title, sizeof w->title, "%s", j->move ? "Move" : "Copy");
+	w->w = P(420);
+	w->h = P(TB) + P(118);
+	w->x = (W - w->w) / 2;
+	w->y = H / 4;
+	{
+		/* stack them, so two copies don't hide each other */
+		Win *o;
+		for (o = wins; o; o = o->next)
+			if (o->type == W_PROGRESS && o->y == w->y)
+				w->y += w->h + P(10);
+	}
+	j->pw = w;
+	w->next = wins;
+	wins = w;
+	needdraw = 1;
+}
+
+static void closewin(Win *w);
+static void alert(int action, const char *ok, int two, const char *l1, const char *l2, const char *l3);
+
+static void
+jobread(Job *j)
+{
+	ssize_t n = read(j->fd, j->rb + j->rl, sizeof j->rb - j->rl - 1);
+	char *line, *nl;
+	Job **pp;
+
+	if (n > 0) {
+		j->rl += n;
+		j->rb[j->rl] = 0;
+		line = j->rb;
+		while ((nl = strchr(line, '\n'))) {
+			*nl = 0;
+			if (line[0] == 'T')
+				sscanf(line + 2, "%lld %d", &j->total, &j->items);
+			else if (line[0] == 'P') {
+				int off = 0;
+				if (sscanf(line + 2, "%lld %d %n", &j->done, &j->doneitems, &off) >= 2 && off)
+					snprintf(j->cur, sizeof j->cur, "%s", line + 2 + off);
+			} else if (line[0] == 'E')
+				snprintf(j->err, sizeof j->err, "%s", line + 2);
+			line = nl + 1;
+		}
+		j->rl -= line - j->rb;
+		memmove(j->rb, line, j->rl);
+		needdraw = 1;
+		return;
+	}
+	if (n < 0 && errno == EAGAIN)
+		return;
+	/* the child has finished */
+	close(j->fd);
+	if (j->pid > 0)
+		waitpid(j->pid, NULL, 0);
+	for (pp = &jobs; *pp; pp = &(*pp)->next)
+		if (*pp == j) {
+			*pp = j->next;
+			break;
+		}
+	if (j->pw)
+		closewin(j->pw);
+	if (j->err[0] && !j->stopped)
+		alert(A_NONE, "OK", 0, j->move ? "The move stopped part-way." : "The copy stopped part-way.",
+		      j->err, NULL);
+	free(j);
+	needdraw = 1;
+}
+
+static Rect
+stopbutton(Win *w)
+{
+	return (Rect){ w->x + w->w - P(96), w->y + w->h - P(36), P(80), P(22) };
+}
+
+static void
+drawprogress(Win *w, Parts *pt)
+{
+	Job *j = w->job;
+	int y = pt->title.y + pt->title.h + P(10), lh = ftitle->ascent + ftitle->descent;
+	int bx = w->x + P(16), bw = w->w - P(32), bh = P(12), fillw;
+	char s[300];
+
+	fill(w->x + S, pt->title.y + pt->title.h, w->w - 2 * S, w->h - pt->title.h - 2 * S, c_face);
+	if (!j)
+		return;
+	text(ftitle, bx, y + ftitle->ascent, j->what, c_black, bw);
+	y += lh + P(6);
+	if (j->items)
+		snprintf(s, sizeof s, "Items remaining to be %s: %d", j->move ? "moved" : "copied",
+		         j->items - j->doneitems > 0 ? j->items - j->doneitems : 0);
+	else
+		snprintf(s, sizeof s, "Counting…");
+	text(flabel, bx, y + flabel->ascent, s, c_black, bw);
+	y += lh + P(6);
+	/* the bar: sunken, filled with the highlight colour as it goes */
+	fill(bx, y, bw, bh, c_content);
+	bevel(bx, y, bw, bh, c_shadow, c_light);
+	frame(bx + S, y + S, bw - 2 * S, bh - 2 * S, c_dark);
+	fillw = j->total > 0 ? (int)((bw - 4 * S) * (double)j->done / j->total) : 0;
+	if (fillw > bw - 4 * S)
+		fillw = bw - 4 * S;
+	fill(bx + 2 * S, y + 2 * S, fillw, bh - 4 * S, c_bar);
+	fill(bx + 2 * S, y + 2 * S, fillw, S, c_barlight);
+	y += bh + P(8);
+	if (j->cur[0]) {
+		snprintf(s, sizeof s, "%s: %s", j->move ? "Moving" : "Copying", j->cur);
+		text(flabel, bx, y + flabel->ascent, s, c_dim, bw - P(100));
+	}
+	drawbutton(stopbutton(w), j->stopped ? "Stopping" : "Stop", 0);
+}
+
+/* ------------------------------------------------------------ the clipboard and URIs */
+
+static void
+touri(const char *path, char *out, size_t n)
+{
+	char enc[PATH_MAX * 3];
+	pctencode(path, enc, sizeof enc);
+	snprintf(out, n, "file://%s", enc);
+}
+
+/* a file:// URI back to a path; 0 if it isn't one */
+static int
+frompathuri(const char *u, char *out)
+{
+	const char *p;
+	if (strncmp(u, "file://", 7))
+		return 0;
+	p = u + 7;
+	if (*p != '/') {           /* file://host/path */
+		p = strchr(p, '/');
+		if (!p)
+			return 0;
+	}
+	pctdecode(p, out, PATH_MAX);
+	return out[0] == '/';
+}
+
+static int nsel(Win *w);
+
+static void
+setclipboard(char **paths, int n, int cut)
+{
+	int i;
+	for (i = 0; i < nclip; i++)
+		free(clip[i]);
+	free(clip);
+	clip = ecalloc(n ? n : 1, sizeof *clip);
+	for (i = 0; i < n; i++)
+		clip[i] = xstrdup(paths[i]);
+	nclip = n;
+	clipcut = cut;
+	XSetSelectionOwner(dpy, a_clipboard, nclip ? win : None, lasttime);
+}
+
+static void
+copysel(Win *w, int cut)
+{
+	char *paths[4096];
+	int i, n = 0;
+	if (!w || !isfolder(w) || !nsel(w))
+		return;
+	if (cut && w->type == W_TRASH)
+		cut = 0;
+	for (i = 0; i < w->n && n < 4096; i++)
+		if (w->e[i].sel)
+			paths[n++] = w->e[i].real;
+	setclipboard(paths, n, cut);
+}
+
+/* the data another program asked for, for the clipboard or a drag */
+static void
+selrequest(XSelectionRequestEvent *r)
+{
+	XEvent ev;
+	char **paths = r->selection == a_clipboard ? clip : dragged;
+	int n = r->selection == a_clipboard ? nclip : ndragged, i;
+	Atom prop = r->property ? r->property : r->target;
+	size_t cap = 256, len = 0;
+	char *buf = malloc(cap), line[PATH_MAX * 3 + 16];
+
+	memset(&ev, 0, sizeof ev);
+	ev.xselection.type = SelectionNotify;
+	ev.xselection.requestor = r->requestor;
+	ev.xselection.selection = r->selection;
+	ev.xselection.target = r->target;
+	ev.xselection.time = r->time;
+	ev.xselection.property = None;
+	if (r->target == a_targets) {
+		Atom t[] = { a_targets, a_urilist, a_gnomefiles, utf8, a_textplain, XA_STRING };
+		XChangeProperty(dpy, r->requestor, prop, XA_ATOM, 32, PropModeReplace,
+		                (unsigned char *)t, LEN(t));
+		ev.xselection.property = prop;
+	} else if (r->target == a_urilist || r->target == a_gnomefiles || r->target == utf8 ||
+	           r->target == a_textplain || r->target == XA_STRING) {
+		buf[0] = 0;
+		if (r->target == a_gnomefiles)
+			len = snprintf(buf, cap, "%s", r->selection == a_clipboard && clipcut ? "cut" : "copy");
+		for (i = 0; i < n; i++) {
+			int k;
+			if (r->target == a_urilist || r->target == a_gnomefiles) {
+				char u[PATH_MAX * 3 + 8];
+				touri(paths[i], u, sizeof u);
+				k = snprintf(line, sizeof line, "%s%s%s", r->target == a_gnomefiles ? "\n" : "",
+				             u, r->target == a_urilist ? "\r\n" : "");
+			} else
+				k = snprintf(line, sizeof line, "%s%s", i ? "\n" : "", paths[i]);
+			while (len + k + 1 > cap)
+				buf = realloc(buf, cap *= 2);
+			memcpy(buf + len, line, k + 1);
+			len += k;
+		}
+		XChangeProperty(dpy, r->requestor, prop, r->target == XA_STRING ? XA_STRING : r->target,
+		                8, PropModeReplace, (unsigned char *)buf, len);
+		ev.xselection.property = prop;
+	}
+	free(buf);
+	XSendEvent(dpy, r->requestor, False, NoEventMask, &ev);
+}
+
+/* paths into a folder: copy (or, after Cut, move) them there. A copy into
+ * the folder it came from gets " copy" on its name, as the Finder's did. */
+static void
+pastepaths(char **paths, int n, int cut, const char *dest)
+{
+	char *src[4096], *dst[4096], to[PATH_MAX], par[PATH_MAX];
+	int i, k, m = 0;
+	struct stat ds;
+
+	if (stat(dest, &ds) < 0 || !S_ISDIR(ds.st_mode))
+		return;
+	for (i = 0; i < n && m < 4096; i++) {
+		const char *name = basename_of(paths[i]);
+		size_t l = strlen(paths[i]);
+		if (!exists(paths[i]))
+			continue;
+		if (!strncmp(dest, paths[i], l) && (dest[l] == '/' || !dest[l])) {
+			char msg[400];
+			snprintf(msg, sizeof msg, "“%s” can't go inside itself.", name);
+			alert(A_NONE, "OK", 0, msg, NULL, NULL);
+			goto out;
+		}
+		parent_of(paths[i], par);
+		joinpath(to, dest, name);
+		if (exists(to)) {
+			if (cut && !strcmp(par, dest))
+				continue;  /* cut and pasted where it already is */
+			if (!cut && !strcmp(par, dest)) {
+				for (k = 1; k < 1000; k++) {
+					char nm[NAME_MAX + 16];
+					if (k == 1)
+						snprintf(nm, sizeof nm, "%s copy", name);
+					else
+						snprintf(nm, sizeof nm, "%s copy %d", name, k);
+					joinpath(to, dest, nm);
+					if (!exists(to))
+						break;
+				}
+			} else {
+				char m1[400], m2[400];
+				snprintf(m1, sizeof m1, "There's already an item called “%s”", name);
+				snprintf(m2, sizeof m2, "in “%s”. Nothing was %s.", basename_of(dest),
+				         cut ? "moved" : "copied");
+				alert(A_NONE, "OK", 0, m1, m2, "Rename one of them first.");
+				goto out;
+			}
+		}
+		src[m] = xstrdup(paths[i]);
+		dst[m] = xstrdup(to);
+		m++;
+	}
+	startjob(src, dst, m, cut, dest);
+	if (cut && clip && nclip && paths == clip)
+		setclipboard(NULL, 0, 0);
+out:
+	for (i = 0; i < m; i++) {
+		free(src[i]);
+		free(dst[i]);
+	}
+}
+
+static void
+pastehere(Win *w)
+{
+	if (!w || w->type != W_FOLDER)
+		return;
+	if (XGetSelectionOwner(dpy, a_clipboard) == win) {
+		pastepaths(clip, nclip, clipcut, w->path);
+		return;
+	}
+	/* another program's: GTK's file list first, plain URIs if not */
+	snprintf(pastedest, sizeof pastedest, "%s", w->path);
+	pastestage = 1;
+	XConvertSelection(dpy, a_clipboard, a_gnomefiles, a_prop, win, lasttime);
+}
+
+/* "copy\nfile:///a\nfile:///b", or text/uri-list lines */
+static int
+parseuris(char *data, char **out, int max, int *cut, int **isweb)
+{
+	char *line, *save = NULL;
+	int n = 0;
+	static int web[4096];
+	*cut = 0;
+	*isweb = web;
+	for (line = strtok_r(data, "\r\n", &save); line && n < max; line = strtok_r(NULL, "\r\n", &save)) {
+		char p[PATH_MAX];
+		if (!strcmp(line, "cut")) {
+			*cut = 1;
+			continue;
+		}
+		if (!strcmp(line, "copy") || line[0] == '#' || !line[0])
+			continue;
+		if (frompathuri(line, p)) {
+			web[n] = 0;
+			out[n++] = xstrdup(p);
+		} else if (!strncmp(line, "http://", 7) || !strncmp(line, "https://", 8)) {
+			web[n] = 1;
+			out[n++] = xstrdup(line);
+		} else if (line[0] == '/') {
+			web[n] = 0;
+			out[n++] = xstrdup(line);
+		}
+	}
+	return n;
+}
+
+/* a picture or page dragged out of Firefox: fetch it into the folder */
+static void
+download(const char *url, const char *dest)
+{
+	char name[NAME_MAX + 1], to[PATH_MAX], u[PATH_MAX];
+	char *q, *base;
+	int k;
+	snprintf(u, sizeof u, "%s", url);
+	if ((q = strpbrk(u, "?#")))
+		*q = 0;
+	base = strrchr(u, '/');
+	pctdecode(base && base[1] ? base + 1 : "download", name, sizeof name);
+	if (!name[0] || strchr(name, '/'))
+		snprintf(name, sizeof name, "download");
+	joinpath(to, dest, name);
+	for (k = 2; exists(to) && k < 1000; k++) {
+		char nm[NAME_MAX + 16];
+		snprintf(nm, sizeof nm, "%s %d", name, k);
+		joinpath(to, dest, nm);
+	}
+	{
+		char *argv[] = { "curl", "-fsSL", "-o", to, (char *)url, NULL };
+		run(argv);
+	}
+}
+
+/* ------------------------------------------------------------ drag and drop between programs (XDND) */
+
+static void
+xdndsend(Window to, Atom type, long l1, long l2, long l3, long l4)
+{
+	XEvent ev;
+	memset(&ev, 0, sizeof ev);
+	ev.xclient.type = ClientMessage;
+	ev.xclient.window = to;
+	ev.xclient.message_type = type;
+	ev.xclient.format = 32;
+	ev.xclient.data.l[0] = win;
+	ev.xclient.data.l[1] = l1;
+	ev.xclient.data.l[2] = l2;
+	ev.xclient.data.l[3] = l3;
+	ev.xclient.data.l[4] = l4;
+	XSendEvent(dpy, to, False, NoEventMask, &ev);
+}
+
+static void findtarget(int x, int y);
+
+/* the folder (or the Trash) a drop at x,y on this card would go to */
+static int
+xdndtarget(int x, int y, char *dest)
+{
+	Win *keep = dwin;
+	dwin = NULL;
+	findtarget(x, y);
+	dwin = keep;
+	if (tdicon >= 0) {
+		if (dicons[tdicon].istrash)
+			return 2;
+		snprintf(dest, PATH_MAX, "%s", dicons[tdicon].path);
+		return 1;
+	}
+	if (!twin || alertup())
+		return 0;
+	if (twin->type == W_TRASH)
+		return 2;
+	if (tent >= 0)
+		snprintf(dest, PATH_MAX, "%s", twin->e[tent].real);
+	else
+		snprintf(dest, PATH_MAX, "%s", twin->path);
+	return 1;
+}
+
+static void
+xdndclear(void)
+{
+	xsrc = 0;
+	twin = NULL;
+	tent = tdicon = -1;
+	needdraw = 1;
+}
+
+/* messages from a program dragging something over Discovery */
+static void
+xdndincoming(XClientMessageEvent *cme)
+{
+	Window src = (Window)cme->data.l[0];
+	if (cme->message_type == xdndenter) {
+		Atom types[64];
+		int n = 0, i;
+		xsrc = src;
+		xhasuri = 0;
+		xtype = None;
+		if (cme->data.l[1] & 1) {
+			Atom t;
+			int f;
+			unsigned long cnt, after;
+			unsigned char *d = NULL;
+			if (XGetWindowProperty(dpy, src, xdndtypelist, 0, 64, False, XA_ATOM, &t, &f, &cnt,
+			                       &after, &d) == Success && d) {
+				for (i = 0; i < (int)cnt && n < 64; i++)
+					types[n++] = ((Atom *)d)[i];
+				XFree(d);
+			}
+		} else
+			for (i = 2; i < 5; i++)
+				if (cme->data.l[i])
+					types[n++] = cme->data.l[i];
+		for (i = 0; i < n; i++)
+			if (types[i] == a_urilist) {
+				xhasuri = 1;
+				xtype = a_urilist;
+			}
+	} else if (cme->message_type == xdndposition) {
+		int rx = (cme->data.l[2] >> 16) & 0xffff, ry = cme->data.l[2] & 0xffff, x, y, t;
+		Window child;
+		XTranslateCoordinates(dpy, root, win, rx, ry, &x, &y, &child);
+		xsrc = src;
+		t = xhasuri ? xdndtarget(x, y, xdest) : 0;
+		xaccept = t != 0;
+		xtotrash = t == 2;
+		xaction = xtotrash ? xdndmove : (Atom)cme->data.l[4] == xdndmove ? xdndmove : xdndcopy;
+		xdndsend(src, xdndstatus, (xaccept ? 1 : 0) | 2, 0, 0, xaccept ? (long)xaction : 0);
+		needdraw = 1;
+	} else if (cme->message_type == xdndleave) {
+		xdndclear();
+	} else if (cme->message_type == xdnddrop) {
+		if (!xaccept) {
+			xdndsend(src, xdndfinished, 0, 0, 0, 0);
+			xdndclear();
+			return;
+		}
+		XConvertSelection(dpy, xdndselection, xtype, a_dndprop, win,
+		                  (Time)cme->data.l[2]);
+	} else if (cme->message_type == xdndstatus && (Window)cme->data.l[0] == xcur) {
+		/* the answer from a program Discovery is dragging over */
+		xcuraccept = cme->data.l[1] & 1;
+		xcuraction = cme->data.l[4];
+	}
+}
+
+static unsigned char *
+getprop(Atom prop, unsigned long *len)
+{
+	Atom t;
+	int f;
+	unsigned long after;
+	unsigned char *d = NULL;
+	if (XGetWindowProperty(dpy, win, prop, 0, 16 << 20, True, AnyPropertyType, &t, &f, len,
+	                       &after, &d) != Success)
+		return NULL;
+	return d;
+}
+
+static void
+selnotify(XSelectionEvent *ev)
+{
+	char *paths[4096];
+	int n, i, cut, *web;
+	unsigned long len;
+	unsigned char *d;
+
+	if (ev->selection == a_clipboard && pastestage) {
+		if (ev->property == None) {
+			if (pastestage == 1) {
+				pastestage = 2;
+				XConvertSelection(dpy, a_clipboard, a_urilist, a_prop, win, lasttime);
+			} else {
+				pastestage = 0;
+				alert(A_NONE, "OK", 0, "There's nothing to paste.",
+				      "Copy some files first, here or in another program.", NULL);
+			}
+			return;
+		}
+		pastestage = 0;
+		if (!(d = getprop(a_prop, &len)))
+			return;
+		n = parseuris((char *)d, paths, 4096, &cut, &web);
+		XFree(d);
+		if (!n)
+			alert(A_NONE, "OK", 0, "The clipboard has no files on it.", NULL, NULL);
+		{
+			char *files[4096];
+			int m = 0;
+			for (i = 0; i < n; i++)
+				if (!web[i])
+					files[m++] = paths[i];
+			pastepaths(files, m, cut, pastedest);
+		}
+		for (i = 0; i < n; i++)
+			free(paths[i]);
+		return;
+	}
+	if (ev->selection == xdndselection) {
+		Window src = xsrc;
+		int done = 0;
+		if (ev->property != None && (d = getprop(a_dndprop, &len))) {
+			n = parseuris((char *)d, paths, 4096, &cut, &web);
+			XFree(d);
+			if (xtotrash) {
+				for (i = 0; i < n; i++)
+					if (!web[i] && movetotrash(paths[i]) == 0)
+						done = 1;
+			} else {
+				char *files[4096];
+				int m = 0;
+				for (i = 0; i < n; i++) {
+					if (web[i])
+						download(paths[i], xdest);
+					else
+						files[m++] = paths[i];
+				}
+				pastepaths(files, m, xaction == xdndmove, xdest);
+				done = n > 0;
+			}
+			for (i = 0; i < n; i++)
+				free(paths[i]);
+		}
+		if (src)
+			xdndsend(src, xdndfinished, done, done ? (long)xaction : 0, 0, 0);
+		xdndclear();
+	}
+}
+
+/* Discovery dragging out: the XDND-aware window under the pointer, if any */
+static Window
+xdndwindowat(int rx, int ry, int *version)
+{
+	Window w = root, child, r;
+	int depth, x, y;
+	for (depth = 0; depth < 8; depth++) {
+		Atom t;
+		int f;
+		unsigned long n, after;
+		unsigned char *d = NULL;
+		if (!XTranslateCoordinates(dpy, root, w, rx, ry, &x, &y, &child))
+			return None;
+		if (w != root && XGetWindowProperty(dpy, w, xdndaware, 0, 1, False, XA_ATOM, &t, &f,
+		                                    &n, &after, &d) == Success && d && n) {
+			*version = (int)*(Atom *)d;
+			XFree(d);
+			return w;
+		}
+		if (d)
+			XFree(d);
+		if (!child)
+			return None;
+		w = child;
+	}
+	(void)r;
+	return None;
+}
+
+static void
+dragout(int rx, int ry, int alt)
+{
+	int v = 0;
+	Window t = xdndwindowat(rx, ry, &v);
+	if (t == win)
+		t = None;
+	if (t != xcur) {
+		if (xcur)
+			xdndsend(xcur, xdndleave, 0, 0, 0, 0);
+		xcur = t;
+		xcuraccept = 0;
+		if (xcur)
+			xdndsend(xcur, xdndenter, (long)(v < 5 ? v : 5) << 24, a_urilist, a_gnomefiles, utf8);
+	}
+	if (xcur)
+		xdndsend(xcur, xdndposition, 0, (rx << 16) | (ry & 0xffff), lasttime,
+		         alt ? xdndmove : xdndcopy);
+}
+
+static void
+startdragout(Win *w)
+{
+	int i;
+	Window child;
+	for (i = 0; i < ndragged; i++)
+		free(dragged[i]);
+	free(dragged);
+	dragged = ecalloc(w->n ? w->n : 1, sizeof *dragged);
+	ndragged = 0;
+	for (i = 0; i < w->n; i++)
+		if (w->e[i].sel)
+			dragged[ndragged++] = xstrdup(w->e[i].real);
+	XSetSelectionOwner(dpy, xdndselection, win, lasttime);
+	XTranslateCoordinates(dpy, win, root, 0, 0, &originx, &originy, &child);
+	/* the grab is on the root window, so it lasts if the card is hidden
+	 * (dragging over the menu bar flips to the other cards) */
+	grabbed = XGrabPointer(dpy, root, False, ButtonReleaseMask | PointerMotionMask,
+	                       GrabModeAsync, GrabModeAsync, None, None, lasttime) == GrabSuccess;
+	xcur = None;
 }
 
 static void
@@ -2109,7 +3019,7 @@ putaway(Win *w)
 static void
 duplicate(Win *w)
 {
-	char *argv[4096];
+	char *argv[1];
 	char dst[PATH_MAX];
 	int i;
 	if (!w || w->type != W_FOLDER)
@@ -2128,15 +3038,12 @@ duplicate(Win *w)
 			if (!exists(dst))
 				break;
 		}
-		argv[0] = "cp";
-		argv[1] = "-a";
-		argv[2] = "--";
-		argv[3] = w->e[i].real;
-		argv[4] = dst;
-		argv[5] = NULL;
-		if (run(argv) > 0)
-			copyjobs++;
+		{
+			char *sv[1] = { w->e[i].real }, *dv[1] = { dst };
+			startjob(sv, dv, 1, 0, w->path);
+		}
 	}
+	(void)argv;
 	needdraw = 1;
 }
 
@@ -2260,7 +3167,7 @@ static void
 drop(int copy)
 {
 	char dest[PATH_MAX], to[PATH_MAX];
-	char *argv[4100];
+	char *argv[4100], *dsts[4100];
 	int t = droptarget(dest), i, n = 0;
 	struct stat ds, ss;
 	Win *src = dwin;
@@ -2316,9 +3223,6 @@ drop(int copy)
 			return;
 		}
 	}
-	argv[n++] = "cp";
-	argv[n++] = "-a";
-	argv[n++] = "--";
 	for (i = 0; i < src->n && n < 4096; i++) {
 		Ent *e = &src->e[i];
 		if (!e->sel)
@@ -2331,14 +3235,15 @@ drop(int copy)
 				alert(A_NONE, "OK", 0, "That couldn't be moved.", strerror(errno), NULL);
 			continue;
 		}
-		argv[n++] = e->real;
+		argv[n] = e->real;
+		joinpath(to, dest, e->name);
+		dsts[n] = xstrdup(to);
+		n++;
 	}
-	if (n > 3) {
-		argv[n++] = dest;
-		argv[n] = NULL;
-		if (run(argv) > 0)
-			copyjobs++;
-	}
+	if (n > 0)
+		startjob(argv, dsts, n, 0, dest);
+	for (i = 0; i < n; i++)
+		free(dsts[i]);
 	scan(src);
 	if (twin && twin != src && isfolder(twin))
 		scan(twin);
@@ -2437,12 +3342,16 @@ openmenu(int x, int y, Win *w, int item)
 		else {
 			menuadd("Rename", M_RENAME);
 			menuadd("Duplicate", M_DUP);
+			menuadd("Copy", M_COPY);
+			menuadd("Cut", M_CUT);
 			menuadd("-", 0);
 			menuadd("Move to Trash", M_TRASH);
 		}
 	} else if (w) {
-		if (w->type == W_FOLDER)
+		if (w->type == W_FOLDER) {
 			menuadd("New Folder", M_NEWFOLDER);
+			menuadd("Paste", M_PASTE);
+		}
 		menuadd(w->view == V_ICONS ? "View as List" : "View as Icons",
 		        w->view == V_ICONS ? M_LIST : M_ICONS);
 		if (w->type == W_FOLDER) {
@@ -2540,6 +3449,9 @@ doaction(int act)
 		      "Everything in it will be removed for good.", NULL);
 		break;
 	case M_HOME: openfolder(home, NULL, 0); break;
+	case M_COPY: copysel(w, 0); break;
+	case M_CUT: copysel(w, 1); break;
+	case M_PASTE: pastehere(w); break;
 	}
 	needdraw = 1;
 }
@@ -2658,6 +3570,20 @@ press(XButtonEvent *ev)
 	dx0 = dlastx = x;
 	dy0 = dlasty = y;
 	gx0 = w->x; gy0 = w->y; gw0 = w->w; gh0 = w->h;
+	if (w->type == W_PROGRESS) {
+		if (ev->button == Button1 && w->job &&
+		    (inrect(stopbutton(w), x, y) || inrect(p.close, x, y))) {
+			Job *j = w->job;
+			if (j->pid > 0)
+				kill(j->pid, SIGTERM);
+			j->stopped = 1;
+			needdraw = 1;
+			return;
+		}
+		if (ev->button == Button1 && inrect(p.title, x, y))
+			drag = D_MOVE;
+		return;
+	}
 	if (ev->button == Button1 && inrect(p.close, x, y)) {
 		closewin(w);
 		return;
@@ -2888,12 +3814,31 @@ motion(XMotionEvent *ev)
 		break;
 	}
 	case D_PENDING:
-		if (abs(x - dx0) > P(4) || abs(y - dy0) > P(4))
+		if (abs(x - dx0) > P(4) || abs(y - dy0) > P(4)) {
 			drag = D_ITEMS;
+			startdragout(w);
+		}
 		/* fall through */
 	case D_ITEMS:
 		if (drag == D_ITEMS) {
-			findtarget(x, y);
+			int rx = ev->x_root, ry = ev->y_root;
+			/* over this card: Discovery's own drop; anywhere else (the
+			 * menu bar, another card): the other program's, by XDND */
+			Window top = None;
+			int tx, ty;
+			XTranslateCoordinates(dpy, root, root, rx, ry, &tx, &ty, &top);
+			dragoutside = !(mapped && top == win);
+			if (!dragoutside) {
+				if (xcur) {
+					xdndsend(xcur, xdndleave, 0, 0, 0, 0);
+					xcur = None;
+				}
+				findtarget(x, y);
+			} else {
+				twin = NULL;
+				tent = tdicon = -1;
+				dragout(rx, ry, ev->state & ShiftMask);
+			}
 			needdraw = 1;
 		}
 		break;
@@ -2903,10 +3848,24 @@ motion(XMotionEvent *ev)
 static void
 release(XButtonEvent *ev)
 {
-	if (drag == D_ITEMS) {
+	if (grabbed) {
+		XUngrabPointer(dpy, ev->time);
+		grabbed = 0;
+	}
+	if (drag == D_ITEMS && xcur) {
+		/* dropped on another program */
+		if (xcuraccept)
+			xdndsend(xcur, xdnddrop, 0, ev->time, 0, 0);
+		else
+			xdndsend(xcur, xdndleave, 0, 0, 0, 0);
+		xcur = None;
+	} else if (drag == D_ITEMS) {
 		drop(ev->state & Mod1Mask);
+	}
+	if (drag == D_ITEMS) {
 		twin = NULL;
 		tent = tdicon = -1;
+		dragoutside = 0;
 	}
 	if (drag == D_MOVE || drag == D_RESIZE) {
 		fitonscreen(dwin);
@@ -3044,6 +4003,9 @@ keypress(XKeyEvent *ev)
 	if (ctrl) {
 		switch (ks) {
 		case XK_o: doaction(M_OPEN); return;
+		case XK_c: copysel(w, 0); return;
+		case XK_x: copysel(w, 1); return;
+		case XK_v: pastehere(w); return;
 		case XK_Down: doaction(M_OPEN); return;
 		case XK_Up: doaction(M_ENCLOSING); return;
 		case XK_w: if (wins) closewin(wins); return;
@@ -3216,23 +4178,57 @@ handle(XEvent *ev)
 		if (ev->xconfigure.width != W || ev->xconfigure.height != H)
 			newbuffer(ev->xconfigure.width, ev->xconfigure.height);
 		break;
-	case ButtonPress: press(&ev->xbutton); break;
-	case ButtonRelease: release(&ev->xbutton); break;
+	case ButtonPress:
+		lasttime = ev->xbutton.time;
+		press(&ev->xbutton);
+		break;
+	case ButtonRelease:
+		lasttime = ev->xbutton.time;
+		if (ev->xbutton.window != win) {
+			ev->xbutton.x = ev->xbutton.x_root - originx;
+			ev->xbutton.y = ev->xbutton.y_root - originy;
+		}
+		release(&ev->xbutton);
+		break;
 	case MotionNotify:
-		while (XCheckTypedWindowEvent(dpy, win, MotionNotify, ev))
+		while (XCheckTypedEvent(dpy, MotionNotify, ev))
 			;
+		lasttime = ev->xmotion.time;
+		if (ev->xmotion.window != win) {  /* grabbed on the root window */
+			ev->xmotion.x = ev->xmotion.x_root - originx;
+			ev->xmotion.y = ev->xmotion.y_root - originy;
+		}
 		motion(&ev->xmotion);
 		break;
-	case KeyPress: keypress(&ev->xkey); break;
+	case KeyPress:
+		lasttime = ev->xkey.time;
+		keypress(&ev->xkey);
+		break;
+	case MapNotify: mapped = 1; break;
+	case UnmapNotify: mapped = 0; break;
+	case SelectionRequest: selrequest(&ev->xselectionrequest); break;
+	case SelectionNotify: selnotify(&ev->xselection); break;
+	case SelectionClear:
+		if (ev->xselectionclear.selection == a_clipboard) {
+			int i;
+			for (i = 0; i < nclip; i++)
+				free(clip[i]);
+			nclip = 0;
+		}
+		break;
 	case PropertyNotify:
 		if (ev->xproperty.atom == openatom && ev->xproperty.state == PropertyNewValue)
 			openrequest();
 		break;
 	case ClientMessage:
-		if ((Atom)ev->xclient.data.l[0] == wmdelete) {
+		if (ev->xclient.message_type == wmprotocols && (Atom)ev->xclient.data.l[0] == wmdelete) {
 			savestate();
 			exit(0);
 		}
+		if (ev->xclient.message_type == xdndenter || ev->xclient.message_type == xdndposition ||
+		    ev->xclient.message_type == xdndleave || ev->xclient.message_type == xdnddrop ||
+		    ev->xclient.message_type == xdndstatus)
+			xdndincoming(&ev->xclient);
 		break;
 	}
 }
@@ -3311,6 +4307,8 @@ main(int argc, char *argv[])
 	c_hilite = col(col_hilite); c_sorted = col(col_sorted); c_track = col(col_track);
 	c_white = col("#FFFFFF");
 	c_yellow = col("#FFCC00");
+	c_bar = col("#6666CC");
+	c_barlight = col("#9999EE");
 
 	wa.background_pixel = c_desk.pix;
 	wa.event_mask = ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
@@ -3328,6 +4326,28 @@ main(int argc, char *argv[])
 	wmdelete = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
 	XSetWMProtocols(dpy, win, &wmdelete, 1);
 	XSetSelectionOwner(dpy, ownatom, win, CurrentTime);
+	a_clipboard = XInternAtom(dpy, "CLIPBOARD", False);
+	a_targets = XInternAtom(dpy, "TARGETS", False);
+	a_urilist = XInternAtom(dpy, "text/uri-list", False);
+	a_gnomefiles = XInternAtom(dpy, "x-special/gnome-copied-files", False);
+	a_textplain = XInternAtom(dpy, "text/plain;charset=utf-8", False);
+	a_prop = XInternAtom(dpy, "_DISCOVERY_PASTE", False);
+	a_dndprop = XInternAtom(dpy, "_DISCOVERY_DROP", False);
+	xdndaware = XInternAtom(dpy, "XdndAware", False);
+	xdndenter = XInternAtom(dpy, "XdndEnter", False);
+	xdndposition = XInternAtom(dpy, "XdndPosition", False);
+	xdndstatus = XInternAtom(dpy, "XdndStatus", False);
+	xdndleave = XInternAtom(dpy, "XdndLeave", False);
+	xdnddrop = XInternAtom(dpy, "XdndDrop", False);
+	xdndfinished = XInternAtom(dpy, "XdndFinished", False);
+	xdndselection = XInternAtom(dpy, "XdndSelection", False);
+	xdndcopy = XInternAtom(dpy, "XdndActionCopy", False);
+	xdndmove = XInternAtom(dpy, "XdndActionMove", False);
+	xdndtypelist = XInternAtom(dpy, "XdndTypeList", False);
+	{
+		Atom v = 5;
+		XChangeProperty(dpy, win, xdndaware, XA_ATOM, 32, PropModeReplace, (unsigned char *)&v, 1);
+	}
 	gc = XCreateGC(dpy, win, 0, NULL);
 	XSetLineAttributes(dpy, gc, S, LineSolid, CapButt, JoinMiter);
 	if (XSetLocaleModifiers("") && (xim = XOpenIM(dpy, NULL, NULL, NULL)))
@@ -3374,9 +4394,16 @@ main(int argc, char *argv[])
 		}
 		if (gotchld) {
 			gotchld = 0;
-			while (waitpid(-1, NULL, WNOHANG) > 0)
-				if (copyjobs > 0)
-					copyjobs--;
+			/* only launched programs: copies are reaped by jobread */
+			{
+				pid_t pid;
+				int st;
+				Job *j;
+				while ((pid = waitpid(-1, &st, WNOHANG)) > 0)
+					for (j = jobs; j; j = j->next)
+						if (j->pid == pid)
+							j->pid = -1;
+			}
 			needdraw = 1;
 		}
 		for (w = wins; w; w = w->next)
@@ -3388,9 +4415,28 @@ main(int argc, char *argv[])
 		FD_SET(xfd, &fds);
 		if (inofd >= 0)
 			FD_SET(inofd, &fds);
-		if (select((xfd > inofd ? xfd : inofd) + 1, &fds, NULL, NULL, &tv) > 0) {
-			if (inofd >= 0 && FD_ISSET(inofd, &fds))
-				inotifyread();
+		{
+			int maxfd = xfd > inofd ? xfd : inofd;
+			Job *j, *nj;
+			for (j = jobs; j; j = j->next) {
+				FD_SET(j->fd, &fds);
+				if (j->fd > maxfd)
+					maxfd = j->fd;
+				/* a window only for copies that take a moment */
+				if (!j->pw && nowms() - j->start > 400)
+					progresswin(j);
+			}
+			if (jobs)
+				tv.tv_usec = 100000;
+			if (select(maxfd + 1, &fds, NULL, NULL, &tv) > 0) {
+				if (inofd >= 0 && FD_ISSET(inofd, &fds))
+					inotifyread();
+				for (j = jobs; j; j = nj) {
+					nj = j->next;
+					if (FD_ISSET(j->fd, &fds))
+						jobread(j);
+				}
+			}
 		}
 		/* every couple of seconds: disks come and go, the Trash fills */
 		if (++tick % 8 == 0) {

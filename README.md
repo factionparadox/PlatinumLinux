@@ -17,9 +17,15 @@ desktop.
 - **Discovery** (ours, `discovery/`) is a file manager after the Mac OS 9
   Finder: one card holding a desktop, with spatial folder windows that
   remember where they were, icon and list views, drag to move (copy to
-  another disk, or with Alt), rename in place, Get Info, and the shared
-  freedesktop.org Trash with Put Away. Still growing; Thunar stays the
-  default until it can do everything Thunar does for you.
+  another disk, or with Alt), Copy, Cut and Paste (shared with Thunar and
+  GTK programs), copies with a progress window and a Stop button, drag and
+  drop to and from other programs (XDND), rename in place, Get Info, and
+  the shared freedesktop.org Trash with Put Away. Still growing; Thunar
+  stays the default until it can do everything Thunar does for you.
+- **Spring-loaded cards**: drag anything (a file, a picture from Firefox)
+  up onto the menu bar and hold it there: platinum-wm brings up the next
+  card, then the next, every second and a half. Move down onto the card you
+  want and drop.
 - **ptpkg** (ours) is the package manager: CRUX's ports and tools with
   dependencies worked out for you. Each Pkgfile's first line says what it
   needs (`# Depends on: glib libx11`, as in CRUX); `ptpkg install mpv`
