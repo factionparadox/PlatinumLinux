@@ -42,7 +42,7 @@ stage_live() {
 		cd /
 		dirs=''
 		for d in boot opt bin etc lib lib64 root sbin usr var home srv mnt media; do [ -e /\$d ] && dirs=\"\$dirs \$d\"; done
-		mksquashfs \$dirs /tmp/live-out/platinum.sfs -comp zstd -Xcompression-level 15 \\
+		mksquashfs \$dirs /tmp/live-out/platinum.sfs -comp zstd -Xcompression-level 19 \\
 			-noappend -no-progress -wildcards -ef /tmp/live-leave
 	"
 	umount_chroot "$ROOTFS"
