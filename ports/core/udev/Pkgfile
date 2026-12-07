@@ -35,6 +35,6 @@ build() {
 	install -m644 hwdb.d/* ../hwdb.d/{*.hwdb,README} $PKG/usr/lib/udev/hwdb.d/
 	install -m755 $udev_helpers $PKG/usr/lib/udev
 	install -m644 ../network/99-default.link $PKG/usr/lib/udev/network
-	tar -xf $SRC/udev-lfs-20230818.tar.xz
-	make -f udev-lfs-20230818/Makefile.lfs DESTDIR=$PKG install
+	# (pkgmk has unpacked udev-lfs into $SRC already)
+	make -C $SRC -f udev-lfs-20230818/Makefile.lfs DESTDIR=$PKG install
 }
