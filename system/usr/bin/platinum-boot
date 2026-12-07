@@ -1,12 +1,14 @@
 #!/bin/sh
-# platinum-boot: copy the kernel to the EFI partition, where the firmware
-# starts it directly (no boot loader). The installer runs it, and so does
-# "platinum update"; run it yourself after building a new kernel.
+# platinum-boot: put the kernel and Startup (Platinum's boot loader) on the
+# EFI partition. The installer runs it, and so does "platinum update"; run it
+# yourself after building a new kernel.
 #
-#   \EFI\platinum\vmlinuz.efi       the kernel ("Platinum" in the boot menu)
-#   \EFI\platinum\vmlinuz-old.efi   the one before it ("Platinum (previous
-#                                   kernel)"), a way back if a new one
-#                                   won't start
+#   \EFI\platinum\startup.efi       Startup, "Platinum" in the firmware's list
+#   \EFI\platinum\startup.conf      Startup's list, written from
+#                                   /etc/platinum/cmdline (Linux's options)
+#   \EFI\platinum\vmlinuz.efi       the kernel
+#   \EFI\platinum\vmlinuz-old.efi   the one before it, a way back if a new
+#                                   one won't start
 set -e
 [ "$(id -u)" = 0 ] || exec doas "$0" "$@"
 export PATH=/usr/bin:/usr/sbin
@@ -23,6 +25,25 @@ if ! cmp -s "$new" "$dir/vmlinuz.efi"; then
 fi
 # a first install has no previous kernel yet: the same one stands in
 [ -f "$dir/vmlinuz-old.efi" ] || cp "$dir/vmlinuz.efi" "$dir/vmlinuz-old.efi"
+
+# Startup, and its list. A startup.conf without the line platinum-boot puts
+# at its top is someone's own, and is left alone.
+if [ -f /usr/lib/platinum/startup.efi ] && ! cmp -s /usr/lib/platinum/startup.efi "$dir/startup.efi"; then
+	cp /usr/lib/platinum/startup.efi "$dir/startup.efi.new" && mv "$dir/startup.efi.new" "$dir/startup.efi"
+fi
+conf="$dir/startup.conf"
+mark="# Written by platinum-boot from /etc/platinum/cmdline. Delete this line to keep your own edits."
+if [ -f /etc/platinum/cmdline ] && { [ ! -f "$conf" ] || head -n1 "$conf" | grep -qxF "$mark"; }; then
+	opts=$(grep -v '^#' /etc/platinum/cmdline | tr '\n' ' ' | sed 's/  */ /g; s/ $//')
+	timeout=$(sed -n 's/^timeout \([0-9]*\).*/\1/p' "$conf" 2>/dev/null | head -n1)
+	{
+		printf '%s\n' "$mark" "timeout ${timeout:-3}" "default 1"
+		printf 'entry Platinum | \\EFI\\platinum\\vmlinuz.efi | %s\n' "$opts"
+		printf 'entry Platinum (previous kernel) | \\EFI\\platinum\\vmlinuz-old.efi | %s\n' "$opts"
+		printf 'entry Platinum (no graphics drivers) | \\EFI\\platinum\\vmlinuz.efi | %s nomodeset\n' "$opts"
+		printf 'firmware Firmware settings\n'
+	} > "$conf.new" && mv "$conf.new" "$conf"
+fi
 rm -f "$dir/nutyx.efi" "$dir/nutyx.img" "$dir/nutyx-old.efi" "$dir/nutyx-old.img"
 sync
 [ "$mounted" = yes ] && umount "$esp"

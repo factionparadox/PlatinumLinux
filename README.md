@@ -20,8 +20,13 @@ desktop.
   desktop running on the first console, and shuts down cleanly. No systemd,
   no OpenRC; udev is taken from systemd's source on its own.
 - **linux-cachyos**: the CachyOS kernel (BORE scheduler) carrying only the
-  drivers in `kernel/modules.list`. Started by the firmware directly, no
-  boot loader, no initramfs.
+  drivers in `kernel/modules.list`. No initramfs on the installed system.
+- **Startup**: our own boot loader (`boot/`), a UEFI program in C. A
+  Platinum window lists the kernels in `\EFI\platinum\startup.conf`, counts
+  down, and says what it does: which file, how big, which options it hands
+  to Linux. E edits the options for one start, F opens the firmware's
+  settings. The firmware also keeps a "Platinum (no boot loader)" entry that
+  starts the kernel directly, in case Startup itself breaks.
 - **Battery first**: the CPU leans towards saving power, idle devices sleep
   (PCI, USB, sound), compressed swap in memory (zram), few services.
 - **X11, no compositor.** Nothing redraws when nothing changes.
@@ -59,8 +64,8 @@ there. Stages, each skipped once done:
 6. **desktop**: X, Mesa, GTK, sound, networking, disks, Firefox (`ports/desktop`).
 7. **platinum**: the kernel, the init, the desktop and the look (`ports/platinum`).
 8. **configure**: settings, the live USB's user, the recipes for `platinum update`.
-9. **live**, **iso**: the squashed image, its start-up, and a UEFI ISO with
-   a GRUB menu in the Platinum look.
+9. **live**, **iso**: the squashed image, its start-up, and a UEFI ISO that
+   starts with Startup.
 
 `sudo ./build again` redoes the tiers and the ISO after a `git pull`
 (only changed recipes compile), `sudo ./build desktop mesa` rebuilds one

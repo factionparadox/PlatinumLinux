@@ -1,0 +1,6 @@
+mkfont
+chicago.h
+*.o
+*.so
+*.efi
+*.tmp

@@ -371,19 +371,23 @@ fi
 
 b "Starting Platinum from the EFI partition"
 mount "$esp" "$r/boot/efi"
-chroot "$r" platinum-boot >/dev/null
 disk=/dev/$(lsblk -no PKNAME "$esp")
 num=$(cat "/sys/class/block/$(basename "$esp")/partition")
 for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
 common="ro init=/usr/bin/platinum-init quiet loglevel=3 $resume"
-efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum (previous kernel)" -l '\EFI\platinum\vmlinuz-old.efi' \
+# Linux's options, which platinum-boot copies into Startup's list
+printf '# Linux options for Startup; run platinum-boot after changing them\nroot=PARTUUID=%s rootfstype=ext4 %s\n' \
+	"$rootpart" "$common" > "$r/etc/platinum/cmdline"
+chroot "$r" platinum-boot >/dev/null
+# "Platinum" is Startup; "Platinum (no boot loader)" starts the kernel
+# directly, a way in if Startup itself ever breaks
+efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum (no boot loader)" -l '\EFI\platinum\vmlinuz.efi' \
 	-u "root=PARTUUID=$rootpart rootfstype=ext4 $common"
-efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum" -l '\EFI\platinum\vmlinuz.efi' \
-	-u "root=PARTUUID=$rootpart rootfstype=ext4 $common"
+efibootmgr -q -c -d "$disk" -p "$num" -L "Platinum" -l '\EFI\platinum\startup.efi'
 # Platinum first, its fallback second, then whatever was there
 order=$(efibootmgr | sed -n 's/^BootOrder: //p')
 main=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\s*$/\1/p; s/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\t.*/\1/p' | head -1)
-fall=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum (previous kernel).*/\1/p' | head -1)
+fall=$(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum (no boot loader).*/\1/p' | head -1)
 rest=$(echo "$order" | tr ',' '\n' | grep -vx -e "$main" -e "$fall" | paste -sd, -)
 efibootmgr -q -o "$main,$fall${rest:+,$rest}"
 
