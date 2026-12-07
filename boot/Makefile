@@ -26,6 +26,8 @@ mkfont: mkfont.c
 chicago.h: mkfont $(FONT)
 	./mkfont $(FONT) $(SIZE) chicago > $@.tmp && mv $@.tmp $@
 
+# (-O, not --target: --target also sets the input format, and binutils 2.47
+# then refuses to read startup.so as ELF)
 # no CFLAGS from outside: firmware code must not get -march or SSE
 startup.o: startup.c chicago.h
 	$(CC) $(EFICFLAGS) -c startup.c -o $@
@@ -37,7 +39,7 @@ startup.so: startup.o
 startup.efi: startup.so
 	objcopy -j .text -j .sdata -j .data -j .dynamic -j .rodata -j .rel \
 		-j .rela -j '.rel.*' -j '.rela.*' -j .areloc -j .reloc \
-		--target efi-app-x86_64 --subsystem=10 startup.so $@
+		-O efi-app-x86_64 --subsystem=10 startup.so $@
 
 install: startup.efi
 	install -Dm644 startup.efi $(DESTDIR)$(PREFIX)/lib/platinum/startup.efi
