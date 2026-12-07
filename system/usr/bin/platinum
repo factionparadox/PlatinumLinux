@@ -36,6 +36,15 @@ help() {
 	    platinum flags <program>  the ones a program understands, on or off
 	    platinum flags edit       change them (then: platinum update)
 
+	  The desktop
+	    platinum wallpaper <picture> [fit|fill|centre|tile]
+	                              put a PNG or JPEG behind the cards (and on
+	                              Discovery's desktop), from now on. fit, the
+	                              usual, shows all of it; fill fills the screen;
+	                              tile repeats it. Or right-click a picture in
+	                              Discovery: Use as Desktop Picture.
+	    platinum wallpaper        back to Platinum's own
+
 	  Finding out
 	    platinum files <program>  every file a program installed
 	    platinum owner <file>     which program a file belongs to
@@ -94,6 +103,13 @@ case "$cmd" in
 			   if [ -n "$f" ]; then echo "$1: $f"; else echo "$1 has no USE flags."; fi
 			   echo "(change them for $1 alone in /etc/platinum/use.d/$1)" ;;
 		esac ;;
+	wallpaper)
+		if [ -z "$1" ]; then
+			rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/platinum/desktop-picture"
+			run platinum-desktop
+		else
+			run platinum-desktop -s -m "${2:-fit}" "$1"
+		fi ;;
 	files) need "$1"; run pkginfo -l "$1" ;;
 	owner) need "$1"; run pkginfo -o "${1#/}" ;;
 	kernel)

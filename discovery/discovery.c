@@ -139,7 +139,7 @@ typedef struct {
 enum { A_NONE, A_EMPTYTRASH };
 enum { M_OPEN = 1, M_INFO, M_RENAME, M_TRASH, M_NEWFOLDER, M_DUP, M_ICONS,
        M_LIST, M_EMPTY, M_PUTAWAY, M_ENCLOSING, M_HIDDEN, M_HOME, M_COPY, M_CUT,
-       M_PASTE };
+       M_PASTE, M_DESKPIC };
 
 enum { D_NONE, D_MOVE, D_RESIZE, D_THUMB, D_BAND, D_PENDING, D_ITEMS };
 
@@ -184,6 +184,10 @@ static Atom xaction, xtype;
 static char xdest[PATH_MAX];
 /* a drag going out to another program */
 static int grabbed, originx, originy, dragoutside;
+/* the desktop picture (platinum-desktop's), shared through _XROOTPMAP_ID */
+static Atom a_rootpmap;
+static Pixmap rootpm;
+static int xerror;
 static Window xcur;
 static int xcuraccept;
 static Atom xcuraction;
@@ -1674,11 +1678,47 @@ drawwin(Win *w)
 	drawgrow(&p);
 }
 
+static int
+ignoreerrors(Display *d, XErrorEvent *e)
+{
+	(void)d;
+	xerror = e->error_code;
+	return 0;
+}
+
+static void
+getrootpm(void)
+{
+	Atom t;
+	int f;
+	unsigned long n, after;
+	unsigned char *d = NULL;
+	rootpm = None;
+	if (XGetWindowProperty(dpy, root, a_rootpmap, 0, 1, False, XA_PIXMAP, &t, &f, &n, &after,
+	                       &d) == Success && d && n)
+		rootpm = *(Pixmap *)d;
+	if (d)
+		XFree(d);
+	needdraw = 1;
+}
+
 static void
 drawdesktop(void)
 {
 	int i;
 	fill(0, 0, W, H, c_desk);
+	if (rootpm) {
+		/* the part of the desktop picture this card covers */
+		XErrorHandler old;
+		XSync(dpy, False);
+		xerror = 0;
+		old = XSetErrorHandler(ignoreerrors);
+		XCopyArea(dpy, rootpm, buf, gc, originx, originy, W, H, 0, 0);
+		XSync(dpy, False);
+		XSetErrorHandler(old);
+		if (xerror)
+			rootpm = None;  /* gone: plain colour until a new one is set */
+	}
 	for (i = 0; i < ndicons; i++) {
 		DIcon *d = &dicons[i];
 		int tw = textw(flabel, d->label) + P(6), lh = flabel->ascent + flabel->descent + P(2);
@@ -3344,6 +3384,9 @@ openmenu(int x, int y, Win *w, int item)
 			menuadd("Duplicate", M_DUP);
 			menuadd("Copy", M_COPY);
 			menuadd("Cut", M_CUT);
+			if (nsel(w) == 1 && (!strncmp(w->e[item].kind, "PNG", 3) ||
+			                     !strncmp(w->e[item].kind, "JPEG", 4)))
+				menuadd("Use as Desktop Picture", M_DESKPIC);
 			menuadd("-", 0);
 			menuadd("Move to Trash", M_TRASH);
 		}
@@ -3452,6 +3495,12 @@ doaction(int act)
 	case M_COPY: copysel(w, 0); break;
 	case M_CUT: copysel(w, 1); break;
 	case M_PASTE: pastehere(w); break;
+	case M_DESKPIC:
+		if (w && i >= 0) {
+			char *argv[] = { "platinum-desktop", "-s", w->e[i].real, NULL };
+			run(argv);
+		}
+		break;
 	}
 	needdraw = 1;
 }
@@ -4100,6 +4149,10 @@ newbuffer(int w, int h)
 	}
 	W = w;
 	H = h;
+	{
+		Window child;
+		XTranslateCoordinates(dpy, win, root, 0, 0, &originx, &originy, &child);
+	}
 	buf = XCreatePixmap(dpy, win, W, H, DefaultDepth(dpy, scr));
 	xd = XftDrawCreate(dpy, buf, visual, cmap);
 	bufpic = XRenderCreatePicture(dpy, buf, XRenderFindVisualFormat(dpy, visual), 0, NULL);
@@ -4175,8 +4228,15 @@ handle(XEvent *ev)
 			needdraw = 1;
 		break;
 	case ConfigureNotify:
+		if (ev->xconfigure.window != win)
+			break;
 		if (ev->xconfigure.width != W || ev->xconfigure.height != H)
 			newbuffer(ev->xconfigure.width, ev->xconfigure.height);
+		else {
+			Window child;
+			XTranslateCoordinates(dpy, win, root, 0, 0, &originx, &originy, &child);
+			needdraw = 1;
+		}
 		break;
 	case ButtonPress:
 		lasttime = ev->xbutton.time;
@@ -4217,7 +4277,9 @@ handle(XEvent *ev)
 		}
 		break;
 	case PropertyNotify:
-		if (ev->xproperty.atom == openatom && ev->xproperty.state == PropertyNewValue)
+		if (ev->xproperty.window == root && ev->xproperty.atom == a_rootpmap)
+			getrootpm();
+		else if (ev->xproperty.atom == openatom && ev->xproperty.state == PropertyNewValue)
 			openrequest();
 		break;
 	case ClientMessage:
@@ -4333,6 +4395,9 @@ main(int argc, char *argv[])
 	a_textplain = XInternAtom(dpy, "text/plain;charset=utf-8", False);
 	a_prop = XInternAtom(dpy, "_DISCOVERY_PASTE", False);
 	a_dndprop = XInternAtom(dpy, "_DISCOVERY_DROP", False);
+	a_rootpmap = XInternAtom(dpy, "_XROOTPMAP_ID", False);
+	XSelectInput(dpy, root, PropertyChangeMask);
+	getrootpm();
 	xdndaware = XInternAtom(dpy, "XdndAware", False);
 	xdndenter = XInternAtom(dpy, "XdndEnter", False);
 	xdndposition = XInternAtom(dpy, "XdndPosition", False);

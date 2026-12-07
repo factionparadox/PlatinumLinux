@@ -22,6 +22,12 @@ desktop.
   drop to and from other programs (XDND), rename in place, Get Info, and
   the shared freedesktop.org Trash with Put Away. Still growing; Thunar
   stays the default until it can do everything Thunar does for you.
+- **platinum-desktop** (ours, `desktop-picture/`) puts a PNG or JPEG behind
+  the cards and on Discovery's desktop: fit (the whole picture, its edges
+  carried out to a screen of another shape), fill, centre or tile.
+  `platinum wallpaper <picture>`, or Use as Desktop Picture in Discovery.
+  The default is "A peek into the system" by diinki, from Linux Retroism
+  (MIT licence, in /usr/share/licenses/linux-retroism).
 - **Spring-loaded cards**: drag anything (a file, a picture from Firefox)
   up onto the menu bar and hold it there: platinum-wm brings up the next
   card, then the next, every second and a half. Move down onto the card you

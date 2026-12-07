@@ -15,12 +15,14 @@ fi
 # join the App Nap group, so platinum-wm can slow down hidden cards
 doas -n /usr/bin/platinum-adopt $$ 2>/dev/null
 
-# the look first (the Mac cursors, the grey desktop), so even the lock
+# the look first (the Mac cursors, the desktop picture), so even the lock
 # screen has it
 xrdb -merge /usr/share/platinum/Xresources
 [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
 setxkbmap "${PLATINUM_XKB_LAYOUT:-gb}"
 xsetroot -solid '#DDDDDD' -cursor_name left_ptr 2>/dev/null
+# the picture (platinum wallpaper chooses it), behind the grey while it loads
+command -v platinum-desktop >/dev/null && platinum-desktop &
 
 # sound: PipeWire, its session manager and the PulseAudio bridge Firefox uses
 if command -v pipewire >/dev/null; then

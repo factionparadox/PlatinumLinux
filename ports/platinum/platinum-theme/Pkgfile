@@ -16,6 +16,10 @@ build() {
 	install -d $PKG/usr/share/themes $PKG/usr/share/icons
 	cp -r gtk_theme/ClassicPlatinumStreamlined $PKG/usr/share/themes/
 	cp -r icon_theme/RetroismIcons $PKG/usr/share/icons/
+	# diinki's "A peek into the system": Platinum's desktop picture
+	install -Dm644 wallpapers/peak_into_the_system.png \
+		$PKG/usr/share/backgrounds/platinum/peek-into-the-system.png
+	install -Dm644 LICENSE $PKG/usr/share/licenses/linux-retroism/LICENSE
 	find $PKG -type d -exec chmod 755 {} +
 	find $PKG -type f -exec chmod 644 {} +
 }
