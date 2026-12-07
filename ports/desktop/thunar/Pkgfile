@@ -1,0 +1,16 @@
+# Depends on: exo libxfce4ui libxfce4util xfconf gtk3 gdk-pixbuf pango libgudev libexif hicolor-icon-theme
+# Description: Thunar, the file manager (the Finder's job)
+# URL: https://docs.xfce.org/xfce/thunar/start
+
+name=thunar
+version=4.20.9
+release=1
+source=(https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.9.tar.bz2)
+
+build() {
+	cd thunar-$version
+	./configure --prefix=/usr --sysconfdir=/etc --disable-static \
+		--disable-introspection --docdir=/usr/share/doc/thunar-$version
+	make
+	make DESTDIR=$PKG install
+}

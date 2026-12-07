@@ -67,7 +67,7 @@ there. Stages, each skipped once done:
 3. **toolchain**: LFS chapters 5–6, as an ordinary user, not root.
 4. **temptools**: LFS chapter 7 in the image, then the packaging tools.
 5. **core**: LFS chapter 8 as ports (`ports/core`).
-6. **desktop**: X, Mesa, GTK, sound, networking, disks, Firefox (`ports/desktop`).
+6. **desktop**: X, Mesa, GTK, sound, networking, disks, Firefox, and the everyday programs: Thunar (files), Mousepad (text), Ristretto (pictures) and MuPDF (PDF and e-books) (`ports/desktop`).
 7. **platinum**: the kernel, the init, the desktop and the look (`ports/platinum`).
 8. **configure**: settings, the live USB's user, the recipes for `platinum update`.
 9. **live**, **iso**: the squashed image, its start-up, and a UEFI ISO that
@@ -126,6 +126,7 @@ flags, `platinum flags edit` changes them.
 | Super+E, Ctrl+Super+H | Home card |
 | Super+Space | search apps and files |
 | Super+T / W / V | terminal / Firefox / mpv |
+| Super+F | Thunar, the file manager |
 | Ctrl+Super+N | Wi-Fi |
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |

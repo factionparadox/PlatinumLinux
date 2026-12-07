@@ -1,0 +1,15 @@
+# Depends on: gtk3 libxfce4ui libxfce4util
+# Description: Xfce's application library (Thunar and Ristretto)
+# URL: https://www.xfce.org
+
+name=exo
+version=4.20.0
+release=1
+source=(https://archive.xfce.org/src/xfce/exo/4.20/exo-4.20.0.tar.bz2)
+
+build() {
+	cd exo-$version
+	./configure --prefix=/usr --sysconfdir=/etc --disable-static
+	make
+	make DESTDIR=$PKG install
+}

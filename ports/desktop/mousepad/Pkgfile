@@ -1,0 +1,17 @@
+# Depends on: gtksourceview4 libxfce4ui gtk3
+# Description: Mousepad, a plain text editor (SimpleText's job)
+# URL: https://docs.xfce.org/apps/mousepad/start
+
+name=mousepad
+version=0.7.0
+release=1
+source=(https://archive.xfce.org/src/apps/mousepad/0.7/mousepad-0.7.0.tar.xz)
+
+build() {
+	cd mousepad-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D gtksourceview4=enabled \
+		-D polkit=disabled -D gspell-plugin=disabled -D shortcuts-plugin=enabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

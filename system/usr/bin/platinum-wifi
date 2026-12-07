@@ -1,6 +1,11 @@
 #!/bin/sh
 # Pick a Wi-Fi network and connect, all in platinummenu.
-iface=wlan0
+# the Wi-Fi card, whatever udev named it
+iface=
+for d in /sys/class/net/*/wireless; do
+	[ -d "$d" ] && { iface=${d%/wireless}; iface=${iface##*/}; break; }
+done
+[ -n "$iface" ] || { platinummenu -p "No Wi-Fi card found" </dev/null >/dev/null; exit 1; }
 w() { wpa_cli -i "$iface" "$@"; }
 note() { platinummenu -p "$1" </dev/null >/dev/null; }
 

@@ -105,8 +105,13 @@ if have dbus-daemon; then
 	dbus-daemon --system
 fi
 have acpid && acpid >/dev/null 2>&1
-if have wpa_supplicant && [ -d /sys/class/net/wlan0 ]; then
-	wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf >/dev/null
+# the Wi-Fi card, whatever udev named it (wlp0s20f3 and the like, not wlan0)
+wifi=
+for d in /sys/class/net/*/wireless; do
+	[ -d "$d" ] && { wifi=${d%/wireless}; wifi=${wifi##*/}; break; }
+done
+if have wpa_supplicant && [ -n "$wifi" ]; then
+	wpa_supplicant -B -i "$wifi" -c /etc/wpa_supplicant/wpa_supplicant.conf >/dev/null
 fi
 have dhcpcd && dhcpcd -q -b
 

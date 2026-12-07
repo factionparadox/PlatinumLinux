@@ -1,0 +1,16 @@
+# Depends on: libexif libxfce4ui libxfce4util xfconf exo gtk3 cairo libx11
+# Description: Ristretto, a picture viewer with a strip of thumbnails
+# URL: https://docs.xfce.org/apps/ristretto/start
+
+name=ristretto
+version=0.14.0
+release=1
+source=(https://archive.xfce.org/src/apps/ristretto/0.14/ristretto-0.14.0.tar.xz)
+
+build() {
+	cd ristretto-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D libx11=enabled
+	ninja
+	DESTDIR=$PKG ninja install
+}

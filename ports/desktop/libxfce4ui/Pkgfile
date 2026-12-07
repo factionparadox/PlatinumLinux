@@ -1,0 +1,16 @@
+# Depends on: gtk3 xfconf libxfce4util libgudev
+# Description: Xfce's GTK widgets and keyboard-shortcut library
+# URL: https://www.xfce.org
+
+name=libxfce4ui
+version=4.20.2
+release=1
+source=(https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2)
+
+build() {
+	cd libxfce4ui-$version
+	./configure --prefix=/usr --sysconfdir=/etc --disable-static \
+		--disable-introspection --disable-vala
+	make
+	make DESTDIR=$PKG install
+}

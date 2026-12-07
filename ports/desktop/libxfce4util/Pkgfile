@@ -1,0 +1,15 @@
+# Depends on: glib
+# Description: Xfce's basic library (Thunar, Mousepad and Ristretto need it)
+# URL: https://www.xfce.org
+
+name=libxfce4util
+version=4.20.1
+release=1
+source=(https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2)
+
+build() {
+	cd libxfce4util-$version
+	./configure --prefix=/usr --disable-static --disable-introspection --disable-vala
+	make
+	make DESTDIR=$PKG install
+}

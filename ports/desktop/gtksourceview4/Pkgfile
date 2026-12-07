@@ -1,0 +1,17 @@
+# Depends on: gtk3 libxml2
+# Description: The text view with syntax colouring that Mousepad is built on
+# URL: https://wiki.gnome.org/Projects/GtkSourceView
+
+name=gtksourceview4
+version=4.8.4
+release=1
+source=(https://download.gnome.org/sources/gtksourceview/4.8/gtksourceview-4.8.4.tar.xz)
+
+build() {
+	cd gtksourceview-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D gir=false -D vapi=false \
+		-D gtk_doc=false -D glade_catalog=false -D install_tests=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

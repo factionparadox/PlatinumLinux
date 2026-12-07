@@ -1,0 +1,15 @@
+# Depends on: libxfce4util glib
+# Description: Where Xfce programs keep their settings (started on demand over D-Bus)
+# URL: https://www.xfce.org
+
+name=xfconf
+version=4.20.0
+release=1
+source=(https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2)
+
+build() {
+	cd xfconf-$version
+	./configure --prefix=/usr --disable-static --disable-introspection --disable-vala
+	make
+	make DESTDIR=$PKG install
+}

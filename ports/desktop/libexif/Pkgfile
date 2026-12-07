@@ -1,0 +1,15 @@
+# Depends on:
+# Description: Reads the EXIF data cameras write into photos (for Ristretto and Thunar)
+# URL: https://libexif.github.io
+
+name=libexif
+version=0.6.26
+release=1
+source=(https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.bz2)
+
+build() {
+	cd libexif-$version
+	./configure --prefix=/usr --disable-static --disable-docs
+	make
+	make DESTDIR=$PKG install
+}
