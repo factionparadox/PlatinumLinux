@@ -1,0 +1,18 @@
+# Depends on: libx11 libxft libxrender libpng fontconfig fonts-platinum platinum-theme
+description="Discovery: Platinum's file manager, after the Mac OS 9 Finder. Spatial folder windows on a desktop, and the Trash"
+url="https://github.com/factionparadox/PlatinumLinux"
+packager="Platinum Linux"
+maintainer="Platinum Linux"
+
+name=discovery
+version=0.1
+release=1
+source=()
+PKGMK_GROUPS=()
+
+build() {
+	cp -r ${PLATINUM:-/platinum}/discovery discovery && cd discovery
+	make clean >/dev/null 2>&1 || true
+	make CFLAGS="$CFLAGS"
+	make DESTDIR=$PKG PREFIX=/usr install
+}

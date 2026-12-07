@@ -14,6 +14,12 @@ desktop.
 - **USE flags**: one line in `/etc/platinum/use` turns features on (word)
   or off (-word) for every program; `/etc/platinum/use.d/<program>` for
   one. A changed flag recompiles only what uses it.
+- **Discovery** (ours, `discovery/`) is a file manager after the Mac OS 9
+  Finder: one card holding a desktop, with spatial folder windows that
+  remember where they were, icon and list views, drag to move (copy to
+  another disk, or with Alt), rename in place, Get Info, and the shared
+  freedesktop.org Trash with Put Away. Still growing; Thunar stays the
+  default until it can do everything Thunar does for you.
 - **ptpkg** (ours) is the package manager: CRUX's ports and tools with
   dependencies worked out for you. Each Pkgfile's first line says what it
   needs (`# Depends on: glib libx11`, as in CRUX); `ptpkg install mpv`
@@ -127,6 +133,7 @@ flags, `platinum flags edit` changes them.
 | Super+Space | search apps and files |
 | Super+T / W / V | terminal / Firefox / mpv |
 | Super+F | Thunar, the file manager |
+| Super+D | Discovery, Platinum's own Finder (in progress) |
 | Ctrl+Super+N | Wi-Fi |
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |

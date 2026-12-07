@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Discovery
+GenericName=File Manager
+Comment=Browse your files, Mac OS 9 style
+Exec=discovery %f
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;
