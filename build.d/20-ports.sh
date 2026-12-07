@@ -58,6 +58,8 @@ build_tier() {
 	shift
 	mount_chroot "$ROOTFS"
 	mkdir -p "$WORK/packages"
+	# the newest pkgmk from this repository, even before its port is built
+	install -m755 "$REPO/tools/pkgmk" "$ROOTFS/usr/bin/pkgmk"
 	if [ $# -gt 0 ]; then ports=("$@"); else mapfile -t ports < <(ports_list "$tier"); fi
 	for p in "${ports[@]}"; do
 		[ -f "$REPO/ports/$tier/$p/Pkgfile" ] || die "no port called $p in ports/$tier"
