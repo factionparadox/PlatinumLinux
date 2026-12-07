@@ -4,7 +4,7 @@
 
 name=linux-firmware
 version=20261124
-release=1
+release=2
 source=(https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz)
 nostrip=1
 
@@ -21,4 +21,13 @@ build() {
 	cp -a WHENCE LICENCE.* LICENSE.* $f/ 2>/dev/null || true
 	# linux-firmware keeps some as links to the real file
 	find $f -xtype l -delete
+	# compressed: the kernel reads .zst firmware itself (FW_LOADER_COMPRESS_ZSTD)
+	cd $f
+	find . -type f ! -name WHENCE ! -name 'LICEN*' ! -name 'regulatory.db*' \
+		-exec zstd -q -19 -T0 --rm {} +
+	find . -type l | while read -r l; do
+		[ -d "$l" ] && continue
+		t=$(readlink "$l"); rm "$l"; ln -s "$t.zst" "$l.zst"
+	done
+	find . -xtype l -delete
 }

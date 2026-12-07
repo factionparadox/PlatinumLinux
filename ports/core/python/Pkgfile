@@ -3,7 +3,7 @@
 
 name=python
 version=3.14.7
-release=1
+release=2
 source=(https://www.python.org/ftp/python/3.14.7/Python-3.14.7.tar.xz
         https://www.linuxfromscratch.org/patches/lfs/13.1/Python-3.14.7-openssl_4-1.patch)
 
@@ -21,4 +21,6 @@ build() {
 		disable-pip-version-check = true
 	EOF
 	ln -sf python3 $PKG/usr/bin/python
+	# Python's own test suite: 160 MB nothing runs
+	rm -rf $PKG/usr/lib/python3.*/test $PKG/usr/lib/python3.*/idlelib/idle_test
 }

@@ -7,6 +7,11 @@ stage_configure() {
 	mount_chroot "$ROOTFS"
 	in_chroot "pkginfo -i | grep -q '^platinum-base '" || die "run the platinum stage first"
 
+	# LFS's last step: the temporary cross-compiler from building the
+	# toolchain (1.2 GB, owned by no package)
+	info "clearing out the temporary toolchain"
+	in_chroot "find /usr -depth -name 'x86_64-lfs-linux-gnu*' -exec rm -rf {} +; rm -rf /tools"
+
 	info "settings"
 	cat > "$ROOTFS/etc/platinum.conf" <<-EOF2
 	# Platinum Linux settings (the installer writes your own)
