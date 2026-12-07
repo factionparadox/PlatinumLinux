@@ -1,3 +1,4 @@
+# Depends on: freetype
 # Description: Finds and configures fonts
 # URL: https://www.freedesktop.org/wiki/Software/fontconfig/
 

@@ -1,3 +1,4 @@
+# Depends on:
 # Description: GLib (for GTK, PipeWire, mc)
 # URL: https://gitlab.gnome.org/GNOME/glib
 

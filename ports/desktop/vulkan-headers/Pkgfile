@@ -1,3 +1,4 @@
+# Depends on: cmake
 # Description: Vulkan's C headers (libplacebo includes them even with Vulkan off)
 # URL: https://github.com/KhronosGroup/Vulkan-Headers
 

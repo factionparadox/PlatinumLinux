@@ -1,3 +1,4 @@
+# Depends on: fontconfig
 # Description: DejaVu fonts (the fallback for everything ChicagoFLF doesn't cover)
 # URL: https://dejavu-fonts.github.io
 

@@ -1,3 +1,4 @@
+# Depends on:
 # Description: The certificate authorities that HTTPS trusts (Mozilla's list, as curl publishes it)
 # URL: https://curl.se/docs/caextract.html
 

@@ -1,3 +1,4 @@
+# Depends on: libxi libxrandr libxinerama
 # Description: X program: xinput
 # URL: https://www.x.org
 

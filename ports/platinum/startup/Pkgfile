@@ -1,3 +1,4 @@
+# Depends on: freetype fonts-platinum
 description="Startup: Platinum's boot loader. A Platinum window listing the kernels, saying what it loads and with which options"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

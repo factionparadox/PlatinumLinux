@@ -1,3 +1,4 @@
+# Depends on: libevent
 # Description: Terminal multiplexer (the Home card)
 # URL: https://github.com/tmux/tmux
 

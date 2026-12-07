@@ -1,3 +1,4 @@
+# Depends on: libx11 libxft libxinerama fontconfig
 description="platinum-wm: Platinum's window manager. Full-screen cards in stacks, under a menu bar"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

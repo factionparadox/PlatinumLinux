@@ -1,3 +1,4 @@
+# Depends on: libgudev libusb glib
 # Description: Battery information
 # URL: https://upower.freedesktop.org
 

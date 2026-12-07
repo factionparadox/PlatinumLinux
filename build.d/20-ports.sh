@@ -12,14 +12,15 @@
 ports_list() { grep -v '^\s*#' "$REPO/ports/$1/ORDER" | grep -v '^\s*$'; }
 
 # a hash of everything a port is built from: its folder, the folders of
-# this repo named in its FROM file, and its USE flags
+# this repo named in its FROM file, and its USE flags. "# Depends on:" lines
+# are left out: who needs whom changes the order, not what's compiled.
 port_stamp() {
 	local tier=$1 p=$2 dirs=("$REPO/ports/$1/$2") d fl
 	if [ -f "$REPO/ports/$tier/$p/FROM" ]; then
 		while read -r d; do [ -n "$d" ] && dirs+=("$REPO/$d"); done < "$REPO/ports/$tier/$p/FROM"
 	fi
 	fl=$(in_chroot "pkgmk -F /platinum/ports/$tier/$p")
-	{ find "${dirs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 cat; echo "$fl"; } | sha256sum | cut -c1-16
+	{ find "${dirs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 cat | LC_ALL=C sed '/^# Depends on:/d'; echo "$fl"; } | sha256sum | cut -c1-16
 }
 
 # the port's sources, downloaded here (the image has no network tools

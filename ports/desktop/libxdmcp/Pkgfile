@@ -1,3 +1,4 @@
+# Depends on: xorgproto
 # Description: X display manager protocol library
 # URL: https://www.x.org
 

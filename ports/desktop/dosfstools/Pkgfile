@@ -1,3 +1,4 @@
+# Depends on:
 # Description: FAT file system tools (for the EFI partition)
 # URL: https://github.com/dosfstools/dosfstools
 

@@ -1,3 +1,4 @@
+# Depends on: glad vulkan-headers
 # Description: Video rendering (for mpv)
 # URL: https://code.videolan.org/videolan/libplacebo
 

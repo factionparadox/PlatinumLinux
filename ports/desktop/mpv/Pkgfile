@@ -1,3 +1,4 @@
+# Depends on: ffmpeg libass libplacebo luajit mesa alsa-lib pulseaudio pipewire libx11 libxext libxinerama libxrandr libxscrnsaver libxpresent libva
 description="mpv, the video and music player (NuTyX carries none)"
 url="https://mpv.io"
 packager="Platinum Linux"

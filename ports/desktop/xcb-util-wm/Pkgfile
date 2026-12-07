@@ -1,3 +1,4 @@
+# Depends on: libxcb
 # Description: XCB utility library: xcb-util-wm
 # URL: https://www.x.org
 

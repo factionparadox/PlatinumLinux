@@ -1,3 +1,4 @@
+# Depends on: freetype fribidi harfbuzz fontconfig
 # Description: Subtitle rendering (for mpv)
 # URL: https://github.com/libass/libass
 

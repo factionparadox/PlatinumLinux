@@ -1,3 +1,4 @@
+# Depends on: libburn libisofs
 # Description: xorriso, which makes the ISO
 # URL: https://dev.lovelyhq.com/libburnia
 

@@ -1,3 +1,4 @@
+# Depends on: nasm dav1d libass freetype fontconfig fribidi harfbuzz opus libvorbis libva libdrm alsa-lib pulseaudio libx11 libxcb
 # Description: Audio and video codecs (decoding, for mpv)
 # URL: https://ffmpeg.org
 

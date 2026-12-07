@@ -1,3 +1,4 @@
+# Depends on: at-spi2-core gdk-pixbuf pango cairo libepoxy libxi libxinerama libxrandr libxcursor libxcomposite libxdamage libxfixes hicolor-icon-theme shared-mime-info
 # Description: GTK 3 (Firefox draws its windows with it)
 # URL: https://www.gtk.org
 

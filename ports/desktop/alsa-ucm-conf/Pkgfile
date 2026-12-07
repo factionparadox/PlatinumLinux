@@ -1,3 +1,4 @@
+# Depends on: alsa-lib
 description="ALSA's sound profiles: which speaker, microphone and headphone socket is which on laptops like this one"
 url="https://github.com/alsa-project/alsa-ucm-conf"
 packager="Platinum Linux"

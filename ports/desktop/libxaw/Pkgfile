@@ -1,3 +1,4 @@
+# Depends on: libxmu libxpm
 # Description: X library: libXaw
 # URL: https://www.x.org
 

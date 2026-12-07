@@ -1,3 +1,4 @@
+# Depends on: libdrm libx11 libxext libxfixes libxshmfence libxxf86vm libxrandr libxdamage xcb-util-keysyms mako pyyaml llvm libclc spirv-llvm-translator
 # Description: OpenGL for the Intel graphics (iris), with llvmpipe as the software fallback
 # URL: https://mesa3d.org
 

@@ -1,3 +1,4 @@
+# Depends on: xcb-util
 # Description: XCB utility library: xcb-util-image
 # URL: https://www.x.org
 

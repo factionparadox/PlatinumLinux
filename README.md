@@ -14,8 +14,14 @@ desktop.
 - **USE flags**: one line in `/etc/platinum/use` turns features on (word)
   or off (-word) for every program; `/etc/platinum/use.d/<program>` for
   one. A changed flag recompiles only what uses it.
-- **pkgmk** (ours) compiles a port into a package; **pkgadd/pkgrm/pkginfo**
-  (from CRUX) install, remove and list them.
+- **porter** (ours) is the package manager: CRUX's ports and tools with
+  dependencies worked out for you. Each Pkgfile's first line says what it
+  needs (`# Depends on: glib libx11`, as in CRUX); `porter install mpv`
+  compiles whatever mpv needs that's missing, in order, then mpv.
+  `porter remove` won't take away something another program needs, and
+  `porter orphans` lists what nothing needs any more. Underneath, **pkgmk**
+  (ours) compiles a port into a package and **pkgadd/pkgrm/pkginfo** (from
+  CRUX) install, remove and list them.
 - **platinum-init**: our own init in C. It runs one boot script, keeps the
   desktop running on the first console, and shuts down cleanly. No systemd,
   no OpenRC; udev is taken from systemd's source on its own.

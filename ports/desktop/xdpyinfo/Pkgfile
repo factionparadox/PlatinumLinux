@@ -1,3 +1,4 @@
+# Depends on: libx11 libxext libxi libxrandr libxinerama
 # Description: X program: xdpyinfo
 # URL: https://www.x.org
 

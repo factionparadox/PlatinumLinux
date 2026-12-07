@@ -1,3 +1,4 @@
+# Depends on: spirv-headers
 # Description: SPIR-V tools
 # URL: https://github.com/KhronosGroup/SPIRV-Tools
 

@@ -1,3 +1,4 @@
+# Depends on: xorgproto
 # Description: X authorisation library
 # URL: https://www.x.org
 

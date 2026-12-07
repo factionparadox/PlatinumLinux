@@ -1,3 +1,4 @@
+# Depends on: libxfixes
 # Description: X library: libXdamage
 # URL: https://www.x.org
 

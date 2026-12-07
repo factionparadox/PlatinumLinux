@@ -1,3 +1,4 @@
+# Depends on: imlib2 libxcomposite libxfixes
 # Description: Screenshots
 # URL: https://github.com/resurrecting-open-source-projects/scrot
 

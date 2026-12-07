@@ -1,3 +1,4 @@
+# Depends on: freetype
 # Description: Boot loader (only for the live USB's menu; installed systems boot straight from the firmware)
 # URL: https://www.gnu.org/software/grub/
 

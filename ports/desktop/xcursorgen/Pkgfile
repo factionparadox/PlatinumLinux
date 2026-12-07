@@ -1,3 +1,4 @@
+# Depends on: libxcursor libpng
 # Description: X program: xcursorgen
 # URL: https://www.x.org
 

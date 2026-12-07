@@ -1,3 +1,4 @@
+# Depends on: xorgproto
 # Description: X library: libxshmfence
 # URL: https://www.x.org
 

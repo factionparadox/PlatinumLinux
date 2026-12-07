@@ -1,3 +1,4 @@
+# Depends on: libsm libx11
 # Description: X library: libXt
 # URL: https://www.x.org
 

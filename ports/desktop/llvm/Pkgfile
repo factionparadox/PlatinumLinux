@@ -1,3 +1,4 @@
+# Depends on: cmake libxml2
 # Description: LLVM and Clang (Mesa's Intel driver needs them to compile its shaders)
 # URL: https://llvm.org
 

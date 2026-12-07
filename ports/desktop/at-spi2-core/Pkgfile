@@ -1,3 +1,4 @@
+# Depends on: glib libx11 libxtst libxi
 # Description: Accessibility (GTK needs it)
 # URL: https://gitlab.gnome.org/GNOME/at-spi2-core
 

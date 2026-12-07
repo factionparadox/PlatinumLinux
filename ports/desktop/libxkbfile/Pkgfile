@@ -1,3 +1,4 @@
+# Depends on: libx11
 # Description: X library: libxkbfile
 # URL: https://www.x.org
 

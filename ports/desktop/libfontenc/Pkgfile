@@ -1,3 +1,4 @@
+# Depends on: xorgproto
 # Description: X library: libfontenc
 # URL: https://www.x.org
 

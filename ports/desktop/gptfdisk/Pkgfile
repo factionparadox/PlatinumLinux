@@ -1,3 +1,4 @@
+# Depends on: popt
 # Description: GPT partitioning (sgdisk, gdisk)
 # URL: https://www.rodsbooks.com/gdisk/
 

@@ -1,3 +1,4 @@
+# Depends on: glib libxcb xcb-util
 description="Starts the lock screen when the screen blanks or the laptop goes to sleep"
 url="https://bitbucket.org/raymonad/xss-lock"
 packager="Platinum Linux"

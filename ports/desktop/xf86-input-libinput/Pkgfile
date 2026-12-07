@@ -1,3 +1,4 @@
+# Depends on: xorg-server libinput
 # Description: libinput for X
 # URL: https://www.x.org
 

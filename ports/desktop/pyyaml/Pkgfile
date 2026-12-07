@@ -1,3 +1,4 @@
+# Depends on: libyaml
 # Description: Python YAML (for Mesa)
 # URL: https://pyyaml.org
 

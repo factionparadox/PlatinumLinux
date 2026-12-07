@@ -1,3 +1,4 @@
+# Depends on:
 description="The CachyOS kernel (BORE scheduler), cut down to the Framework 13 Pro and what plugs into it"
 url="https://github.com/CachyOS/linux"
 packager="Platinum Linux"

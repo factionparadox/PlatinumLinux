@@ -1,3 +1,4 @@
+# Depends on: libxrandr
 # Description: X program: xrandr
 # URL: https://www.x.org
 

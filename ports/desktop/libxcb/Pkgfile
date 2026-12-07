@@ -1,3 +1,4 @@
+# Depends on: libxau libxdmcp xcb-proto
 # Description: X protocol C binding
 # URL: https://xcb.freedesktop.org
 

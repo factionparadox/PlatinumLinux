@@ -1,3 +1,4 @@
+# Depends on: libaio
 # Description: Device mapper (for encrypted disks) and LVM
 # URL: https://sourceware.org/lvm2/
 

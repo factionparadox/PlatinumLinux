@@ -1,3 +1,4 @@
+# Depends on: libxext libxfixes
 # Description: X library: libXi
 # URL: https://www.x.org
 

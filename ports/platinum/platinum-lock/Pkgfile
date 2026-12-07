@@ -1,3 +1,4 @@
+# Depends on: libx11 libxext libxrandr
 description="platinum-lock: Platinum's lock screen, an OS 9-style password dialog"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

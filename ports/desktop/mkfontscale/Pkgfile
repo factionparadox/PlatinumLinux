@@ -1,3 +1,4 @@
+# Depends on: libfontenc freetype
 # Description: X program: mkfontscale
 # URL: https://www.x.org
 

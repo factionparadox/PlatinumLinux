@@ -1,3 +1,4 @@
+# Depends on: libxrender libxfixes
 # Description: X library: libXcursor
 # URL: https://www.x.org
 

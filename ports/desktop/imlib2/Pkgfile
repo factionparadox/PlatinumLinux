@@ -1,3 +1,4 @@
+# Depends on: libx11 libxext freetype libpng libjpeg-turbo giflib
 # Description: Image library (screenshots, the wallpaper)
 # URL: https://docs.enlightenment.org/api/imlib2/html/
 

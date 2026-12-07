@@ -1,3 +1,4 @@
+# Depends on: alsa-lib libsndfile pulseaudio
 # Description: Sound (and the PulseAudio and ALSA bridges)
 # URL: https://pipewire.org
 

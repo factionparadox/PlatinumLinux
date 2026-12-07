@@ -1,3 +1,4 @@
+# Depends on: libx11 xauth
 # Description: startx
 # URL: https://www.x.org
 

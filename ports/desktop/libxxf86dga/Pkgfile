@@ -1,3 +1,4 @@
+# Depends on: libxext
 # Description: X library: libXxf86dga
 # URL: https://www.x.org
 

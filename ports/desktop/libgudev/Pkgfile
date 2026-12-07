@@ -1,3 +1,4 @@
+# Depends on: glib
 # Description: GLib wrapper for udev (for upower)
 # URL: https://gitlab.gnome.org/GNOME/libgudev
 

@@ -1,3 +1,4 @@
+# Depends on: cmake
 # Description: JSON library (for cryptsetup)
 # URL: https://github.com/json-c/json-c
 

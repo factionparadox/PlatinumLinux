@@ -1,3 +1,4 @@
+# Depends on:
 description="Platinum Linux itself: its scripts and settings, the session, power policy, the platinum helper"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

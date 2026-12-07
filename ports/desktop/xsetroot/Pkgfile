@@ -1,3 +1,4 @@
+# Depends on: libxmu libxcursor xbitmaps
 # Description: X program: xsetroot
 # URL: https://www.x.org
 

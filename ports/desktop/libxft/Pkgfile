@@ -1,3 +1,4 @@
+# Depends on: libxrender fontconfig freetype
 # Description: X library: libXft
 # URL: https://www.x.org
 

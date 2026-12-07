@@ -1,3 +1,4 @@
+# Depends on: glib freetype
 # Description: Text shaping
 # URL: https://harfbuzz.github.io
 

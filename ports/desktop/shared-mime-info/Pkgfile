@@ -1,3 +1,4 @@
+# Depends on: glib libxml2
 # Description: File type database
 # URL: https://gitlab.freedesktop.org/xdg/shared-mime-info
 

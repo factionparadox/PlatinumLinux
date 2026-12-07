@@ -1,3 +1,4 @@
+# Depends on: libx11 libxft libxinerama
 description="platinummenu: Platinum's menu and search, reworked from suckless dmenu"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

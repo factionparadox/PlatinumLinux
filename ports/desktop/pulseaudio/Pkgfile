@@ -1,3 +1,4 @@
+# Depends on: libsndfile alsa-lib glib libx11 libice libsm libxtst
 # Description: The PulseAudio client library only (Firefox talks to PipeWire through it)
 # URL: https://www.freedesktop.org/wiki/Software/PulseAudio/
 

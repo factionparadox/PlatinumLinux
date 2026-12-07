@@ -1,3 +1,4 @@
+# Depends on: libxkbfile
 # Description: X program: xkbcomp
 # URL: https://www.x.org
 

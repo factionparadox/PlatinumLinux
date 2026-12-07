@@ -1,3 +1,4 @@
+# Depends on: curl libuv
 # Description: The CMake build system
 # URL: https://cmake.org
 

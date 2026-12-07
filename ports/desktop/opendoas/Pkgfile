@@ -1,3 +1,4 @@
+# Depends on:
 description="doas: run a command as root (OpenBSD's, ported); Platinum's sudo"
 url="https://github.com/Duncaen/OpenDoas"
 packager="Platinum Linux"

@@ -1,0 +1,291 @@
+#!/bin/bash
+# porter: Platinum's package manager. CRUX's way of doing things (a port is
+# a folder with a Pkgfile; pkgmk compiles it, pkgadd/pkgrm/pkginfo install,
+# remove and list), plus what CRUX leaves to you: working out what a
+# program needs and building that first.
+#
+# A Pkgfile says what it needs on its first line, as CRUX's do:
+#     # Depends on: glib libx11 pango
+# Core programs (ports/core) are always there and never listed.
+#
+#   porter install NAME...    compile NAME and anything it needs that's missing
+#   porter remove NAME...     uninstall; refuses while something else needs it
+#   porter update [-n]        compile every port whose recipe or USE flags
+#                             changed, needs first (-n: only say which)
+#   porter build NAME...      compile these again, changed or not
+#   porter depends NAME       everything NAME needs, in the order it's built
+#   porter dependents NAME    installed programs that need NAME
+#   porter orphans            installed only for something since removed
+#   porter list               installed ports: base, added (yours) or needed
+#   porter info NAME          version, needs, needed by, USE flags
+#   porter check              every port's needs exist and don't go in circles
+#
+# State, all plain text:
+#   /var/lib/platinum/added     ports you installed yourself
+#   /var/lib/platinum/removed   base ports you removed (update leaves them out)
+#   /var/lib/platinum/stamps/   what each installed port was compiled from
+#   /var/lib/pkg/db             pkgadd's own list of installed files
+set -o pipefail
+REPO=${PLATINUM_REPO:-/usr/src/platinum}
+LIB=/var/lib/platinum
+STAMPS=$LIB/stamps
+OUT=/var/cache/platinum/packages
+TIERS="core desktop platinum"
+
+b() { printf '\033[1m%s\033[0m\n' "$*"; }
+say() { printf '%s\n' "$*"; }
+die() { printf 'porter: %s\n' "$*" >&2; exit 1; }
+needroot() { [ "$(id -u)" = 0 ] || exec doas "$0" "$@"; }
+
+# ------------------------------------------------------------ the ports
+
+declare -A TIER DEPS INSTALLED
+load() {
+	local t p f
+	for t in $TIERS; do
+		for f in "$REPO"/ports/$t/*/Pkgfile; do
+			[ -f "$f" ] || continue
+			p=${f%/Pkgfile}; p=${p##*/}
+			TIER[$p]=$t
+			if [ "$t" != core ]; then
+				DEPS[$p]=$(sed -n '1,10{s/^# Depends on:[[:space:]]*//p}' "$f" | head -n1 | tr ',' ' ')
+			fi
+		done
+	done
+	while read -r p _; do INSTALLED[$p]=1; done < <(pkginfo -i 2>/dev/null)
+}
+exists() { [ -n "${TIER[$1]}" ]; }
+installed() { [ -n "${INSTALLED[$1]}" ]; }
+listed() { [ -f "$2" ] && grep -qxF "$1" "$2"; }
+
+# ports in a tier's ORDER: Platinum's base system
+base_ports() {
+	local t
+	for t in $TIERS; do grep -v '^[[:space:]]*#' "$REPO/ports/$t/ORDER" | grep -v '^[[:space:]]*$'; done
+}
+
+# resolve NAME...: prints NAME and everything it needs, needs first, each
+# once. Core ports are left out (always there). Stops on a loop.
+declare -A SEEN ONPATH
+RESOLVED=()
+visit() {
+	local p=$1 d
+	exists "$p" || die "$2 needs $p, and there's no recipe called $p"
+	[ "${TIER[$p]}" = core ] && return 0
+	[ -n "${SEEN[$p]}" ] && return 0
+	[ -n "${ONPATH[$p]}" ] && die "$p needs itself, through: ${!ONPATH[*]}"
+	ONPATH[$p]=1
+	for d in ${DEPS[$p]}; do visit "$d" "$p"; done
+	unset "ONPATH[$p]"
+	SEEN[$p]=1
+	RESOLVED+=("$p")
+}
+resolve() {
+	local p
+	SEEN=(); ONPATH=(); RESOLVED=()
+	for p in "$@"; do visit "$p" "you"; done
+}
+
+# dependents NAME: installed ports whose Depends on line names NAME
+dependents() {
+	local p d
+	for p in "${!INSTALLED[@]}"; do
+		for d in ${DEPS[$p]}; do [ "$d" = "$1" ] && { say "$p"; break; }; done
+	done | sort
+}
+
+# ------------------------------------------------------------ compiling
+
+# the same hash ./build keeps: the port's folder, the folders named in its
+# FROM file, and its USE flags ("# Depends on:" lines left out)
+stamp() {
+	local p=$1 t=${TIER[$1]} dirs d fl
+	dirs=("$REPO/ports/$t/$p")
+	fl=$(pkgmk -F "$REPO/ports/$t/$p")
+	if [ -f "$REPO/ports/$t/$p/FROM" ]; then
+		while read -r d; do [ -n "$d" ] && dirs+=("$REPO/$d"); done < "$REPO/ports/$t/$p/FROM"
+	fi
+	{ find "${dirs[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 cat | LC_ALL=C sed '/^# Depends on:/d'
+	  echo "$fl"; } | sha256sum | cut -c1-16
+}
+current() { installed "$1" && [ "$(cat "$STAMPS/$1" 2>/dev/null)" = "$(stamp "$1")" ]; }
+
+build_one() {
+	local p=$1 t=${TIER[$1]} st f s
+	st=$(stamp "$p")
+	b "compiling $p"
+	mkdir -p "$STAMPS" "$OUT" /var/cache/platinum/sources
+	rm -f "$OUT/$p"#*
+	PLATINUM=$REPO pkgmk -o "$OUT" "$REPO/ports/$t/$p" || die "$p didn't build (nothing was changed)"
+	f=$(ls "$OUT/$p"#*.pkg.tar.* | head -n1)
+	if installed "$p"; then pkgadd -u "$f"; else pkgadd "$f"; fi || die "couldn't install $p"
+	for s in "$REPO/ports/$t/$p/post-install" "$REPO/ports/$t/$p/$p.post-install"; do
+		[ -f "$s" ] && bash "$s"
+	done
+	echo "$st" > "$STAMPS/$p"
+	INSTALLED[$p]=1
+	# installed again, so no longer one you removed
+	[ -f "$LIB/removed" ] && sed -i "/^$p\$/d" "$LIB/removed"
+	true
+}
+
+# ------------------------------------------------------------ jobs
+
+cmd=${1:-help}; [ $# -gt 0 ] && shift
+case $cmd in
+install|add)
+	[ $# -gt 0 ] || die "usage: porter install NAME..."
+	needroot install "$@"
+	load
+	for p in "$@"; do exists "$p" || die "there's no recipe called $p (porter search finds them)"; done
+	resolve "$@"
+	todo=()
+	for p in "${RESOLVED[@]}"; do current "$p" || todo+=("$p"); done
+	if [ ${#todo[@]} -eq 0 ]; then
+		say "$* already installed and up to date."
+	else
+		b "To compile, in this order:"
+		for p in "${todo[@]}"; do
+			case " $* " in *" $p "*) say "  $p" ;; *) say "  $p (needed)" ;; esac
+		done
+		for p in "${todo[@]}"; do build_one "$p"; done
+	fi
+	mkdir -p "$LIB"
+	for p in "$@"; do
+		listed "$p" "$LIB/added" || echo "$p" >> "$LIB/added"
+		[ -f "$LIB/removed" ] && sed -i "/^$p\$/d" "$LIB/removed"
+	done
+	true
+	;;
+remove|uninstall)
+	force=; [ "$1" = -f ] && { force=1; shift; }
+	[ $# -gt 0 ] || die "usage: porter remove [-f] NAME..."
+	needroot remove ${force:+-f} "$@"
+	load
+	for p in "$@"; do
+		installed "$p" || die "$p isn't installed"
+		[ "${TIER[$p]}" = core ] && [ -z "$force" ] && die "$p is part of the core system; porter won't remove it"
+		users=$(dependents "$p" | grep -vxF -f <(printf '%s\n' "$@") | tr '\n' ' ')
+		if [ -n "$users" ] && [ -z "$force" ]; then
+			die "$p is needed by: $users(remove those first, or porter remove -f)"
+		fi
+	done
+	for p in "$@"; do
+		b "removing $p"
+		pkgrm "$p" || die "pkgrm couldn't remove $p"
+		unset "INSTALLED[$p]"
+		rm -f "$STAMPS/$p"
+		[ -f "$LIB/added" ] && sed -i "/^$p\$/d" "$LIB/added"
+		if grep -qxF "$p" <(base_ports); then
+			listed "$p" "$LIB/removed" || echo "$p" >> "$LIB/removed"
+		fi
+	done
+	o=$("$0" orphans)
+	[ -n "$o" ] && { say "Nothing needs these any more (porter remove them if you like):"; say "$o" | sed 's/^/  /'; }
+	true
+	;;
+update)
+	dry=; [ "$1" = -n ] || [ "$1" = --dry-run ] && dry=1
+	[ -n "$dry" ] || needroot update
+	load
+	# base ports (less those you removed) and yours, with what they need
+	want=()
+	while read -r p; do listed "$p" "$LIB/removed" || want+=("$p"); done < <(base_ports)
+	[ -f "$LIB/added" ] && while read -r p; do [ -n "$p" ] && exists "$p" && want+=("$p"); done < "$LIB/added"
+	# core first, in its own order: the rest stands on it
+	todo=()
+	for p in "${want[@]}"; do [ "${TIER[$p]}" = core ] && ! current "$p" && todo+=("$p"); done
+	resolve "${want[@]}"
+	for p in "${RESOLVED[@]}"; do current "$p" || todo+=("$p"); done
+	if [ ${#todo[@]} -eq 0 ]; then say "Everything is up to date."; exit 0; fi
+	if [ -n "$dry" ]; then printf '  %s\n' "${todo[@]}"; exit 0; fi
+	for p in "${todo[@]}"; do build_one "$p"; done
+	;;
+build|rebuild)
+	[ $# -gt 0 ] || die "usage: porter build NAME..."
+	needroot build "$@"
+	load
+	for p in "$@"; do exists "$p" || die "there's no recipe called $p"; done
+	for p in "$@"; do build_one "$p"; done
+	;;
+depends|deps)
+	[ $# -eq 1 ] || die "usage: porter depends NAME"
+	load
+	exists "$1" || die "there's no recipe called $1"
+	resolve "$1"
+	for p in "${RESOLVED[@]}"; do
+		[ "$p" = "$1" ] && continue
+		if installed "$p"; then say "  $p"; else say "  $p (not installed)"; fi
+	done
+	;;
+dependents|rdeps)
+	[ $# -eq 1 ] || die "usage: porter dependents NAME"
+	load
+	dependents "$1" | sed 's/^/  /'
+	;;
+orphans)
+	load
+	declare -A keep
+	while read -r p; do keep[$p]=1; done < <(base_ports; cat "$LIB/added" 2>/dev/null)
+	# what everything kept needs, all the way down
+	resolve $(for p in "${!keep[@]}"; do installed "$p" && exists "$p" && echo "$p"; done)
+	for p in "${RESOLVED[@]}"; do keep[$p]=1; done
+	for p in "${!INSTALLED[@]}"; do
+		exists "$p" || continue
+		[ "${TIER[$p]}" = core ] && continue
+		[ -n "${keep[$p]}" ] || say "$p"
+	done | sort
+	;;
+list)
+	load
+	declare -A base
+	while read -r p; do base[$p]=1; done < <(base_ports)
+	pkginfo -i | while read -r p v; do
+		if listed "$p" "$LIB/added"; then w=added
+		elif [ -n "${base[$p]}" ]; then w=base
+		elif exists "$p"; then w=needed
+		else w="no recipe"; fi
+		printf '  %-26s %-22s %s\n' "$p" "$v" "$w"
+	done
+	;;
+info)
+	[ $# -eq 1 ] || die "usage: porter info NAME"
+	load
+	exists "$1" || die "there's no recipe called $1"
+	d="$REPO/ports/${TIER[$1]}/$1"
+	desc=$(sed -n 's/^description="\(.*\)"$/\1/p; s/^# Description:[[:space:]]*//p' "$d/Pkgfile" | head -n1)
+	ver=$(sed -n 's/^version=//p' "$d/Pkgfile" | head -n1)
+	b "$1 $ver"
+	say "  $desc"
+	say "  recipe:     $d"
+	say "  installed:  $(pkginfo -i | awk -v n="$1" '$1 == n { print $2 }')"
+	say "  needs:      ${DEPS[$1]:-(only the core system)}"
+	say "  needed by:  $(dependents "$1" | tr '\n' ' ')"
+	say "  USE flags:  $(pkgmk -F "$d")"
+	;;
+search)
+	[ $# -eq 1 ] || die "usage: porter search WORD"
+	for f in "$REPO"/ports/*/*/Pkgfile; do
+		p=${f%/Pkgfile}; p=${p##*/}
+		desc=$(sed -n 's/^description="\(.*\)"$/\1/p' "$f" | head -n1)
+		printf '%s\t%s\n' "$p" "$desc"
+	done | grep -i -- "$1" | sort | awk -F'\t' '{ printf "  %-22s %s\n", $1, $2 }'
+	;;
+check)
+	load
+	bad=0
+	for p in "${!DEPS[@]}"; do
+		for d in ${DEPS[$p]}; do
+			exists "$d" || { say "$p needs $d, which has no recipe"; bad=1; }
+		done
+	done
+	[ $bad = 0 ] || exit 1
+	resolve "${!DEPS[@]}" && say "${#RESOLVED[@]} ports, every need found, no loops."
+	;;
+help|-h|--help)
+	sed -n '2,/^set -o/{/^set -o/d;s/^# \{0,1\}//p}' "$0"
+	;;
+*)
+	die "no such job '$cmd' (porter help lists them)"
+	;;
+esac

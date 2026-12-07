@@ -1,3 +1,4 @@
+# Depends on: lzo
 # Description: Makes and unpacks squashfs images (the live system)
 # URL: https://github.com/plougher/squashfs-tools
 

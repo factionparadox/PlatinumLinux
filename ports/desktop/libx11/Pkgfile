@@ -1,3 +1,4 @@
+# Depends on: libxcb xtrans xorgproto
 # Description: X library: libX11
 # URL: https://www.x.org
 

@@ -1,3 +1,4 @@
+# Depends on: json-c lvm2 popt
 # Description: Disk encryption (LUKS)
 # URL: https://gitlab.com/cryptsetup/cryptsetup
 

@@ -1,3 +1,4 @@
+# Depends on: gtk3 alsa-lib pulseaudio libx11 libxcb dejavu-fonts
 # Description: Firefox, Mozilla's own build (optimised by Mozilla; British English)
 # URL: https://www.mozilla.org/firefox/
 

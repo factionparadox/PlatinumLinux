@@ -1,3 +1,4 @@
+# Depends on: xcursorgen
 description="The classic Mac OS cursors (arrow, wristwatch, counting hand, I-beam) as an X cursor theme, from classic-mac-cursors"
 url="https://github.com/zenwheel/classic-mac-cursors"
 packager="Platinum Linux"

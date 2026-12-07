@@ -1,3 +1,4 @@
+# Depends on: libice
 # Description: X library: libSM
 # URL: https://www.x.org
 

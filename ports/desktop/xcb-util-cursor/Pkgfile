@@ -1,3 +1,4 @@
+# Depends on: xcb-util-image xcb-util-renderutil
 # Description: XCB utility library: xcb-util-cursor
 # URL: https://www.x.org
 

@@ -1,3 +1,4 @@
+# Depends on:
 description="Mac OS 8/9 system sounds (startup chime, Wild Eep, Sosumi, Quack, Droplet, Indigo) from the Bondi sound theme, and platinum-bell, which plays the alert for every X bell"
 url="https://github.com/garrisonr/omarchy-bondi-theme"
 packager="Platinum Linux"

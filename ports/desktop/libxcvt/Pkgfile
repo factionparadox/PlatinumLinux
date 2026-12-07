@@ -1,3 +1,4 @@
+# Depends on: util-macros
 # Description: Display timing calculator (for X)
 # URL: https://gitlab.freedesktop.org/xorg/lib/libxcvt
 

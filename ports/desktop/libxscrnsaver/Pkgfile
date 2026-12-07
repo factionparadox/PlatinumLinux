@@ -1,3 +1,4 @@
+# Depends on: libxext
 # Description: X library: libXScrnSaver
 # URL: https://www.x.org
 

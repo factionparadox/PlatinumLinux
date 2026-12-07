@@ -1,3 +1,4 @@
+# Depends on: efivar popt
 # Description: Sets up the computer's boot menu entries (the installer uses it)
 # URL: https://github.com/rhboot/efibootmgr
 

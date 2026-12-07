@@ -1,3 +1,4 @@
+# Depends on: mesa
 # Description: OpenGL function loader (for X's glamor and GTK)
 # URL: https://github.com/anholt/libepoxy
 

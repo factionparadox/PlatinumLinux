@@ -1,3 +1,4 @@
+# Depends on: xkbcomp
 # Description: Keyboard layouts for X
 # URL: https://www.freedesktop.org/wiki/Software/XKeyboardConfig/
 

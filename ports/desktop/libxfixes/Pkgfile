@@ -1,3 +1,4 @@
+# Depends on: libx11
 # Description: X library: libXfixes
 # URL: https://www.x.org
 

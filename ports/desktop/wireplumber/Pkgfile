@@ -1,3 +1,4 @@
+# Depends on: pipewire glib lua
 # Description: PipeWire's session manager
 # URL: https://pipewire.pages.freedesktop.org/wireplumber/
 

@@ -1,3 +1,4 @@
+# Depends on: llvm spirv-tools libxml2
 # Description: SPIR-V and LLVM converter (for Mesa's Intel driver)
 # URL: https://github.com/KhronosGroup/SPIRV-LLVM-Translator
 

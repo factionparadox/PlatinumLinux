@@ -1,3 +1,4 @@
+# Depends on: libfontenc freetype xtrans
 # Description: X library: libXfont2
 # URL: https://www.x.org
 

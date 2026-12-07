@@ -1,3 +1,4 @@
+# Depends on: lzo
 # Description: Btrfs file system tools
 # URL: https://btrfs.readthedocs.io
 

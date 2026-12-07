@@ -1,3 +1,4 @@
+# Depends on: llvm spirv-llvm-translator
 # Description: OpenCL C library (for Mesa's Intel driver)
 # URL: https://libclc.llvm.org
 

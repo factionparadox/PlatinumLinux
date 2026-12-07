@@ -1,3 +1,4 @@
+# Depends on: libxmu
 description="Copies to and from the X clipboard from the command line (screenshots go there)"
 url="https://github.com/astrand/xclip"
 packager="Platinum Linux"

@@ -1,3 +1,4 @@
+# Depends on: libx11 libxft fontconfig freetype
 description="st, the suckless terminal, in Platinum's font and colours"
 url="https://st.suckless.org"
 packager="Platinum Linux"

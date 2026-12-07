@@ -1,3 +1,4 @@
+# Depends on: libxi
 # Description: X library: libXtst
 # URL: https://www.x.org
 

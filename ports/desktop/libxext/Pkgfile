@@ -1,3 +1,4 @@
+# Depends on: libx11
 # Description: X library: libXext
 # URL: https://www.x.org
 

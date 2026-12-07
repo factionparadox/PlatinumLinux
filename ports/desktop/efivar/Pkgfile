@@ -1,3 +1,4 @@
+# Depends on:
 # Description: EFI variable library (for efibootmgr)
 # URL: https://github.com/rhboot/efivar
 

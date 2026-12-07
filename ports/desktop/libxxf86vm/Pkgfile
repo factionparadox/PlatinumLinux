@@ -1,3 +1,4 @@
+# Depends on: libxext
 # Description: X library: libXxf86vm
 # URL: https://www.x.org
 

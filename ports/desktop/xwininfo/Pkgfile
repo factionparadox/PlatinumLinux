@@ -1,3 +1,4 @@
+# Depends on: libxcb
 # Description: X program: xwininfo
 # URL: https://www.x.org
 

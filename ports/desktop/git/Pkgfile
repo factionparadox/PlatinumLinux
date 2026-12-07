@@ -1,3 +1,4 @@
+# Depends on: curl
 # Description: Version control (platinum update fetches Platinum's recipes with it)
 # URL: https://git-scm.com
 

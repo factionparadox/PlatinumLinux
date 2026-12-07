@@ -1,3 +1,4 @@
+# Depends on: cmake
 # Description: Intel graphics memory library (for the media driver)
 # URL: https://github.com/intel/gmmlib
 

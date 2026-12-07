@@ -1,3 +1,4 @@
+# Depends on: libevdev mtdev
 # Description: Touchpad, keyboard and mouse handling
 # URL: https://www.freedesktop.org/wiki/Software/libinput/
 

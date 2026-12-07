@@ -1,3 +1,4 @@
+# Depends on: alsa-lib
 # Description: alsamixer, aplay, alsactl
 # URL: https://www.alsa-project.org
 

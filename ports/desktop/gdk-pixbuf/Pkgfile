@@ -1,3 +1,4 @@
+# Depends on: glib libpng libjpeg-turbo shared-mime-info
 # Description: Image loading for GTK
 # URL: https://gitlab.gnome.org/GNOME/gdk-pixbuf
 

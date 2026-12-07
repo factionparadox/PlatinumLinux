@@ -1,3 +1,4 @@
+# Depends on: cairo harfbuzz fribidi fontconfig glib libxft
 # Description: Text layout
 # URL: https://pango.gnome.org
 

@@ -1,3 +1,4 @@
+# Depends on: libxmu libxau
 # Description: X program: xauth
 # URL: https://www.x.org
 

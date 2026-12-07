@@ -1,3 +1,4 @@
+# Depends on: ca-certificates libpsl nghttp2 libidn2
 # Description: Downloads things over HTTP(S) and more
 # URL: https://curl.se
 

@@ -1,3 +1,4 @@
+# Depends on: flac libogg libvorbis opus
 # Description: Sound file library (pw-play plays Platinum's sounds with it)
 # URL: https://libsndfile.github.io/libsndfile/
 

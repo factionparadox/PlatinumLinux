@@ -1,3 +1,4 @@
+# Depends on: libpciaccess
 # Description: Direct rendering library
 # URL: https://dri.freedesktop.org
 

@@ -1,3 +1,4 @@
+# Depends on: cmake
 # Description: SPIR-V headers
 # URL: https://github.com/KhronosGroup/SPIRV-Headers
 

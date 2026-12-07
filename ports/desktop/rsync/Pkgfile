@@ -1,3 +1,4 @@
+# Depends on: popt
 # Description: Copies files efficiently
 # URL: https://rsync.samba.org
 

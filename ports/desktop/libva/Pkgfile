@@ -1,3 +1,4 @@
+# Depends on: libdrm libx11 libxext libxfixes mesa
 # Description: Video decoding on the GPU (VA-API)
 # URL: https://github.com/intel/libva
 

@@ -1,3 +1,4 @@
+# Depends on: xtrans xorgproto
 # Description: X library: libICE
 # URL: https://www.x.org
 

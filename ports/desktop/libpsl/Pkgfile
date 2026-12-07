@@ -1,3 +1,4 @@
+# Depends on: libidn2 libunistring
 # Description: Public suffix list library (for curl)
 # URL: https://github.com/rockdaboot/libpsl
 

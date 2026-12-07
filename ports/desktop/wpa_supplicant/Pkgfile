@@ -1,3 +1,4 @@
+# Depends on: libnl
 # Description: Wi-Fi
 # URL: https://w1.fi/wpa_supplicant/
 

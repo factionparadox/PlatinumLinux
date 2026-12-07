@@ -1,3 +1,4 @@
+# Depends on: libxt libxext
 # Description: X library: libXmu
 # URL: https://www.x.org
 

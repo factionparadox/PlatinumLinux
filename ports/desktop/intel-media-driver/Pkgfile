@@ -1,3 +1,4 @@
+# Depends on: cmake gmmlib libva
 # Description: Intel's video decoding driver (VA-API) for recent GPUs
 # URL: https://github.com/intel/media-driver
 

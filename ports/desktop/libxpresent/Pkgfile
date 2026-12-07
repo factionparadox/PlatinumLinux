@@ -1,3 +1,4 @@
+# Depends on: libxfixes libxrandr
 # Description: X library: libXpresent
 # URL: https://www.x.org
 

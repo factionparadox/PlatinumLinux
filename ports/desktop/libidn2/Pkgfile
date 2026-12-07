@@ -1,3 +1,4 @@
+# Depends on: libunistring
 # Description: Internationalised domain names
 # URL: https://www.gnu.org/software/libidn/
 

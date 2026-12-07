@@ -1,3 +1,4 @@
+# Depends on:
 description="platinum-init: Platinum's PID 1, one small C file; with halt, poweroff and reboot"
 url="https://github.com/factionparadox/PlatinumLinux"
 packager="Platinum Linux"

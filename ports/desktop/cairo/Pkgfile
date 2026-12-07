@@ -1,3 +1,4 @@
+# Depends on: libpng pixman fontconfig freetype libx11 libxext libxrender
 # Description: 2D graphics
 # URL: https://www.cairographics.org
 

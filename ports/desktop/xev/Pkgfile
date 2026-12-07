@@ -1,3 +1,4 @@
+# Depends on: libx11 libxrandr
 # Description: X program: xev
 # URL: https://www.x.org
 

@@ -1,3 +1,4 @@
+# Depends on: pixman libxfont2 libxkbfile libxshmfence libxcvt libepoxy libdrm mesa font-util xkbcomp xkeyboard-config libxau libxdmcp
 # Description: The X server
 # URL: https://www.x.org
 

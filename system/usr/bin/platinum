@@ -9,7 +9,6 @@ run() { printf '\033[2m$ %s\033[0m\n' "$*"; "$@"; }
 need() { [ -n "$1" ] || { echo "usage: platinum $cmd <program>"; exit 1; }; }
 asroot() { if [ "$(id -u)" = 0 ]; then run "$@"; else run doas "$@"; fi; }
 REPO=/usr/src/platinum
-P=/usr/lib/platinum/ports
 
 help() {
 	b "platinum: looking after Platinum Linux"
@@ -17,10 +16,14 @@ help() {
 
 	  Programs
 	    platinum search <word>    find a program among Platinum's recipes
-	    platinum info <program>   what it is, its version, its USE flags
-	    platinum add <program>    compile it and install it
-	    platinum remove <program> uninstall it
-	    platinum list             everything installed
+	    platinum info <program>   what it is, its version, what it needs,
+	                              what needs it, its USE flags
+	    platinum add <program>    compile it and install it, and first
+	                              anything it needs that isn't there
+	    platinum remove <program> uninstall it (not while something needs it)
+	    platinum list             everything installed: base, added or needed
+	    platinum needs <program>  everything it needs, in build order
+	    platinum leftovers        programs nothing needs any more
 
 	  Keeping up to date
 	    platinum update           fetch Platinum's latest recipes and compile
@@ -42,6 +45,8 @@ help() {
 
 	  Words you'll see
 	    port, Pkgfile   a recipe for compiling a program, and its file
+	    porter          Platinum's package manager: works out what needs
+	                    what, then runs pkgmk and pkgadd in the right order
 	    pkgmk           compiles a port into a package
 	    pkgadd, pkgrm   install and remove packages; pkginfo tells you about them
 	    USE flag        a feature you can turn on (word) or off (-word)
@@ -58,44 +63,25 @@ recipe() {   # recipe NAME: the port's folder
 cmd="${1:-help}"; [ $# -gt 0 ] && shift
 case "$cmd" in
 	help|-h|--help) help ;;
-	search)
-		need "$1"
-		for f in "$REPO"/ports/*/*/Pkgfile; do
-			d=$(dirname "$f"); n=$(basename "$d")
-			desc=$(sed -n 's/^# Description: //p; s/^description="\(.*\)"$/\1/p' "$f" | head -1)
-			printf '%s\t%s\n' "$n" "$desc"
-		done | grep -i -- "$1" | sort | awk -F'\t' '{ printf "  %-22s %s\n", $1, $2 }' ;;
-	info)
-		need "$1"
-		d=$(recipe "$1") || { echo "There's no recipe called $1."; exit 1; }
-		. "$d/Pkgfile" 2>/dev/null
-		desc=$(sed -n 's/^# Description: //p; s/^description="\(.*\)"$/\1/p' "$d/Pkgfile" | head -1)
-		b "$1 $version"
-		echo "  $desc"
-		echo "  recipe:    $d"
-		echo "  installed: $(pkginfo -i | awk -v n="$1" '$1 == n { print $2 }')"
-		echo "  USE flags: $(pkgmk -F "$d")" ;;
-	add|install)
-		need "$1"
-		recipe "$1" >/dev/null || { echo "There's no recipe called $1 (platinum search finds them)."; exit 1; }
-		asroot sh -c "$P build $1 && { grep -qx '$1' /var/lib/platinum/added 2>/dev/null || echo '$1' >> /var/lib/platinum/added; }" ;;
-	remove|uninstall)
-		need "$1"
-		asroot pkgrm "$1"
-		[ -f /var/lib/platinum/added ] && asroot sed -i "/^$1\$/d" /var/lib/platinum/added ;;
-	list) run pkginfo -i ;;
+	search) need "$1"; run porter search "$1" ;;
+	info) need "$1"; run porter info "$1" ;;
+	add|install) need "$1"; asroot porter install "$@" ;;
+	remove|uninstall) need "$1"; asroot porter remove "$@" ;;
+	list) run porter list ;;
+	needs|depends) need "$1"; run porter depends "$1" ;;
+	leftovers|orphans) run porter orphans ;;
 	update|upgrade)
 		if [ -d "$REPO/.git" ]; then asroot git -C "$REPO" pull --ff-only || exit 1; fi
-		asroot "$P" update || exit 1
+		asroot porter update || exit 1
 		asroot platinum-boot ;;
 	changes)
 		[ -d "$REPO/.git" ] && asroot git -C "$REPO" fetch -q && run git -C "$REPO" log --oneline HEAD..origin/main
 		b "These would be compiled:"
-		run "$P" update --dry-run ;;
+		run porter update -n ;;
 	rebuild)
 		need "$1"
-		asroot "$P" build "$@"
-		case " $* " in *" linux-cachyos "*) asroot platinum-boot ;; esac ;;
+		asroot porter build "$@"
+		case " $* " in *" linux-cachyos "*|*" startup "*) asroot platinum-boot ;; esac ;;
 	flags)
 		case "$1" in
 			"") b "For every program (/etc/platinum/use):"

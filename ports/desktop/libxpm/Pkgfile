@@ -1,3 +1,4 @@
+# Depends on: libxt libxext
 # Description: X library: libXpm
 # URL: https://www.x.org
 

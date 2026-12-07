@@ -1,3 +1,4 @@
+# Depends on: fontconfig
 description="Platinum's fonts: ChicagoFLF (the Mac OS 9 system font look, public domain) and Fira Mono (the terminal)"
 url="https://fontlibrary.org/en/font/chicagoflf"
 packager="Platinum Linux"
