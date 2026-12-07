@@ -164,6 +164,7 @@ dav1d
 libass
 ffmpeg
 glad
+vulkan-headers
 libplacebo
 luajit
 dejavu-fonts

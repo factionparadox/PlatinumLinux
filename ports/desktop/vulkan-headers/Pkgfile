@@ -1,0 +1,15 @@
+# Description: Vulkan's C headers (libplacebo includes them even with Vulkan off)
+# URL: https://github.com/KhronosGroup/Vulkan-Headers
+
+name=vulkan-headers
+version=1.4.357.0
+release=1
+source=(https://github.com/KhronosGroup/Vulkan-Headers/archive/vulkan-sdk-1.4.357.0/Vulkan-Headers-vulkan-sdk-1.4.357.0.tar.gz)
+
+build() {
+	cd Vulkan-Headers-vulkan-sdk-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+}
