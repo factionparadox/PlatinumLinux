@@ -10,7 +10,8 @@ build() {
 	cd pipewire-$version
 	mkdir build && cd build
 	meson setup .. --prefix=/usr --buildtype=release -D session-managers="[]" \
-		-D systemd=disabled -D examples=disabled -D tests=disabled -D man=disabled \
+		-D libsystemd=disabled -D logind=disabled -D systemd-system-service=disabled \
+		-D systemd-user-service=disabled -D examples=disabled -D tests=disabled -D man=disabled \
 		-D gstreamer=disabled -D bluez5=disabled -D libcamera=disabled -D jack=disabled \
 		-D pipewire-jack=disabled -D selinux=disabled -D pipewire-alsa=enabled -D sndfile=enabled
 	ninja
