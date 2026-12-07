@@ -14,5 +14,5 @@ build() {
 		--disable-rlogin --disable-rsh --disable-servers
 	make
 	make DESTDIR=$PKG install
-	mv $PKG/usr/{,s}bin/ifconfig
+	if [ -e $PKG/usr/bin/ifconfig ]; then mkdir -p $PKG/usr/sbin; mv $PKG/usr/bin/ifconfig $PKG/usr/sbin/; fi
 }
