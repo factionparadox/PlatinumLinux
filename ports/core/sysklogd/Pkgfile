@@ -12,6 +12,7 @@ build() {
 		--without-logger --disable-static --docdir=/usr/share/doc/sysklogd-$version
 	make
 	make DESTDIR=$PKG install
+	install -d $PKG/etc
 	cat > $PKG/etc/syslog.conf <<-"EOF"
 		# /etc/syslog.conf
 		auth,authpriv.* -/var/log/auth.log
