@@ -160,11 +160,14 @@ done
 
 # ------------------------------------------------------------ build
 echo "pkgmk: building $name $version-$release ($(bash "$0" -F "$port"))"
+# (run as its own command: bash ignores set -e inside a "... || die")
 (
 	set -e
 	cd "$SRC"
 	build
-) || die "$name: build() failed"
+)
+rc=$?
+[ $rc -eq 0 ] || die "$name: build() failed"
 
 # ------------------------------------------------------------ tidy, strip
 cd "$PKG"
