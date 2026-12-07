@@ -85,3 +85,32 @@ install_halves() {
 		done
 	'
 }
+
+# NuTyX's server sometimes publishes a new package list (.REPO) without
+# refreshing the compressed copy (.REPO.zst) that cards downloads, and then
+# cards asks for package files that are already gone. After a cards sync,
+# take the plain list for any collection where it's the newer of the two.
+fresh_index() {
+	local d c base plain packed
+	for d in "$ROOTFS"/var/lib/pkg/depot/*/; do
+		c=$(basename "$d")
+		[ -f "$d.REPO" ] || continue
+		base="$NUTYX_URL/nutyx/x86_64/$c"
+		plain=$(curl -fsSI "$base/.REPO" 2>/dev/null | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')
+		packed=$(curl -fsSI "$base/.REPO.zst" 2>/dev/null | sed -n 's/^[Ll]ast-[Mm]odified: *//p' | tr -d '\r')
+		[ -n "$plain" ] && [ -n "$packed" ] || continue
+		plain=$(date -d "$plain" +%s 2>/dev/null) || continue
+		packed=$(date -d "$packed" +%s 2>/dev/null) || continue
+		[ "$plain" -gt $((packed + 300)) ] || continue
+		curl -fsSL "$base/.REPO" -o "$d.REPO.new" || { rm -f "$d.REPO.new"; continue; }
+		# every package in a finished list carries a signature line (I...)
+		if awk '/^@/ { if (p && !s) bad++; p = 1; s = 0 } /^I/ { s = 1 }
+		        END { if (p && !s) bad++; exit bad ? 1 : 0 }' "$d.REPO.new"; then
+			info "NuTyX's $c package list is newer than its compressed copy; using it"
+			mv "$d.REPO.new" "$d.REPO"
+		else
+			rm -f "$d.REPO.new"
+			die "NuTyX is part-way through publishing an update to its '$c' packages (new ones aren't signed yet), so some downloads would fail. Nothing is wrong here: wait a few hours and run sudo ./build again; it carries on from this step."
+		fi
+	done
+}

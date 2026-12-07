@@ -20,6 +20,7 @@ stage_packages() {
 		true
 	'
 	in_chroot "cards sync"
+	fresh_index
 
 	local all
 	all=$(words "$PKGS_SYSTEM $PKGS_FIRMWARE $PKGS_DESKTOP")
@@ -30,6 +31,7 @@ stage_packages() {
 		warn "a download failed; fetching NuTyX's package list again and retrying"
 		sleep 30
 		in_chroot "cards sync"
+		fresh_index
 		in_chroot "cards install $all"
 	}
 	install_halves lib
