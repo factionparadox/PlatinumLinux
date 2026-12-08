@@ -47,6 +47,9 @@ while :; do
 	break
 done
 
+# the folders the system mounts things on (an image without them can't start)
+mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/run /newroot/tmp
+chmod 1777 /newroot/tmp
 # /run in the new system, with the stick and the image kept in reach (the
 # installer copies the image from there)
 mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /newroot/run
