@@ -1,0 +1,113 @@
+.TH STARTUP 8 2026-12-08 "Startup 1.0" "Platinum Linux"
+.nh
+.SH NAME
+startup \- Platinum's boot loader; platinum-boot, which keeps it in place
+.SH SYNOPSIS
+.I \eEFI\eplatinum\estartup.efi
+on the EFI partition
+.br
+.B platinum-boot
+.SH DESCRIPTION
+.B Startup
+is the first thing Platinum shows at power-on: a Platinum window listing
+the ways to start, counting down to the first. It says what it does as it
+goes: which file it loads, how big it is, and the options it hands to
+Linux.
+.PP
+It's a UEFI program in C, deliberately small: no file systems of its own,
+no scripts, no modules. The firmware reads the EFI partition, Startup
+reads one text file and loads one kernel, and Linux's own EFI stub takes
+it from there.
+.SH KEYS
+.TP
+.BR Up ", " Down
+Choose.
+.TP
+.B Return
+Start the chosen entry.
+.TP
+.B 1 \fRto\fB 9
+Start that entry straight away.
+.TP
+.B E
+Edit the chosen entry's options for this start only (Return starts,
+Escape goes back).
+.TP
+.B F
+Restart into the firmware's settings.
+.PP
+Any key stops the countdown.
+.SH STARTUP.CONF
+.I \eEFI\eplatinum\estartup.conf
+on the EFI partition (mounted at
+.I /boot/efi
+when you need it). One instruction per line:
+.TP
+.BI timeout " n"
+Seconds before the default entry starts; 0 waits for you.
+.TP
+.BI default " n"
+Which entry starts by itself, counting from 1.
+.TP
+.BI entry " title " | " kernel " | " options"
+A way to start Linux: the title shown, the kernel's path on the EFI
+partition (with backslashes), and the options for Linux. An initrd is
+one of the options:
+.BR initrd=\eEFI\eplatinum\einitrd.img .
+.TP
+.BI firmware " title"
+An entry that restarts into the firmware's settings.
+.PP
+Lines starting with # are comments. Up to 12 entries.
+.SH PLATINUM-BOOT
+.B platinum-boot
+puts the kernel and Startup on the EFI partition and writes
+.I startup.conf
+for them. The installer runs it, and so does
+.BR "platinum update" ;
+run it yourself after compiling a kernel by hand.
+.PP
+It copies the new kernel to
+.IR vmlinuz.efi ,
+keeping the one before it as
+.IR vmlinuz-old.efi ,
+and writes three entries from the Linux options in
+.IR /etc/platinum/cmdline :
+.IP \(bu 2
+Platinum
+.IP \(bu 2
+Platinum (previous kernel), for when a new kernel won't start
+.IP \(bu 2
+Platinum (no graphics drivers), with
+.BR nomodeset ,
+for when the screen stays black
+.PP
+To change Linux's options for good, edit
+.I /etc/platinum/cmdline
+and run
+.BR platinum-boot .
+To write
+.I startup.conf
+yourself, delete its first line (the one saying platinum-boot wrote it)
+and platinum-boot will leave it alone from then on.
+.SH IF STARTUP ITSELF BREAKS
+The installer also adds "Platinum (no boot loader)" to the firmware's own
+list, which starts the kernel directly, without Startup. Press F12 at
+power-on to choose it.
+.SH FILES
+.TP
+.I \eEFI\eplatinum\estartup.efi
+Startup ("Platinum" in the firmware's list).
+.TP
+.I \eEFI\eplatinum\estartup.conf
+Its list.
+.TP
+.I \eEFI\eplatinum\evmlinuz.efi, vmlinuz-old.efi
+The kernel, and the one before it.
+.TP
+.I /etc/platinum/cmdline
+Linux's options, one or more per line; # starts a comment.
+.SH SEE ALSO
+.BR platinum-install (8),
+.BR platinum-init (8),
+.BR efibootmgr (8)

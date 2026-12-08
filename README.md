@@ -75,6 +75,11 @@ desktop.
   locked instead).
 - **`platinum`**: everyday jobs in plain words (`platinum help`); each one
   prints the command it runs.
+- **Manual pages** for everything of Platinum's own: start with
+  `man platinum-linux` (the overview) and `man platinum-packages` (every
+  way to get software on), then platina, ptpkg, pkgmk, platinum-wm,
+  discovery, platinummenu, platinum-desktop, platinum-lock, startup,
+  platinum-init and platinum-install.
 
 ## Building the ISO
 

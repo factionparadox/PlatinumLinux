@@ -1,0 +1,61 @@
+.TH PLATINUM-LOCK 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-lock \- the lock screen
+.SH SYNOPSIS
+.B platinum-lock
+.br
+.B platinum-lock \-v
+.SH DESCRIPTION
+.B platinum-lock
+covers the screen with a Mac OS 9 style password dialog and takes the
+keyboard and mouse until your password is typed. Your password is checked
+through PAM, the same as
+.BR doas (1).
+.PP
+It's also the first thing you see after switching on. Platinum's disks
+aren't encrypted, so the screen is locked instead.
+.PP
+It locks when:
+.IP \(bu 2
+you press Super+X
+.IP \(bu 2
+the screen has been idle for five minutes (through
+.BR xss-lock (1))
+.IP \(bu 2
+you close the lid, sleep (Super+Z) or hibernate (Super+Shift+Z)
+.IP \(bu 2
+Platinum starts, unless
+.B PLATINUM_LOCK_AT_START
+in
+.I /etc/platinum.conf
+says otherwise
+.PP
+On the live USB stick it does nothing: that system's user has no
+password to unlock with.
+.SH KEYS
+.TP
+.B Return
+Check the password.
+.TP
+.B Backspace
+Delete the last character.
+.TP
+.B Escape
+Clear what you've typed.
+.PP
+A wrong password beeps and says so; try again.
+.SH OPTIONS
+.TP
+.B \-v
+Print the version.
+.SH FILES
+.TP
+.I /etc/pam.d/platinum-lock
+How the password is checked.
+.TP
+.I /etc/platinum.conf
+.BR PLATINUM_LOCK_AT_START " and " PLATINUM_LIVE .
+.SH SEE ALSO
+.BR platinum-wm (1),
+.BR platinum-init (8)

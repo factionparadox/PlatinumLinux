@@ -1,0 +1,150 @@
+.TH PLATINUM 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum \- everyday jobs on Platinum Linux, in plain words
+.SH SYNOPSIS
+.B platinum
+.I job
+.RI [ arguments ]
+.SH DESCRIPTION
+.B platinum
+is the one command to remember for looking after Platinum: adding and
+removing programs, updating, USE flags and the desktop picture. Each job
+prints the real command it runs, dimmed, before running it, so you learn
+the tools underneath as you go. Jobs that change the system ask for your
+password through
+.BR doas (1).
+.PP
+For an overview of Platinum itself, see
+.BR platinum-linux (7).
+.SH PROGRAMS
+.TP
+.BI search " word"
+Platinum's recipes whose name or description has
+.IR word .
+.TP
+.BI info " program"
+What it is, its version, what it needs, what needs it, and its USE flags.
+.TP
+.BI add " program..."
+Compile and install it, first compiling anything it needs that isn't
+installed. Also
+.BR install .
+.TP
+.BI remove " program..."
+Uninstall it. Refuses while another installed program needs it. Also
+.BR uninstall .
+.TP
+.B list
+Everything installed, each marked
+.I base
+(part of Platinum),
+.I added
+(by you) or
+.I needed
+(by something else).
+.TP
+.BI needs " program"
+Everything it needs, in the order it would be compiled. Also
+.BR depends .
+.TP
+.B leftovers
+Programs nothing needs any more, left behind by ones you removed. Also
+.BR orphans .
+.SH KEEPING UP TO DATE
+.TP
+.B update
+Fetch Platinum's latest recipes into
+.IR /usr/src/platinum ,
+compile whatever changed (including anything a USE flag change affects),
+and put a new kernel or boot loader in place. Also
+.BR upgrade .
+.TP
+.B changes
+What
+.B update
+would bring in and compile, without doing it.
+.TP
+.BI rebuild " program..."
+Compile it again whether it changed or not.
+.SH USE FLAGS
+A USE flag turns a feature on (a word) or off (\-word) when a program is
+compiled.
+.TP
+.B flags
+The flags for every program, and any set for one program alone.
+.TP
+.BI flags " program"
+The flags that program understands, and whether each is on.
+.TP
+.B flags edit
+Change the flags for every program (in your editor,
+.BR mcedit (1)
+unless
+.B EDITOR
+says otherwise). Then run
+.BR "platinum update" .
+.PP
+One program's own flags go in
+.IR /etc/platinum/use.d/ program ,
+a single line such as
+.BR "-wayland X" .
+.SH THE DESKTOP
+.TP
+.BI wallpaper " picture " \fR[\fBfit\fR|\fBfill\fR|\fBcentre\fR|\fBtile\fR]
+Put a PNG or JPEG behind the cards and on Discovery's desktop, from now
+on.
+.B fit
+(the default) shows the whole picture,
+.B fill
+fills the screen,
+.B centre
+shows it at its own size,
+.B tile
+repeats it. See
+.BR platinum-desktop (1).
+.TP
+.B wallpaper
+Back to Platinum's own picture.
+.SH FINDING OUT
+.TP
+.BI files " program"
+Every file a program installed.
+.TP
+.BI owner " file"
+Which program a file belongs to.
+.TP
+.B kernel
+How to add a driver to Platinum's kernel, which carries only what the
+laptop needs, and what's loaded now.
+.TP
+.B help
+The list of jobs.
+.SH EXAMPLES
+.EX
+platinum search pdf
+platinum add mupdf
+platinum changes
+platinum update
+platinum wallpaper ~/Pictures/beach.jpg fill
+platinum owner /usr/bin/mc
+.EE
+.SH FILES
+.TP
+.I /usr/src/platinum
+Platinum's repository: the recipes, and the source of Platinum's own
+programs.
+.TP
+.I /usr/src/platinum/ports/local
+Your own recipes; see
+.BR platinum-packages (7).
+.TP
+.I /etc/platinum/use
+.TQ
+.I /etc/platinum/use.d/
+USE flags.
+.SH SEE ALSO
+.BR platinum-packages (7),
+.BR ptpkg (8),
+.BR pkgmk (8),
+.BR platinum-linux (7)

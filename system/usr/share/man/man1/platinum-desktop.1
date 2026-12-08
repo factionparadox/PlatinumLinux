@@ -1,0 +1,65 @@
+.TH PLATINUM-DESKTOP 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-desktop \- put a picture behind the cards
+.SH SYNOPSIS
+.B platinum-desktop
+.br
+.B platinum-desktop
+.RB [ \-s ]
+.RB [ \-m
+.BR fit | fill | centre | tile ]
+.I picture
+.SH DESCRIPTION
+.B platinum-desktop
+shows a PNG or JPEG picture behind everything: between cards, and on
+Discovery's desktop. With no
+.IR picture ,
+it shows the one you chose last, or Platinum's own: "A peek into the
+system" by diinki, from Linux Retroism.
+.PP
+The session runs it at login. The easy ways to change the picture are
+.B platinum wallpaper
+.RB ( platinum (1))
+and Use as Desktop Picture in Discovery's right-click menu; both run
+this.
+.SH OPTIONS
+.TP
+.B \-s
+Keep this picture from now on. Without it, the picture lasts until you
+log out.
+.TP
+.BI \-m " mode"
+How a picture meets a screen of another shape:
+.RS
+.TP
+.B fit
+The whole picture, with its edges carried out to fill the rest of the
+screen, so nothing is cut off and there are no bars. The usual.
+.TP
+.B fill
+The screen filled, cutting off the picture's sides or top.
+.TP
+.B centre
+The picture at its own size, in the middle.
+.TP
+.B tile
+The picture repeated, for patterns.
+.RE
+.SH FILES
+.TP
+.I ~/.config/platinum/desktop-picture
+Your choice:
+.I mode
+and
+.IR file ,
+separated by a tab.
+.TP
+.I /usr/share/backgrounds/platinum
+Platinum's own pictures.
+.TP
+.I /usr/share/licenses/linux-retroism
+The default picture's licence (MIT).
+.SH SEE ALSO
+.BR platinum (1),
+.BR discovery (1)

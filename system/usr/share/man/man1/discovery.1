@@ -1,0 +1,153 @@
+.TH DISCOVERY 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+discovery \- Platinum's file manager, after the Mac OS 9 Finder
+.SH SYNOPSIS
+.B discovery
+.RI [ folder " | " \fBtrash:\fR ]
+.SH DESCRIPTION
+.B Discovery
+is one card holding a desktop, as the Finder was: your disks and the
+Trash down the right-hand side (USB sticks join them while they're
+mounted), the desktop picture behind them, and a window for each folder
+you open.
+.PP
+It's
+.I spatial
+the way the Finder was: each folder opens in its own window, and that
+window remembers where it was, how big, whether it showed icons or a
+list, how the list was sorted and whether it was rolled up. Open the
+folder again, even after a restart, and it comes back the same.
+.PP
+With a
+.IR folder ,
+Discovery opens it;
+.B trash:
+opens the Trash. Only one Discovery runs: starting it again (Super+F, or
+from another program) opens the folder in the one that's running.
+.SH WINDOWS
+.TP
+The close box (top left)
+Closes the window.
+.TP
+The zoom box (top right)
+Makes the window as big as its contents need; click again to put it back.
+.TP
+The collapse box (top right), or double-click the title
+Rolls the window up to its title bar, and down again.
+.TP
+The grow box (bottom right)
+Drag to resize.
+.TP
+The header
+How many items, and how much space is free on the disk.
+.PP
+In list view, click a column's heading (Name, Date Modified, Size, Kind)
+to sort by it.
+.SH FILES AND FOLDERS
+.TP
+Double-click
+Opens it: folders in Discovery, files in the program that handles them
+.RB ( platinum-open ,
+which picks Mousepad for text, Ristretto for pictures, MuPDF for PDFs, and
+so on).
+.TP
+Drag
+Moves it to another folder, or to the Trash. Dragging to another disk
+copies instead, and holding Alt copies anywhere. Long copies show a
+window with a progress bar and a Stop button; stopping removes the
+half-copied item.
+.TP
+Drag out to another program
+Drops the file into it (Firefox, Vesktop, Thunar, anything that takes
+files dragged in). Files dragged in from other programs land where you
+drop them. To reach another card, drag onto the menu bar and hold: see
+.BR platinum-wm (1).
+.TP
+Click a selected name
+Rename it. Return keeps the new name, Escape puts the old one back.
+.TP
+Right-click
+The contextual menu: Open, Get Info, Rename, Duplicate, Copy, Cut, Move
+to Trash, Use as Desktop Picture (for pictures). On empty space in a
+window: New Folder, Paste, View as List (or Icons), Show Hidden Files and
+Open Enclosing Folder. On the desktop: Open Home and Empty Trash.
+.SH THE TRASH
+Discovery's Trash is the one every Linux program shares (the
+freedesktop.org Trash), so files thrown away in Thunar or GTK programs
+appear here too. Put Away sends a file back to where it came from. Empty
+Trash asks first.
+.SH KEYS
+.TP
+.B Ctrl+O, Ctrl+Down
+Open.
+.TP
+.B Ctrl+Up
+Open the enclosing folder.
+.TP
+.B Ctrl+W
+Close the front window.
+.TP
+.B Ctrl+N
+New Folder.
+.TP
+.B Ctrl+I
+Get Info.
+.TP
+.B Ctrl+D
+Duplicate.
+.TP
+.B Ctrl+C, Ctrl+X, Ctrl+V
+Copy, Cut, Paste. These share the clipboard with Thunar and GTK
+programs, so you can copy in one and paste in another.
+.TP
+.B Ctrl+A
+Select everything in the window.
+.TP
+.B Ctrl+Delete, Ctrl+Backspace
+Move to Trash.
+.TP
+.B Ctrl+Shift+Delete
+Empty Trash.
+.TP
+.B Ctrl+Y
+Put Away (in the Trash).
+.TP
+.B Ctrl+H
+Show or hide hidden files.
+.TP
+.B Ctrl+1, Ctrl+2
+View as icons, as a list.
+.TP
+.B Ctrl+Shift+H
+Open your home folder.
+.TP
+.B Arrow keys, Home, End, Page Up, Page Down
+Move the selection, or scroll.
+.TP
+.B Return
+Rename the selected item.
+.TP
+.B Delete
+Move to Trash.
+.TP
+.B Escape
+Select nothing.
+.SH FILES
+.TP
+.I ~/.config/platinum/discovery-windows
+Where every folder's window was, and how it looked.
+.TP
+.I ~/.local/share/Trash
+The Trash.
+.SH SETTINGS
+Colours, fonts, icons and the program that opens files are in
+.I config.h
+in the source,
+.IR /usr/src/platinum/discovery ;
+then
+.BR "platinum rebuild discovery" .
+.SH SEE ALSO
+.BR platinum-wm (1),
+.BR platinum-desktop (1),
+.BR thunar (1)

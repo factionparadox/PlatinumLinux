@@ -6,3 +6,4 @@ menu/*.o
 lock/platinum-lock
 /build.local
 /work/
+/ports/local/

@@ -43,6 +43,8 @@ stage_configure() {
 		chmod 400 /etc/doas.conf
 		ldconfig
 		fc-cache -s >/dev/null 2>&1 || true
+		# the manual's index, for man -k and apropos
+		mandb -q >/dev/null 2>&1 || true
 	"
 
 	# Platinum's recipes, for 'platinum update' on the installed system

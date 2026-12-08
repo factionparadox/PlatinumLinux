@@ -1,0 +1,269 @@
+.TH PLATINUM-PACKAGES 7 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-packages \- every way to get software onto Platinum Linux
+.SH DESCRIPTION
+Platinum has no package server. Programs are compiled on this computer
+from their authors' own source, each from a
+.IR recipe ,
+a small folder holding a file called a
+.IR Pkgfile .
+Platinum calls a recipe a
+.IR port .
+About two hundred come with Platinum, in
+.IR /usr/src/platinum/ports .
+.PP
+In order of preference:
+.IP 1. 4
+a program Platinum already has a recipe for:
+.B platinum add
+.IP 2. 4
+a recipe of your own, in
+.I /usr/src/platinum/ports/local
+.IP 3. 4
+a ready-made program, unpacked into your home folder (or wrapped in a
+recipe of your own, so it's kept track of)
+.IP 4. 4
+an AppImage
+.IP 5. 4
+Python tools, in a virtual environment
+.PP
+Recipes (1 and 2) are the Platinum way: the package manager knows what
+each one installed, what it needs and what needs it, and
+.B platinum update
+keeps them current.
+.SH 1. A PROGRAM PLATINUM HAS A RECIPE FOR
+Every recipe that comes with Platinum is installed to begin with. New
+ones arrive with
+.BR "platinum update" ,
+and any you've removed can come back. Look for one, read about it, add
+it:
+.PP
+.EX
+platinum search pdf
+platinum info mupdf
+platinum add mupdf
+.EE
+.PP
+.B platinum add
+works out everything the program needs that isn't installed yet,
+says what it will compile and in what order, then compiles and installs
+each in turn. It asks for your password once (through
+.BR doas (1)).
+Compiling takes time: seconds for a small tool, minutes for most
+programs, longer for big ones. A program that's installed and up to date
+is left alone.
+.PP
+To take one away:
+.PP
+.EX
+platinum remove mupdf
+platinum leftovers
+.EE
+.PP
+.B remove
+won't take away something another program needs;
+.B leftovers
+lists what was only there for programs you've since removed. A program
+you remove stays removed:
+.B platinum update
+leaves it out until you add it again.
+.PP
+Everything you add is remembered (in
+.IR /var/lib/platinum/added ),
+and
+.B platinum update
+keeps it up to date with the rest.
+.SH 2. A RECIPE OF YOUR OWN
+When Platinum has no recipe for something, write one. Your recipes go in
+.IR /usr/src/platinum/ports/local ,
+one folder each. Git ignores that folder, so
+.B platinum update
+never touches them.
+.PP
+A recipe for a program built the usual way (configure, make, make
+install) is a few lines. Make its folder and open its Pkgfile:
+.PP
+.EX
+doas mkdir -p /usr/src/platinum/ports/local/hello
+doas mcedit /usr/src/platinum/ports/local/hello/Pkgfile
+.EE
+.PP
+and write:
+.PP
+.EX
+# Depends on:
+# Description: GNU Hello, the classic example
+# URL: https://www.gnu.org/software/hello/
+
+name=hello
+version=2.12.2
+release=1
+source=(https://ftp.gnu.org/gnu/hello/hello-$version.tar.gz)
+
+build() {
+	cd hello-$version
+	./configure --prefix=/usr
+	make
+	make DESTDIR=$PKG install
+}
+.EE
+.PP
+then add it as you would any other:
+.PP
+.EX
+platinum add hello
+.EE
+.PP
+The parts:
+.TP
+.B # Depends on:
+The first line: the recipes this program needs, by name, separated by
+spaces. Leave out the core system (the compiler, the C library, Python,
+Perl and the rest of
+.IR ports/core );
+it's always there.
+.B platinum add
+compiles whatever's listed and missing first. To see a name,
+.B platinum search
+it.
+.TP
+.BR name ", " version ", " release
+The name must match the folder. Raise
+.B release
+when you change the recipe but not the version.
+.TP
+.B source
+What to download, with
+.B $version
+standing in for the version. Each file is checked against its checksum
+from the second time on: the first download records it in
+.IR /var/lib/platinum/sums .
+.B newname::url
+saves a download under another name.
+.TP
+.B build()
+Runs in a folder holding the unpacked sources. Install into
+.BR $PKG ,
+never straight into the system: that's how Platinum knows which files are
+the program's.
+.PP
+Programs built with Meson, CMake or plain Makefiles follow the same
+shape; the recipes in
+.I /usr/src/platinum/ports/desktop
+are hundreds of worked examples, and
+.BR pkgmk (8)
+describes everything a Pkgfile can hold, USE flags included.
+.PP
+If a program wants a library Platinum has no recipe for, write a recipe
+for the library too, and list it on the program's
+.B Depends on
+line.
+.SH 3. A READY-MADE PROGRAM
+Some programs are only offered ready-made (a
+.I .tar.gz
+of the finished program), or are big enough that compiling them gains
+nothing. Firefox and Vesktop come to Platinum this way.
+.PP
+The quick way: unpack it into your home folder and run it from there.
+.PP
+.EX
+mkdir -p ~/.local/opt && cd ~/.local/opt
+tar xf ~/Downloads/someprogram-1.0-linux-x86_64.tar.gz
+~/.local/opt/someprogram-1.0/someprogram
+.EE
+.PP
+To find it in search (Super+Space), give it a
+.I .desktop
+file in
+.IR ~/.local/share/applications :
+.PP
+.EX
+[Desktop Entry]
+Type=Application
+Name=Some Program
+Exec=/home/you/.local/opt/someprogram-1.0/someprogram
+.EE
+.PP
+The tidier way: a recipe of your own that unpacks it, so it's kept
+track of like everything else. Copy
+.I /usr/src/platinum/ports/desktop/vesktop
+into
+.I ports/local
+under the program's name and change the name, version, source and
+paths.
+.PP
+A ready-made program expects certain libraries. If it won't start, run
+it from
+.BR platina (1)
+and read the error: "error while loading shared libraries: libfoo.so.1"
+names what's missing. Find its recipe with
+.B platinum search
+and add it.
+.SH 4. APPIMAGES
+An AppImage is a whole program in one file. Platinum has no FUSE, which
+AppImages use to open themselves, so tell it to unpack itself instead:
+.PP
+.EX
+chmod +x Some.AppImage
+\&./Some.AppImage --appimage-extract-and-run
+.EE
+.PP
+or unpack it once into a folder and run it from there:
+.PP
+.EX
+\&./Some.AppImage --appimage-extract
+squashfs-root/AppRun
+.EE
+.SH 5. PYTHON TOOLS
+Give each tool its own virtual environment, so nothing it brings in mixes
+with the system's Python:
+.PP
+.EX
+python3 -m venv ~/.local/venvs/yt-dlp
+~/.local/venvs/yt-dlp/bin/pip install yt-dlp
+ln -s ~/.local/venvs/yt-dlp/bin/yt-dlp ~/.local/bin/
+.EE
+.SH WHAT DOESN'T WORK
+Flatpak and Snap aren't part of Platinum. Packages made for other
+distributions (Debian's
+.IR .deb ,
+Fedora's
+.IR .rpm ,
+Arch's AUR) are built against their own libraries and won't install
+here; use the program's own source in a recipe instead. An AUR
+.I PKGBUILD
+is a good guide to writing one: its sources and build commands carry
+across almost line for line.
+.SH FINDING OUT
+.TP
+.B platinum list
+Everything installed: base (part of Platinum), added (by you) or needed
+(by something else).
+.TP
+.BI "platinum files " program
+Every file it installed.
+.TP
+.BI "platinum owner " file
+Which program a file belongs to.
+.TP
+.BI "platinum needs " program
+Everything it needs, in the order it'd be built.
+.SH FILES
+.TP
+.I /usr/src/platinum/ports/{core,desktop,platinum}
+Platinum's recipes.
+.TP
+.I /usr/src/platinum/ports/local
+Yours.
+.TP
+.I /var/cache/platinum/sources
+Downloaded source files, kept for next time.
+.TP
+.I /var/lib/platinum/added
+The programs you added.
+.SH SEE ALSO
+.BR platinum (1),
+.BR ptpkg (8),
+.BR pkgmk (8),
+.BR platinum-linux (7)

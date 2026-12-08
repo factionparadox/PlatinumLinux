@@ -1,0 +1,128 @@
+.TH PLATINUM-WM 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-wm \- Platinum's window manager: cards and stacks, as in HyperCard
+.SH SYNOPSIS
+.B platinum-wm
+.SH DESCRIPTION
+.B platinum-wm
+arranges the desktop the way HyperCard arranged a stack: every window is
+a
+.IR card ,
+and you see one card at a time, filling the screen under a grey menu bar.
+Instead of overlapping windows you flip between cards.
+.PP
+There are nine
+.IR stacks ,
+each a separate pile of cards (a workspace). A new window becomes a card
+in the stack you're in, and comes to the front. Dialogs (Open, Save,
+Print, alerts) float in the middle of their card instead of filling the
+screen.
+.PP
+Cards you aren't looking at aren't drawn, and their programs are moved to
+a low-priority group on the laptop's efficiency cores (App Nap), so a
+busy page in a hidden Firefox costs little.
+.PP
+The session starts it; there are no options.
+.SH THE MENU BAR
+From left to right: where you are
+.RI ( "Stack 2   Card 3 of 5" ),
+the card's title in the middle, then the Wi-Fi network, the battery and
+the time.
+.PP
+Drag something (a file from Discovery, a picture from Firefox) up onto
+the bar and hold it there: the cards flip, the next one after 0.7
+seconds, then one every 1.5 seconds. Move down onto the card you want and
+drop it there.
+.SH KEYS
+Super is the key with the Windows logo, or the one between Ctrl and Alt.
+.SS Programs
+.TP
+.B Super+Space
+Search: programs, then your files.
+.TP
+.B Super+T
+A terminal,
+.BR platina (1).
+.TP
+.B Super+W
+Firefox.
+.TP
+.B Super+F
+Discovery, the Finder
+.RB ( discovery (1)).
+.TP
+.B Super+D
+Vesktop (Discord).
+.TP
+.B Super+V
+mpv, the video player.
+.TP
+.BR Super+E ", " Ctrl+Super+H
+The Home card: Midnight Commander in tmux. Starts it if it isn't
+running.
+.TP
+.B Ctrl+Super+N
+Wi-Fi: pick a network and connect.
+.TP
+.B Ctrl+Super+M
+Mount a USB stick and open it.
+.SS Cards
+These follow HyperCard's Go menu.
+.TP
+.BR Ctrl+Super+Right ", " Ctrl+Super+3
+The next card.
+.TP
+.BR Ctrl+Super+Left ", " Ctrl+Super+2
+The previous card.
+.TP
+.BR Ctrl+Super+1 ", " Ctrl+Super+4
+The first card, the last card.
+.TP
+.BR Super+Tab ", " Ctrl+Super+`
+Back to the card you were on before.
+.TP
+.B Super+Q
+Close the card (or the dialog over it).
+.SS Stacks
+.TP
+.B Super+1 \fRto\fB 9
+Go to that stack.
+.TP
+.B Super+Shift+1 \fRto\fB 9
+Move this card to that stack.
+.SS The computer
+.TP
+.B Super+X
+Lock the screen.
+.TP
+.B Super+Z
+Sleep.
+.TP
+.B Super+Shift+Z
+Hibernate (save everything to disk and switch off).
+.TP
+.B Super+Shift+S
+Screenshot: drag out an area. It's saved in
+.I ~/Pictures
+and copied to the clipboard.
+.TP
+.B Ctrl+Super+Shift+Escape
+Log out (quit the window manager).
+.TP
+.RB "Volume and brightness keys"
+What they say.
+.SH SETTINGS
+Keys, colours and fonts are in
+.I config.h
+in the source,
+.IR /usr/src/platinum/wm .
+Change it, then
+.BR "platinum rebuild platinum-wm" ,
+and log out and in.
+.SH SEE ALSO
+.BR platina (1),
+.BR discovery (1),
+.BR platinummenu (1),
+.BR platinum-lock (1),
+.BR platinum-linux (7)

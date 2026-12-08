@@ -1,0 +1,93 @@
+.TH PLATINUM-INSTALL 8 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-install \- put Platinum onto the computer's disk
+.SH SYNOPSIS
+.B platinum-install
+.SH DESCRIPTION
+.B platinum-install
+copies the system you're running from the USB stick onto a partition of
+the laptop's disk, makes it start at power-on, and sets it up for you. On
+the live USB stick it opens by itself, on a card of its own; you can also
+run it from a terminal there. It needs root, and asks through
+.BR doas (1)
+if it hasn't got it.
+.PP
+It installs over a computer that's already set up, alongside its EFI
+partition and, if you have one, a partition of home folders. It never
+repartitions the disk: make or resize partitions first, with
+.BR cfdisk (8)
+or
+.BR parted (8),
+if you need to.
+.SH THE STEPS
+Every question takes a number, a single y or n, or a line of text. Nothing
+is changed until the last question.
+.IP 1. 4
+.B The partition that becomes Platinum.
+It lists the computer's partitions, numbered, with their size, format
+and label. The one you pick is erased and formatted (ext4). It must be
+at least 20 GB, and it can't be the EFI partition. If it holds home
+folders with files in them, the installer refuses: erasing it would
+erase them.
+.IP 2. 4
+.B Your home folders.
+The partition holding them, or 0 for none. It's kept exactly as it is.
+On btrfs, a subvolume called
+.B @home
+or
+.B home
+is found by itself.
+If there's one folder on it, that's you; if there are several, it asks
+which. Platinum makes you a user with that folder's name and the same
+user and group numbers that own it now, so every file stays yours.
+With no home partition, it asks for a user name and makes a new folder.
+.IP 3. 4
+.B Swap,
+for hibernation. For each swap partition it finds, y uses it. Otherwise
+it offers a swap file on the new system: a quarter of the partition's
+size, up to 32 GB (offered only when that comes to 8 GB or more).
+.IP 4. 4
+.B A password,
+twice. It's for the lock screen and for
+.BR doas (1).
+.IP 5. 4
+.B The computer's name.
+Return keeps "platinum".
+.IP 6. 4
+.B The summary,
+of everything it's about to do, and the question "Erase ... and install
+Platinum?". y goes ahead; n leaves everything untouched.
+.PP
+Then it copies the system, makes your user, writes
+.IR /etc/fstab ,
+.I /etc/platinum.conf
+and Linux's options, puts the kernel and Startup on the EFI partition,
+and adds two entries to the firmware's list:
+.TP
+.B Platinum
+Startup, Platinum's boot loader, first in the order. See
+.BR startup (8).
+.TP
+.B Platinum (no boot loader)
+The kernel started directly, without Startup: the way in if Startup
+itself ever breaks. Choose it with F12 at power-on.
+.PP
+At the end, take out the USB stick and press y to restart.
+.SH WHAT IT DOESN'T DO
+It doesn't encrypt the disk; the lock screen is there at start-up
+instead. It doesn't touch any partition except the one you choose to
+erase and the EFI partition (where it adds Platinum's folder,
+.IR \eEFI\eplatinum ).
+It doesn't remove other systems' entries from the firmware's list.
+.SH FILES
+.TP
+.I /run/platinum
+Where the live stick and its image are kept in reach while it runs.
+.TP
+.I /etc/platinum/cmdline
+Linux's options on the installed system.
+.SH SEE ALSO
+.BR startup (8),
+.BR platinum-init (8),
+.BR platinum-linux (7)

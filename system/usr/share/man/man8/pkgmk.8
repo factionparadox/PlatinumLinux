@@ -1,0 +1,199 @@
+.TH PKGMK 8 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+pkgmk \- compile a Platinum port into a package
+.SH SYNOPSIS
+.B pkgmk
+.RB [ \-o
+.IR outdir ]
+.I portdir
+.br
+.B pkgmk \-F
+.I portdir
+.br
+.B pkgmk \-S
+.I portdir
+.SH DESCRIPTION
+.B pkgmk
+reads the
+.I Pkgfile
+in
+.IR portdir ,
+downloads and checks its sources, unpacks them, runs its
+.B build()
+function, and packs what it installed into a package for
+.BR pkgadd (8).
+It installs nothing itself.
+.PP
+You rarely run it by hand:
+.BR ptpkg (8)
+(and
+.BR platinum (1)
+on top of it) calls it in the right order and installs the result.
+.SH OPTIONS
+.TP
+.BI \-o " outdir"
+Put the package in
+.I outdir
+(the current folder otherwise).
+.TP
+.B \-F
+Print the port's USE flags as they'd be used, such as
+.BR "+X \-wayland" .
+.TP
+.B \-S
+Print the port's sources, one
+.I "name url"
+per line.
+.SH THE PKGFILE
+A Pkgfile is a piece of
+.BR bash (1).
+.PP
+.EX
+# Depends on: glib libx11
+# Description: what it is, in a line
+# URL: where it lives
+
+name=foo
+version=1.2
+release=1
+source=(https://example.org/foo-$version.tar.xz
+        foo-fix.patch)
+flags=(X wayland)
+
+build() {
+	cd foo-$version
+	patch -Np1 -i $SRC/foo-fix.patch
+	./configure --prefix=/usr $(use_enable X x11) $(use_enable wayland)
+	make
+	make DESTDIR=$PKG install
+}
+.EE
+.TP
+.B # Depends on:
+The first line: other ports this one needs, separated by spaces (core
+ports are never listed).
+.BR ptpkg (8)
+reads it;
+.B pkgmk
+ignores it.
+.TP
+.BR "# Description:" ", " "# URL:"
+For
+.B ptpkg info
+and
+.BR "ptpkg search" .
+A
+.B description=\(dq...\(dq
+line works too.
+.TP
+.BR name ", " version ", " release
+Required.
+.B name
+matches the folder.
+.B release
+counts changes to the recipe within one version.
+.TP
+.B source
+Files to download (any
+.IR url ),
+to save under another name
+.RI ( newname :: url ),
+or files in the port's own folder (a bare name, such as a patch).
+Archives are unpacked into
+.BR $SRC ;
+anything else is copied there.
+.TP
+.B flags
+The USE flags the port understands (optional).
+.TP
+.B nostrip=1
+Leave the program's files as they are (for ready-made programs, which
+shouldn't be stripped).
+.TP
+.B build()
+Runs in
+.BR $SRC ,
+with
+.B set \-e
+in force: any failing command stops the build. It must install into
+.BR $PKG ,
+which becomes the package.
+.SS Inside build()
+.TP
+.BR $SRC ", " $PKG
+The unpacked sources; where to install.
+.TP
+.BR $name ", " $version ", " $release
+From the Pkgfile.
+.TP
+.BR $CFLAGS ", " $CXXFLAGS ", " $LDFLAGS ", " $MAKEFLAGS
+From
+.IR /etc/pkgmk.conf :
+tuned for the laptop's CPU.
+.TP
+.BI use " flag"
+True when the flag is on.
+.TP
+.BI use_enable " flag " \fR[\fIname\fR]
+.TQ
+.BI use_with " flag " \fR[\fIname\fR]
+.BI \-\-enable\- name
+or
+.BI \-\-disable\- name\fR,
+and the same with
+.BR \-\-with .
+.TP
+.BI meson_use " flag " \fR[\fIoption\fR]
+.TQ
+.BI meson_bool " flag " \fR[\fIoption\fR]
+.BI \-D option =enabled
+or
+.BR =disabled ,
+and
+.BR =true / =false .
+.TP
+.BI cmake_use " flag option"
+.BI \-D option =ON
+or
+.BR =OFF .
+.SH CHECKSUMS
+Each downloaded file is checked against the port's
+.I .sha256
+file if it lists that file, or else against the sum recorded the first
+time the file was used, in
+.IR /var/lib/platinum/sums/ name .sha256 .
+A file that doesn't match stops the build; delete it from
+.I /var/cache/platinum/sources
+to download it again.
+.SH WHAT PKGMK TIDIES
+Before packing:
+.I .la
+files go; documentation goes unless the
+.B doc
+USE flag is on; translations go unless
+.B nls
+is; and programs and libraries are stripped (keeping setuid and other
+modes) unless
+.B nostrip
+is set. Manual pages always stay.
+.SH FILES
+.TP
+.I /etc/pkgmk.conf
+Compiler flags and folders.
+.TP
+.I /etc/platinum/use
+.TQ
+.IR /etc/platinum/use.d/ name
+USE flags: for everything, and for one port.
+.TP
+.I /var/cache/platinum/sources
+Downloads, kept.
+.TP
+.I /var/tmp/pkgmk
+Where ports are unpacked and built.
+.SH SEE ALSO
+.BR ptpkg (8),
+.BR platinum-packages (7),
+.BR pkgadd (8),
+.BR pkginfo (8)

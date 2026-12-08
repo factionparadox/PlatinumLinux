@@ -1,0 +1,110 @@
+.TH PLATINUM-LINUX 7 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-linux \- an overview of Platinum Linux, and where to read more
+.SH DESCRIPTION
+Platinum Linux is a personal operating system for one computer, the
+Framework Laptop 13 Pro, compiled from source for it. Linux From Scratch
+underneath, its own init, a CachyOS kernel cut down to the laptop's
+hardware, and a desktop after Mac OS 9's Platinum look.
+.PP
+Almost everything you use every day was written for Platinum. This page
+says what each part is and which manual describes it.
+.SH THE DESKTOP
+.TP
+.BR platinum-wm (1)
+The window manager. Every window is a
+.IR card ,
+shown full screen one at a time under a grey menu bar, and each workspace
+is a
+.IR stack
+of cards, as in HyperCard. Keys for everything.
+.TP
+.BR platina (1)
+The terminal: Super+T.
+.TP
+.BR discovery (1)
+The file manager, after the Mac OS 9 Finder: Super+F.
+.TP
+.BR platinummenu (1)
+The menu that search (Super+Space), Wi-Fi and the other pickers appear in.
+.TP
+.BR platinum-desktop (1)
+The picture behind the cards.
+.TP
+.BR platinum-lock (1)
+The lock screen, also the first thing you see after switching on.
+.PP
+The Home card (Super+E) is Midnight Commander inside tmux; see
+.BR mc (1)
+and
+.BR tmux (1).
+Firefox (Super+W), Vesktop (Super+D) and mpv (Super+V) are the other
+everyday programs; Thunar, Mousepad, Ristretto and MuPDF are found by
+searching for them.
+.SH LOOKING AFTER IT
+.TP
+.BR platinum (1)
+Everyday jobs in plain words: adding programs, updating, USE flags, the
+wallpaper. Each job prints the real command it runs.
+.TP
+.BR platinum-packages (7)
+Every way to get software onto Platinum, from a one-line
+.B platinum add
+to writing your own recipe.
+.TP
+.BR ptpkg (8)
+The package manager under
+.BR platinum (1).
+.TP
+.BR pkgmk (8)
+Compiles one recipe (a
+.IR port )
+into a package, and describes the recipe format.
+.SH STARTING AND STOPPING
+.TP
+.BR startup (8)
+The boot loader: the Platinum window you see at power-on.
+.TP
+.BR platinum-init (8)
+The init: what runs between the kernel and the desktop, and what runs at
+shutdown. Also describes
+.IR /etc/platinum.conf .
+.TP
+.BR platinum-install (8)
+Putting Platinum onto the laptop's disk from the USB stick.
+.SH WHERE THINGS ARE
+.TP
+.I /usr/src/platinum
+A copy of Platinum's repository: every recipe, and the source of
+Platinum's own programs.
+.B platinum update
+brings it up to date.
+.TP
+.I /etc/platinum.conf
+Who you are, the computer's name, the keyboard layout.
+.TP
+.I /etc/platinum/use
+USE flags: features compiled in or out, for every program.
+.TP
+.I /etc/platinum/rc.boot, rc.console, rc.shutdown
+The three start-up and shutdown scripts. Ordinary shell scripts.
+.TP
+.I ~/.config/platinum
+Your own settings: Discovery's windows, the desktop picture.
+.SH WHAT ISN'T HERE
+No systemd (udev alone is taken from its source), no elogind, no
+Flatpak, no compositor, no package server: every program is compiled from
+its own author's source on this computer, except Firefox, Vesktop and the
+Intel firmware, which come ready-made from Mozilla, Vesktop's developers
+and kernel.org.
+.SH MASCOT
+Little Blue, the penguin
+.BR fastfetch (1)
+shows: a little blue penguin, the smallest kind, sitting down.
+.SH SEE ALSO
+.BR platinum (1),
+.BR platinum-packages (7),
+.BR platinum-wm (1)
+.PP
+https://github.com/factionparadox/PlatinumLinux

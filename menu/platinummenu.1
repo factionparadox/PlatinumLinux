@@ -1,207 +1,118 @@
-.TH DMENU 1 platinummenu\-1.0
+.TH PLATINUMMENU 1 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
 .SH NAME
-platinummenu \- dynamic menu
+platinummenu \- Platinum's menu: pick one thing from a list
 .SH SYNOPSIS
 .B platinummenu
-.RB [ \-bfiv ]
+.RB [ \-bfiPv ]
 .RB [ \-l
 .IR lines ]
-.RB [ \-m
-.IR monitor ]
 .RB [ \-p
 .IR prompt ]
 .RB [ \-fn
 .IR font ]
+.RB [ \-m
+.IR monitor ]
 .RB [ \-nb
-.IR color ]
+.IR colour ]
 .RB [ \-nf
-.IR color ]
+.IR colour ]
 .RB [ \-sb
-.IR color ]
+.IR colour ]
 .RB [ \-sf
-.IR color ]
-.RB [ \-ob
-.IR color ]
-.RB [ \-of
-.IR color ]
+.IR colour ]
 .RB [ \-w
-.IR windowid ]
-.P
-.BR platinummenu_run " ..."
+.IR window ]
 .SH DESCRIPTION
 .B platinummenu
-is a dynamic menu for X, which reads a list of newline\-separated items from
-stdin.  When the user selects an item and presses Return, their choice is printed
-to stdout and platinummenu terminates.  Entering text will narrow the items to those
-matching the tokens in the input.
-.P
-.B platinummenu_run
-is a script used by
-.IR dwm (1)
-which lists programs in the user's $PATH and runs the result in their $SHELL.
+reads a list of choices, one per line, from standard input, shows them,
+and prints the one you pick. Typing narrows the list to the choices that
+match every word you've typed.
+.PP
+It's the menu behind Platinum's search (Super+Space), Wi-Fi
+(Ctrl+Super+N) and the other pickers, and it works the same in your own
+scripts:
+.PP
+.EX
+choice=$(printf 'Tea\enCoffee\enWater\en' | platinummenu -l 3 -p Drink)
+.EE
+.PP
+It's suckless's
+.B dmenu
+reworked for Platinum: Platinum's colours and Chicago font, lists drawn
+as a centred dialog with a border, and a password mode.
 .SH OPTIONS
 .TP
-.B \-P
-password mode: input is shown as bullets and nothing is read from standard input. The typed text is printed on Return.
-.TP
-.B \-b
-platinummenu appears at the bottom of the screen.
-.TP
-.B \-f
-platinummenu grabs the keyboard before reading stdin if not reading from a tty. This
-is faster, but will lock up X until stdin reaches end\-of\-file.
-.TP
-.B \-i
-platinummenu matches menu items case insensitively.
-.TP
 .BI \-l " lines"
-platinummenu lists items vertically, with the given number of lines.
-.TP
-.BI \-m " monitor"
-platinummenu is displayed on the monitor number supplied. Monitor numbers are starting
-from 0.
+Show the choices as a list of up to
+.I lines
+lines in a dialog in the middle of the screen. Without it, they run
+along a single line at the top.
 .TP
 .BI \-p " prompt"
-defines the prompt to be displayed to the left of the input field.
+Words to the left of what you type.
+.TP
+.B \-i
+Match regardless of capitals.
+.TP
+.B \-P
+Password mode: nothing is read from standard input, what you type is
+shown as bullets, and Return prints it.
+.TP
+.B \-b
+Along the bottom of the screen instead of the top.
+.TP
+.B \-f
+Take the keyboard before the list has been read (quicker for long
+lists, but X waits until the list ends).
 .TP
 .BI \-fn " font"
-defines the font or font set used.
+The font, as a fontconfig name.
 .TP
-.BI \-nb " color"
-defines the normal background color.
-.IR #RGB ,
-.IR #RRGGBB ,
-and X color names are supported.
+.BI \-m " monitor"
+Which screen, counting from 0.
 .TP
-.BI \-nf " color"
-defines the normal foreground color.
+.BR \-nb ", " \-nf ", " \-sb ", " \-sf " \fIcolour"
+Normal background and text, selected background and text: #RGB,
+#RRGGBB or an X colour name.
 .TP
-.BI \-sb " color"
-defines the selected background color.
-.TP
-.BI \-sf " color"
-defines the selected foreground color.
-.TP
-.BI \-ob " color"
-defines the outline background color (for multiple selection).
-.TP
-.BI \-of " color"
-defines the outline foreground color (for multiple selection).
+.BI \-w " window"
+Draw inside this window instead.
 .TP
 .B \-v
-prints version information to stdout, then exits.
-.TP
-.BI \-w " windowid"
-embed into windowid.
-.SH USAGE
-platinummenu is completely controlled by the keyboard.  Items are selected using the
-arrow keys, page up, page down, home, and end.
-.TP
-.B Tab
-Copy the selected item to the input field.
+Print the version.
+.SH KEYS
 .TP
 .B Return
-Confirm selection.  Prints the selected item to stdout and exits, returning
-success.
-.TP
-.B Ctrl-Return
-Confirm selection.  Prints the selected item to stdout and continues.
-.TP
-.B Shift\-Return
-Confirm input.  Prints the input text to stdout and exits, returning success.
+Print the chosen item (or with Shift, exactly what you typed) and close.
 .TP
 .B Escape
-Exit without selecting an item, returning failure.
+Close without choosing; the exit status is 1.
 .TP
-.B Ctrl-Left
-Move cursor to the start of the current word
+.B Tab
+Copy the chosen item into the input, to edit it.
 .TP
-.B Ctrl-Right
-Move cursor to the end of the current word
+.BR Up ", " Down ", " Page\ Up ", " Page\ Down ", " Home ", " End
+Move through the list.
 .TP
-.B C\-a
-Home
+.B Ctrl+U, Ctrl+K, Ctrl+W
+Delete to the start, to the end, the previous word.
 .TP
-.B C\-b
-Left
-.TP
-.B C\-c
-Escape
-.TP
-.B C\-d
-Delete
-.TP
-.B C\-e
-End
-.TP
-.B C\-f
-Right
-.TP
-.B C\-g
-Escape
-.TP
-.B C\-h
-Backspace
-.TP
-.B C\-i
-Tab
-.TP
-.B C\-j
-Return
-.TP
-.B C\-J
-Shift-Return
-.TP
-.B C\-k
-Delete line right
-.TP
-.B C\-m
-Return
-.TP
-.B C\-M
-Shift-Return
-.TP
-.B C\-n
-Down
-.TP
-.B C\-p
-Up
-.TP
-.B C\-u
-Delete line left
-.TP
-.B C\-w
-Delete word left
-.TP
-.B C\-y
-Paste from primary X selection
-.TP
-.B C\-Y
-Paste from X clipboard
-.TP
-.B M\-b
-Move cursor to the start of the current word
-.TP
-.B M\-f
-Move cursor to the end of the current word
-.TP
-.B M\-g
-Home
-.TP
-.B M\-G
-End
-.TP
-.B M\-h
-Up
-.TP
-.B M\-j
-Page down
-.TP
-.B M\-k
-Page up
-.TP
-.B M\-l
-Down
+.B Ctrl+Y
+Paste the selection.
+.PP
+The other Emacs-style keys from dmenu work too (Ctrl+A, Ctrl+E, Ctrl+N,
+Ctrl+P and so on).
+.SH EXIT STATUS
+0 when something was chosen, 1 when the menu was closed without a
+choice.
+.SH SETTINGS
+Colours, fonts and sizes are in
+.I config.h
+in the source,
+.IR /usr/src/platinum/menu ;
+then
+.BR "platinum rebuild platinummenu" .
 .SH SEE ALSO
-.IR dwm (1),
-.IR stest (1)
+.BR platinum-wm (1),
+.BR platinum-linux (7)

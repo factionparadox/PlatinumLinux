@@ -1,0 +1,133 @@
+.TH PLATINUM-INIT 8 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+platinum-init \- Platinum's init; poweroff, reboot, halt
+.SH SYNOPSIS
+.B platinum-init
+.BR poweroff " | " reboot " | " halt
+.br
+.BR poweroff " | " reboot " | " halt
+.SH DESCRIPTION
+.B platinum-init
+is the first program the kernel starts (process 1). It's one small C
+file, and it does four things:
+.IP 1. 4
+runs
+.I /etc/platinum/rc.boot
+once, and waits for it to finish
+.IP 2. 4
+keeps
+.I /etc/platinum/rc.console
+running on the first console, starting it again whenever it ends (it's
+what starts the desktop)
+.IP 3. 4
+collects every finished process nobody else is waiting for
+.IP 4. 4
+when asked to stop, runs
+.IR /etc/platinum/rc.shutdown ,
+stops everything that's left, writes everything to disk, and powers off
+or restarts
+.PP
+There are no runlevels, no services to enable and no configuration
+language: the three rc files are ordinary shell scripts, and to change
+how Platinum starts you edit them.
+.PP
+Run as an ordinary command, it's the remote control: it tells process 1
+to power off, restart or halt (as root, or through
+.BR doas (1),
+which lets the wheel group do it without a password). The commands
+.BR poweroff ,
+.B reboot
+and
+.B halt
+are platinum-init under other names.
+.SH SIGNALS
+The same as busybox init's, so tools that know that work:
+.TP
+.B SIGUSR2
+Power off.
+.TP
+.BR SIGTERM ", " SIGINT
+Restart. SIGINT is Ctrl+Alt+Delete.
+.TP
+.B SIGUSR1
+Halt.
+.SH STARTING
+.I rc.boot
+does, in order: mounts
+.IR /proc ,
+.IR /sys ,
+.I /dev
+and the rest; starts
+.BR udevd (8)
+and waits for the hardware to settle; checks and mounts the disks;
+turns on compressed swap in memory (zram) and any swap on disk; sets the
+clock, the computer's name and the console keymap; sets the power
+policies (the CPU leaning towards saving power, idle PCI, USB and sound
+devices sleeping); and starts the few services Platinum has: the system
+log, D-Bus, Wi-Fi
+.RB ( wpa_supplicant (8)),
+DHCP
+.RB ( dhcpcd (8))
+and
+.BR acpid (8)
+for the lid and power button. Last, it runs
+.I /etc/platinum/rc.local
+if it's there and executable: add your own steps there.
+.PP
+.I rc.console
+starts the desktop for the user named in
+.IR /etc/platinum.conf ,
+on the first console, without a login prompt (the lock screen stands in
+for one). If there's no such user, it gives a login prompt instead.
+.SH STOPPING
+.I rc.shutdown
+saves the random seed and the clock, asks every program to close, stops
+udev, turns off swap and unmounts the disks (or makes them read-only).
+platinum-init then stops whatever is still running and powers off or
+restarts.
+.SH /etc/platinum.conf
+Shell variables, read by the rc files and the session:
+.TP
+.B PLATINUM_USER
+Who the desktop runs as.
+.TP
+.B PLATINUM_HOSTNAME
+The computer's name.
+.TP
+.B PLATINUM_KEYMAP
+The console's keymap (such as
+.BR uk ).
+.TP
+.B PLATINUM_XKB_LAYOUT
+The desktop's keyboard layout (such as
+.BR gb ).
+.TP
+.B PLATINUM_LOCK_AT_START
+.B yes
+to start at the lock screen (see
+.BR platinum-lock (1)).
+.TP
+.B PLATINUM_LIVE
+.B yes
+only on the live USB stick.
+.SH FILES
+.TP
+.I /etc/platinum/rc.boot, rc.console, rc.shutdown
+The three scripts.
+.TP
+.I /etc/platinum/rc.local
+Yours, run at the end of
+.IR rc.boot .
+.TP
+.I /etc/platinum.conf
+Settings, above.
+.TP
+.I /var/log/sys.log
+What programs and the kernel have reported since start-up
+.RI ( /var/log/auth.log
+for logins and doas).
+.SH SEE ALSO
+.BR startup (8),
+.BR platinum-install (8),
+.BR platinum-linux (7)

@@ -7,7 +7,9 @@
 #
 # A Pkgfile says what it needs on its first line, as CRUX's do:
 #     # Depends on: glib libx11 pango
-# Core programs (ports/core) are always there and never listed.
+# Core programs (ports/core) are always there and never listed. Your own
+# recipes go in ports/local/NAME: git ignores that folder, so updates
+# never touch them.
 #
 #   ptpkg install NAME...    compile NAME and anything it needs that's missing
 #   ptpkg remove NAME...     uninstall; refuses while something else needs it
@@ -19,6 +21,7 @@
 #   ptpkg orphans            installed only for something since removed
 #   ptpkg list               installed ports: base, added (yours) or needed
 #   ptpkg info NAME          version, needs, needed by, USE flags
+#   ptpkg search WORD        recipes whose name or description has WORD
 #   ptpkg check              every port's needs exist and don't go in circles
 #
 # State, all plain text:
@@ -31,7 +34,7 @@ REPO=${PLATINUM_REPO:-/usr/src/platinum}
 LIB=/var/lib/platinum
 STAMPS=$LIB/stamps
 OUT=/var/cache/platinum/packages
-TIERS="core desktop platinum"
+TIERS="core desktop platinum local"   # local: your own recipes (git ignores it)
 
 b() { printf '\033[1m%s\033[0m\n' "$*"; }
 say() { printf '%s\n' "$*"; }
@@ -62,7 +65,10 @@ listed() { [ -f "$2" ] && grep -qxF "$1" "$2"; }
 # ports in a tier's ORDER: Platinum's base system
 base_ports() {
 	local t
-	for t in $TIERS; do grep -v '^[[:space:]]*#' "$REPO/ports/$t/ORDER" | grep -v '^[[:space:]]*$'; done
+	for t in $TIERS; do
+		[ -f "$REPO/ports/$t/ORDER" ] || continue
+		grep -v '^[[:space:]]*#' "$REPO/ports/$t/ORDER" | grep -v '^[[:space:]]*$'
+	done
 }
 
 # resolve NAME...: prints NAME and everything it needs, needs first, each
@@ -268,7 +274,7 @@ search)
 	[ $# -eq 1 ] || die "usage: ptpkg search WORD"
 	for f in "$REPO"/ports/*/*/Pkgfile; do
 		p=${f%/Pkgfile}; p=${p##*/}
-		desc=$(sed -n 's/^description="\(.*\)"$/\1/p' "$f" | head -n1)
+		desc=$(sed -n 's/^description="\(.*\)"$/\1/p; s/^# Description:[[:space:]]*//p' "$f" | head -n1)
 		printf '%s\t%s\n' "$p" "$desc"
 	done | grep -i -- "$1" | sort | awk -F'\t' '{ printf "  %-22s %s\n", $1, $2 }'
 	;;

@@ -1,0 +1,187 @@
+.TH PTPKG 8 2026-12-08 "Platinum Linux 2.0" "Platinum Linux"
+.nh
+.SH NAME
+ptpkg \- Platinum's package manager
+.SH SYNOPSIS
+.B ptpkg
+.I job
+.RI [ name ...]
+.SH DESCRIPTION
+.B ptpkg
+(say it pee-tee-pkg: Pt for platinum, pkg for port package) installs,
+updates and removes programs on Platinum Linux. It works the CRUX way: a
+program's recipe, its
+.IR port ,
+is a folder holding a
+.IR Pkgfile ;
+.BR pkgmk (8)
+compiles a port into a package; and
+.BR pkgadd (8),
+.BR pkgrm (8)
+and
+.BR pkginfo (8)
+install, remove and list packages.
+.PP
+What
+.B ptpkg
+adds is what CRUX leaves to you: working out what a program needs, and
+compiling that first, in the right order. It reads each Pkgfile's first
+line, which names the recipes it needs:
+.PP
+.EX
+# Depends on: glib libx11 pango
+.EE
+.PP
+Recipes in
+.I ports/core
+(the compiler, the C library and the rest of the base) are always there,
+and are never listed.
+.PP
+Most people use
+.BR platinum (1)
+instead, which runs
+.B ptpkg
+and says what it's doing. Jobs that change the system ask for root
+through
+.BR doas (1)
+by themselves.
+.SH JOBS
+.TP
+.BI install " name..."
+Compile and install each
+.IR name ,
+first compiling whatever it needs that's missing or out of date. Lists
+what it will compile before it starts. The names are remembered as
+yours, so
+.B update
+keeps them current. Also
+.BR add .
+.TP
+.BR remove " [" \-f "] " \fIname...
+Uninstall. Refuses while an installed program needs it, unless
+.B \-f
+is given, and won't touch the core system without
+.BR \-f .
+Afterwards, lists what nothing needs any more. A base program you remove
+is remembered, and
+.B update
+leaves it out. Also
+.BR uninstall .
+.TP
+.BR update " [" \-n ]
+Compile every installed port whose recipe or USE flags changed since it
+was compiled, needs first: Platinum's base (less what you removed), what
+you installed, and what they need.
+.B \-n
+only lists what would be compiled.
+.TP
+.BI build " name..."
+Compile and install these again, changed or not. Also
+.BR rebuild .
+.TP
+.BI depends " name"
+Everything
+.I name
+needs, in the order it would be compiled, marking what isn't installed.
+Also
+.BR deps .
+.TP
+.BI dependents " name"
+Installed programs that need
+.IR name .
+Also
+.BR rdeps .
+.TP
+.B orphans
+Installed programs that are neither part of the base, nor yours, nor
+needed by either.
+.TP
+.B list
+Every installed package, its version, and whether it's
+.IR base ,
+.IR added ,
+.IR needed ,
+or has
+.I no recipe
+(installed some other way).
+.TP
+.BI info " name"
+Version, description, where the recipe is, what it needs, what needs it,
+and its USE flags.
+.TP
+.BI search " word"
+Recipes whose name or description has
+.I word
+(any case).
+.TP
+.B check
+Every recipe's needs exist, and none goes round in a circle.
+.TP
+.B help
+The list of jobs.
+.SH HOW IT DECIDES WHAT TO COMPILE
+Each compiled port leaves a
+.I stamp
+in
+.IR /var/lib/platinum/stamps :
+a hash of its recipe folder, any of Platinum's own source folders named
+in its
+.I FROM
+file, and the USE flags it was compiled with. A port is out of date when
+that hash changes. Its
+.B Depends on
+line is left out of the hash: who needs whom changes the order, not what
+gets compiled.
+.SH THE TIERS
+.TP
+.I core
+Linux From Scratch: always installed, never listed as a need.
+.TP
+.I desktop
+X, Mesa, sound, networking and the programs you use.
+.TP
+.I platinum
+The kernel, the init, the desktop and the look.
+.TP
+.I local
+Your own recipes. Git ignores this folder, so updates never touch it.
+.PP
+Each of the first three has an
+.I ORDER
+file listing Platinum's base programs.
+.SH ENVIRONMENT
+.TP
+.B PLATINUM_REPO
+Where the recipes are, instead of
+.IR /usr/src/platinum .
+.SH FILES
+.TP
+.I /usr/src/platinum/ports/TIER/NAME/Pkgfile
+The recipes.
+.TP
+.I /var/lib/platinum/added
+Ports you installed yourself.
+.TP
+.I /var/lib/platinum/removed
+Base ports you removed.
+.TP
+.I /var/lib/platinum/stamps/
+What each installed port was compiled from.
+.TP
+.I /var/cache/platinum/packages/
+The packages
+.B ptpkg
+compiled most recently.
+.TP
+.I /var/lib/pkg/db
+.BR pkgadd 's
+own record of every installed file.
+.SH EXIT STATUS
+0 when the job was done, 1 when it wasn't; the message says why. A port
+that fails to compile changes nothing on the system.
+.SH SEE ALSO
+.BR platinum (1),
+.BR platinum-packages (7),
+.BR pkgmk (8),
+.BR pkgadd (8),
+.BR pkginfo (8)

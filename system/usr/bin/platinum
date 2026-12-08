@@ -51,10 +51,13 @@ help() {
 
 	  Everything is compiled on this computer for this computer, from the
 	  recipes in /usr/src/platinum/ports (a copy of Platinum's repository).
+	  Your own recipes go in /usr/src/platinum/ports/local/<program>.
+	  man platinum-packages explains every way to add software, and
+	  man platinum-linux is the way into the rest of the manual.
 
 	  Words you'll see
 	    port, Pkgfile   a recipe for compiling a program, and its file
-	    ptpkg          Platinum's package manager: works out what needs
+	    ptpkg           Platinum's package manager: works out what needs
 	                    what, then runs pkgmk and pkgadd in the right order
 	    pkgmk           compiles a port into a package
 	    pkgadd, pkgrm   install and remove packages; pkginfo tells you about them
@@ -63,7 +66,7 @@ help() {
 }
 
 recipe() {   # recipe NAME: the port's folder
-	for t in core desktop platinum; do
+	for t in core desktop platinum local; do
 		[ -f "$REPO/ports/$t/$1/Pkgfile" ] && { echo "$REPO/ports/$t/$1"; return 0; }
 	done
 	return 1

@@ -1,0 +1,133 @@
+.TH PLATINA 1 2026-12-08 "platina 0.1" "Platinum Linux"
+.nh
+.SH NAME
+platina \- Platinum's terminal
+.SH SYNOPSIS
+.B platina
+.RB [ \-c
+.IR class ]
+.RB [ \-n
+.IR name ]
+.RB [ \-t
+.IR title ]
+.RB [ \-f
+.IR font ]
+.RB [ \-d
+.IR folder ]
+.RB [[ \-e ]
+.IR command " [" arguments ...]]
+.br
+.B platina \-v
+.SH DESCRIPTION
+.B platina
+is the terminal on Platinum Linux. It runs your shell (or
+.IR command )
+and shows it in a Platinum window, with a Mac OS 9 scroll bar down the
+right-hand side.
+.PP
+It tells programs it is
+.B xterm-256color
+and behaves like one: 256 colours and full 24-bit colour, mouse
+reporting, the alternate screen that full-screen programs use, bracketed
+paste, focus events, and setting the clipboard (OSC 52). It also sets
+.B COLORTERM=truecolor
+and
+.BR TERM_PROGRAM=platina .
+.PP
+Box-drawing lines and block characters are drawn by platina rather than
+taken from the font, so lines join up and pictures made of half blocks
+(fastfetch's penguin among them) have no seams.
+.SH OPTIONS
+.TP
+.BI \-c " class"
+The window's class (Platina otherwise), for the window manager.
+.TP
+.BI \-n " name"
+The window's instance name (platina otherwise).
+.TP
+.BI \-t " title"
+The title in the menu bar (Terminal, or the command's name).
+.B \-T
+works too.
+.TP
+.BI \-f " font"
+A fontconfig font name, such as
+.BR "Fira Mono:size=12" .
+.TP
+.BI \-d " folder"
+Start in this folder.
+.TP
+.RB [ \-e ] " command " [ arguments ...]
+Run this instead of your shell. Everything after
+.B \-e
+(or after the first word that isn't an option) is the command. platina
+closes when it finishes.
+.TP
+.B \-v
+Print the version.
+.SH KEYS
+.TP
+.B Ctrl+Shift+A
+Select everything, scrollback included.
+.TP
+.B Ctrl+Shift+C
+Copy the selection to the clipboard.
+.TP
+.B Ctrl+Shift+V
+Paste from the clipboard.
+.TP
+.BR Shift+Insert ", middle click"
+Paste the last thing selected (the primary selection).
+.TP
+.BR Shift+Page\ Up ", " Shift+Page\ Down
+Scroll back and forward a page.
+.TP
+.BR Shift+Home ", " Shift+End
+The top and the bottom of the scrollback.
+.TP
+.BR Ctrl+Shift+Plus ", " Ctrl+Shift+Minus ", " Ctrl+Shift+0
+Bigger text, smaller text, the usual size.
+.PP
+Everything else goes to the program running inside. Ctrl and a letter
+send the usual control characters (Ctrl+A to the start of a line in the
+shell, Ctrl+C to interrupt), which is why platina's own keys use
+Ctrl+Shift.
+.SH THE MOUSE
+Drag to select; the selection is copied for middle-click pasting as soon
+as you let go. Double-click selects a word, triple-click a line (a line
+that wrapped counts as one). Shift+click extends the selection. Drag past
+the top or bottom edge to scroll while selecting.
+.PP
+The wheel scrolls back through what's gone by. In full-screen programs
+such as
+.BR less (1)
+and
+.BR man (1)
+it scrolls their text instead.
+.PP
+When a program asks for the mouse (Midnight Commander, tmux, vim with
+mouse on), clicks go to it; hold Shift to select text anyway.
+.SS The scroll bar
+The arrows scroll a line at a time and repeat while held; clicking the
+track scrolls a page; dragging the thumb moves anywhere. The scroll bar is
+empty when there's nothing to scroll back to, and while a full-screen
+program is running.
+.SS The menu
+Right-click for Copy, Paste, Select All, Clear Scrollback, Reset
+Terminal, Bigger Text, Smaller Text and Actual Size. Click and let go to
+leave it open, or hold the button, move to an item and let go there.
+.SH SETTINGS
+Font, colours, scrollback length (10,000 lines) and the rest are in
+.I config.h
+in platina's source,
+.IR /usr/src/platinum/platina .
+Change them, then
+.BR "platinum rebuild platina" .
+.PP
+.B PLATINA_SCALE
+sets the size of the scroll bar and menu (1, 2 or 3); otherwise it's
+worked out from the screen's height.
+.SH SEE ALSO
+.BR platinum-wm (1),
+.BR tmux (1),
+.BR mc (1)
