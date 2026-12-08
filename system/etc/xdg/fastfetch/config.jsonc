@@ -1,10 +1,25 @@
-// Platinum Linux fastfetch
+// Platinum Linux fastfetch: platinum's tile from the periodic table, in
+// the window manager's colours, for st's black-on-grey
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": { "type": "none" },
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/platinum/fastfetch-logo.txt",
+    "color": {
+      "1": "38;2;136;136;136",
+      "2": "38;2;85;85;85",
+      "3": "38;2;85;85;187",
+      "4": "38;2;0;0;0"
+    },
+    "padding": { "top": 1, "left": 1, "right": 3 }
+  },
   "display": {
     "separator": "  ",
-    "color": { "keys": "38;2;106;79;182", "title": "38;2;224;174;42" }
+    "color": {
+      "keys": "38;2;85;85;187",
+      "title": "38;2;0;0;0",
+      "separator": "38;2;136;136;136"
+    }
   },
   "modules": [
     "title",
@@ -12,7 +27,7 @@
     { "type": "os", "key": "os" },
     { "type": "kernel", "key": "kernel" },
     { "type": "uptime", "key": "uptime" },
-    { "type": "packages", "key": "packages" },
+    { "type": "packages", "key": "packages", "format": "{all} (ptpkg)" },
     { "type": "wm", "key": "wm" },
     { "type": "terminal", "key": "term" },
     { "type": "cpu", "key": "cpu" },
