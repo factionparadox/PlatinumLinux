@@ -2173,6 +2173,8 @@ seltext(void)
 			s[len++] = '\n';
 		}
 	}
+	while (len && s[len - 1] == '\n') /* the empty rows under the last line */
+		len--;
 	s[len] = 0;
 	return s;
 }
@@ -2539,6 +2541,7 @@ keypress(XKeyEvent *e)
 	}
 	if ((state & (ControlMask | ShiftMask)) == (ControlMask | ShiftMask)) {
 		switch (ks) {
+		case XK_A: case XK_a: menuaction(MN_SELALL); return;
 		case XK_C: case XK_c: copyto(a_clipboard); return;
 		case XK_V: case XK_v: paste(a_clipboard); return;
 		case XK_plus: case XK_equal: zoom(fontsize + 1); return;

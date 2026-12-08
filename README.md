@@ -25,8 +25,8 @@ desktop.
 - **platina** (ours, `platina/`) is the terminal: xterm-compatible
   (256 colours and truecolour, mouse, the alternate screen, bracketed
   paste), 10,000 lines of scrollback behind a Mac OS 9 scroll bar, select
-  with the mouse (double-click a word, triple-click a line), Ctrl+Shift+C
-  and V for the clipboard, and a right-click menu for Copy, Paste, Clear
+  with the mouse (double-click a word, triple-click a line), Ctrl+Shift+A,
+  C and V to select all, copy and paste, and a right-click menu for Copy, Paste, Clear
   Scrollback and text size. Box-drawing and block characters are drawn
   rather than taken from the font, so lines meet and half-block pictures
   have no seams. suckless st stays installed as a spare.
