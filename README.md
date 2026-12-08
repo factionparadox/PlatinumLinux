@@ -1,14 +1,16 @@
 # Platinum Linux
 
-A personal OS for one machine: the **Framework Laptop 13 Pro** (Core Ultra
-300), compiled from source for it. Linux From Scratch underneath, its own
-init, a CachyOS kernel cut down to this laptop, and a Mac OS 9 Platinum
-desktop.
+A source-based Linux distribution that you compile for your own machine.
+Linux From Scratch underneath, its own init, boot loader and package
+manager, a CachyOS kernel cut down to your hardware, and a Mac OS 9
+Platinum desktop. Out of the box it's tuned for the **Framework Laptop 13
+Pro** (Core Ultra 300); a few settings retune it for any x86-64 computer
+(see [Making it yours](#making-it-yours)).
 
 - **Linux From Scratch 13.1** for the base, and its companion book (BLFS)
   for the desktop's programs: every one compiled from its original source
-  as a **port** (a recipe in `ports/`), for this laptop's CPU
-  (`-march=x86-64-v3 -mtune=pantherlake`). No distribution's package server
+  as a **port** (a recipe in `ports/`), for your computer's CPU
+  (`-march=x86-64-v3 -mtune=pantherlake` for the 13 Pro). No distribution's package server
   anywhere: only each program's own tarball, checked against a checksum.
   Firefox, Vesktop and the Intel firmware come ready-made from Mozilla,
   Vesktop's developers and kernel.org.
@@ -53,7 +55,7 @@ desktop.
   desktop running on the first console, and shuts down cleanly. No systemd,
   no OpenRC; udev is taken from systemd's source on its own.
 - **linux-cachyos**: the CachyOS kernel (BORE scheduler) carrying only the
-  drivers in `kernel/modules.list`. No initramfs on the installed system.
+  drivers in `kernel/modules.list`, the hardware you actually have. No initramfs on the installed system.
 - **Startup**: our own boot loader (`boot/`), a UEFI program in C. A
   Platinum window lists the kernels in `\EFI\platinum\startup.conf`, counts
   down, and says what it does: which file, how big, which options it hands
@@ -109,6 +111,42 @@ there. Stages, each skipped once done:
 (only changed recipes compile), `sudo ./build desktop mesa` rebuilds one
 port, `sudo ./build chroot` opens a shell inside the image,
 `sudo ./build status` shows what's done.
+
+## Making it yours
+
+Everything machine-specific is a setting, so the same repo builds a
+Platinum tuned for whatever you run it on. Put your changes in
+`build.local` at the top of the repo (same syntax as `build.d/config`;
+git ignores it, so `git pull` never clashes with it):
+
+    # build.local: a desktop with a Ryzen 7 7700
+    PLATINUM_CFLAGS="-O2 -march=znver4 -pipe"
+    PLATINUM_KEYMAP="us"
+    PLATINUM_XKB_LAYOUT="us"
+    PLATINUM_TIMEZONE="America/New_York"
+    PLATINUM_LOCALE="en_US.UTF-8"
+
+- **CPU**: `PLATINUM_CFLAGS`, its family by name or `-march=native`. The
+  build runs what it compiles, so build on the computer Platinum is for
+  (or one whose CPU can do everything that one can), and it needs AVX2
+  (x86-64-v3) at least.
+- **Features**: `PLATINUM_USE`, a word to turn one on, `-word` to turn it
+  off; each Pkgfile's `flags=(...)` lists the ones it understands.
+- **Drivers**: `kernel/modules.list` is `lsmod` from the 13 Pro, and the
+  kernel also takes every driver loaded on the computer doing the build.
+  Building on the machine Platinum is for covers it; otherwise add `lsmod`
+  from that machine (under any Linux, with everything you use plugged in)
+  to the list. `kernel/platinum.config` is what's built in regardless.
+- **Firmware**: `ports/desktop/linux-firmware` keeps only Intel's
+  (graphics, Wi-Fi, Bluetooth, sound). For AMD graphics, or Wi-Fi from
+  Realtek, MediaTek or Qualcomm, copy their folders in that recipe the way
+  it copies Intel's.
+- **Language, keyboard and clock**: `PLATINUM_LOCALE`, `PLATINUM_KEYMAP`,
+  `PLATINUM_XKB_LAYOUT`, `PLATINUM_TIMEZONE`.
+- **Keys, colours, fonts**: each of Platinum's own programs keeps them in
+  its `config.h` (`wm/`, `platina/`, `discovery/`, `menu/`).
+
+Then `sudo ./build` (or `sudo ./build again` after changes).
 
 ## Installing
 
