@@ -1,0 +1,16 @@
+# Depends on: libtracefs libnl
+# Description: Shows what is using power, and what keeps waking the machine
+# URL: https://github.com/fenrus75/powertop
+
+name=powertop
+version=2.16.1
+release=1
+source=(https://github.com/fenrus75/powertop/archive/v2.16.1/powertop-2.16.1.tar.gz)
+
+build() {
+	cd powertop-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release
+	ninja
+	DESTDIR=$PKG ninja install
+}

@@ -1,0 +1,16 @@
+# Depends on: libtraceevent
+# Description: Reads the kernel's tracing filesystem (for powertop)
+# URL: https://git.kernel.org/pub/scm/libs/libtrace/libtracefs.git
+
+name=libtracefs
+version=1.8.4
+release=1
+source=(https://git.kernel.org/pub/scm/libs/libtrace/libtracefs.git/snapshot/libtracefs-1.8.4.tar.gz)
+
+build() {
+	cd libtracefs-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D doc=false -D samples=false -D utest=false
+	ninja
+	DESTDIR=$PKG ninja install
+}

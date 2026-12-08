@@ -1,0 +1,16 @@
+# Depends on:
+# Description: Reads the kernel's trace events (for powertop)
+# URL: https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git
+
+name=libtraceevent
+version=1.9.1
+release=1
+source=(https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git/snapshot/libtraceevent-1.9.1.tar.gz)
+
+build() {
+	cd libtraceevent-$version
+	mkdir build && cd build
+	meson setup .. --prefix=/usr --buildtype=release -D doc=false
+	ninja
+	DESTDIR=$PKG ninja install
+}
