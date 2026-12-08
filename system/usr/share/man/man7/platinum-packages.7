@@ -33,8 +33,16 @@ each one installed, what it needs and what needs it, and
 .B platinum update
 keeps them current.
 .SH 1. A PROGRAM PLATINUM HAS A RECIPE FOR
-Every recipe that comes with Platinum is installed to begin with. New
-ones arrive with
+Most recipes that come with Platinum are installed to begin with. The
+rest are there for you to add when you want them: among them
+.BR powertop ,
+.B go
+(the Go compiler),
+.BR fzf ,
+.B ani-cli
+and
+.B steam
+(see Steam, below). New recipes arrive with
 .BR "platinum update" ,
 and any you've removed can come back. Look for one, read about it, add
 it:
@@ -74,6 +82,32 @@ Everything you add is remembered (in
 and
 .B platinum update
 keeps it up to date with the rest.
+.SS Steam
+Steam is a 32-bit program; Platinum is 64-bit. Adding it
+.PP
+.EX
+platinum add steam
+.EE
+.PP
+first compiles the
+.I lib32
+tier: a 32-bit compiler, then the 32-bit C library, X libraries and Mesa,
+all in
+.IR /usr/lib32 .
+That's a couple of hours, once; the 64-bit system isn't touched.
+.B steam
+then downloads the rest of Steam into
+.I ~/.local/share/Steam
+the first time it runs. Steam itself is Valve's closed program, so it
+can't be compiled from source like the rest.
+.PP
+Windows games run through Proton, which needs Vulkan. The 32-bit Mesa
+always has its Vulkan driver; for the 64-bit one, add
+.B vulkan
+to your USE flags
+.RB ( "platinum flags edit" )
+and run
+.BR "platinum update" .
 .SH 2. A RECIPE OF YOUR OWN
 When Platinum has no recipe for something, write one. Your recipes go in
 .IR /usr/src/platinum/ports/local ,

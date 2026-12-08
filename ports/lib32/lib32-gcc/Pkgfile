@@ -1,0 +1,84 @@
+# Depends on: lib32-glibc
+# Description: The C and C++ compiler for 32-bit programs, and their run-time libraries (for Steam)
+# URL: https://gcc.gnu.org
+
+. "$port/../../core/gcc/Pkgfile"
+name=lib32-gcc
+
+build() {
+	cd gcc-$version
+	mkdir build && cd build
+	# -idirafter /usr/include: the 32-bit C library's headers come first,
+	# then every other library's (X, the kernel's), which are the same for
+	# 32 and 64 bits
+	CFLAGS="-O2 -pipe" CXXFLAGS="-O2 -pipe" \
+	CFLAGS_FOR_TARGET="-O2 -march=i686 -mtune=generic -pipe" \
+	CXXFLAGS_FOR_TARGET="-O2 -march=i686 -mtune=generic -pipe" \
+	../configure --prefix=/usr --target=i686-pc-linux-gnu \
+		--with-sysroot=/usr/lib32/sysroot \
+		--with-as=/usr/bin/i686-pc-linux-gnu-as --with-ld=/usr/bin/i686-pc-linux-gnu-ld \
+		--with-specs='%{!nostdinc:-idirafter /usr/include}' \
+		--enable-languages=c,c++ --enable-shared --enable-threads=posix \
+		--enable-__cxa_atexit --enable-clocale=gnu --enable-default-pie \
+		--enable-default-ssp --disable-multilib --disable-bootstrap --disable-nls \
+		--disable-libcc1 --disable-libsanitizer --disable-fixincludes \
+		--with-system-zlib --with-arch=i686 --with-tune=generic
+	make
+	make DESTDIR=$PKG install
+	rm -rf $PKG/usr/share
+	# its libraries (libgcc_s, libstdc++ ...) live with the other 32-bit ones
+	install -d $PKG/usr/lib32
+	mv $PKG/usr/i686-pc-linux-gnu/lib/* $PKG/usr/lib32/
+	rmdir $PKG/usr/i686-pc-linux-gnu/lib
+	rm -f $PKG/usr/lib32/*-gdb.py
+
+	# what the other lib32 recipes read to compile for 32 bits
+	install -d $PKG/usr/share/platinum
+	cat > $PKG/usr/share/platinum/lib32.env <<-"END"
+		# lib32.env: sourced by the lib32 recipes, to compile for 32-bit x86
+		# into /usr/lib32
+		export CC=i686-pc-linux-gnu-gcc CXX=i686-pc-linux-gnu-g++
+		export AR=i686-pc-linux-gnu-ar RANLIB=i686-pc-linux-gnu-ranlib
+		export NM=i686-pc-linux-gnu-nm STRIP=i686-pc-linux-gnu-strip
+		export CFLAGS="-O2 -march=i686 -mtune=generic -pipe" LDFLAGS=
+		export CXXFLAGS="$CFLAGS"
+		export PKG_CONFIG_LIBDIR=/usr/lib32/pkgconfig:/usr/share/pkgconfig PKG_CONFIG_PATH=
+		lib32_configure() {
+			./configure --host=i686-pc-linux-gnu --build=x86_64-pc-linux-gnu \
+				--prefix=/usr --libdir=/usr/lib32 --sysconfdir=/etc \
+				--localstatedir=/var --disable-static "$@"
+		}
+		lib32_meson() {
+			env -u CFLAGS -u CXXFLAGS -u LDFLAGS -u PKG_CONFIG_LIBDIR \
+				meson setup --cross-file /usr/share/platinum/lib32.meson \
+				--prefix=/usr --libdir=/usr/lib32 --buildtype=release "$@"
+		}
+		# keep only the 32-bit libraries: the rest is the 64-bit package's
+		lib32_tidy() {
+			rm -rf "$PKG"/etc "$PKG"/var "$PKG"/usr/bin "$PKG"/usr/sbin \
+				"$PKG"/usr/include "$PKG"/usr/share "$PKG"/usr/libexec
+		}
+	END
+	cat > $PKG/usr/share/platinum/lib32.meson <<-"END"
+		# meson's description of the 32-bit compiler (see lib32.env)
+		[binaries]
+		c = 'i686-pc-linux-gnu-gcc'
+		cpp = 'i686-pc-linux-gnu-g++'
+		ar = 'i686-pc-linux-gnu-ar'
+		strip = 'i686-pc-linux-gnu-strip'
+		pkg-config = 'pkg-config'
+
+		[built-in options]
+		c_args = ['-O2', '-march=i686', '-mtune=generic', '-pipe']
+		cpp_args = ['-O2', '-march=i686', '-mtune=generic', '-pipe']
+
+		[properties]
+		pkg_config_libdir = ['/usr/lib32/pkgconfig', '/usr/share/pkgconfig']
+
+		[host_machine]
+		system = 'linux'
+		cpu_family = 'x86'
+		cpu = 'i686'
+		endian = 'little'
+	END
+}

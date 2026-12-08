@@ -1,0 +1,28 @@
+# Depends on: lib32-mesa lib32-gcc curl
+# Description: Valve's game store and launcher
+# URL: https://store.steampowered.com
+
+# Steam itself is Valve's closed program: this recipe installs its
+# launcher, which downloads the rest into ~/.local/share/Steam the first
+# time it runs, and the 32-bit libraries it needs (the lib32 tier).
+
+name=steam
+version=1.0.0.87
+release=1
+source=(https://repo.steampowered.com/steam/archive/stable/steam_$version.tar.gz)
+
+build() {
+	cd steam-launcher
+	make DESTDIR=$PKG PREFIX=/usr install-bin install-docs install-icons \
+		install-bootstrap install-desktop install-appdata
+	# steamdeps installs packages with apt: not here
+	rm -f $PKG/usr/bin/steamdeps $PKG/usr/lib/steam/bin_steamdeps.py
+
+	# controllers: Platinum has no logind to hand devices to whoever's
+	# sitting at the machine, so they go to the input group (you're in it)
+	install -d $PKG/usr/lib/udev/rules.d $PKG/etc/modules-load.d
+	for r in 60-steam-input.rules 60-steam-vr.rules; do
+		sed 's/TAG+="uaccess"/GROUP="input"/' subprojects/steam-devices/$r > $PKG/usr/lib/udev/rules.d/$r
+	done
+	echo uinput > $PKG/etc/modules-load.d/steam.conf
+}

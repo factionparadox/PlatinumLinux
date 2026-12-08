@@ -171,6 +171,15 @@ a card of its own. It installs over a system you already have:
 `platinum changes` shows what that would be. `platinum flags` shows the USE
 flags, `platinum flags edit` changes them.
 
+Some recipes aren't installed to begin with, for when you want them:
+`powertop`, `go` (compiled from source all the way up from Go 1.4, the
+last Go written in C), `fzf`, `ani-cli`, and `steam`. Steam is 32-bit, so
+`platinum add steam` first compiles the **lib32** tier (`ports/lib32`): a
+32-bit compiler of its own, then the 32-bit C library, X libraries and
+Mesa, all in `/usr/lib32`, leaving the 64-bit system alone. Steam itself
+is Valve's closed program; the rest of it downloads into
+`~/.local/share/Steam` the first time it runs.
+
 ## What's where
 
 | Path | What |

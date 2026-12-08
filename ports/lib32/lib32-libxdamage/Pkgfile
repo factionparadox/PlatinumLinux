@@ -1,0 +1,14 @@
+# Depends on: lib32-libxfixes libxdamage
+# Description: X Damage extension library, 32-bit (for Steam)
+
+. "$port/../../desktop/libxdamage/Pkgfile"
+name=lib32-libxdamage
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd libXdamage-$version
+	lib32_configure
+	make
+	make DESTDIR=$PKG install
+	lib32_tidy
+}

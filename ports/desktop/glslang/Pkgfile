@@ -1,0 +1,19 @@
+# Depends on: cmake spirv-tools
+# Description: Khronos's GLSL shader compiler (Mesa needs it to build its Vulkan driver)
+# URL: https://github.com/KhronosGroup/glslang
+
+name=glslang
+version=1.4.357.0
+release=1
+# the release matching spirv-tools (both from the same Vulkan SDK)
+source=(https://github.com/KhronosGroup/glslang/archive/vulkan-sdk-$version/glslang-vulkan-sdk-$version.tar.gz)
+
+build() {
+	cd glslang-vulkan-sdk-$version
+	mkdir build && cd build
+	cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release \
+		-D ALLOW_EXTERNAL_SPIRV_TOOLS=ON -D BUILD_SHARED_LIBS=ON \
+		-D GLSLANG_TESTS=OFF -G Ninja ..
+	ninja
+	DESTDIR=$PKG ninja install
+}

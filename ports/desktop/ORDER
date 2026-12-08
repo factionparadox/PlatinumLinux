@@ -94,6 +94,7 @@ spirv-tools
 spirv-llvm-translator
 libclc
 pixman
+glslang
 mesa
 libva
 gmmlib

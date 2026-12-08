@@ -66,7 +66,7 @@ help() {
 }
 
 recipe() {   # recipe NAME: the port's folder
-	for t in core desktop platinum local; do
+	for t in core desktop lib32 platinum local; do
 		[ -f "$REPO/ports/$t/$1/Pkgfile" ] && { echo "$REPO/ports/$t/$1"; return 0; }
 	done
 	return 1

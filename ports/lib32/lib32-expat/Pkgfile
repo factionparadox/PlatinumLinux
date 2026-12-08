@@ -1,0 +1,14 @@
+# Depends on: lib32-gcc
+# Description: XML parser, 32-bit (for Steam)
+
+. "$port/../../core/expat/Pkgfile"
+name=lib32-expat
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd expat-$version
+	lib32_configure --without-docbook --without-examples --without-tests
+	make
+	make DESTDIR=$PKG install
+	lib32_tidy
+}

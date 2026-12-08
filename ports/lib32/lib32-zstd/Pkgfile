@@ -1,0 +1,13 @@
+# Depends on: lib32-gcc
+# Description: Zstandard compression, 32-bit (for Steam)
+
+. "$port/../../core/zstd/Pkgfile"
+name=lib32-zstd
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd zstd-$version
+	make -C lib prefix=/usr LIBDIR=/usr/lib32 libdir=/usr/lib32 libzstd libzstd.pc
+	make -C lib prefix=/usr LIBDIR=/usr/lib32 libdir=/usr/lib32 DESTDIR=$PKG install-shared install-pc
+	lib32_tidy
+}

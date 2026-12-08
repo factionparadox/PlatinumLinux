@@ -1,0 +1,14 @@
+# Depends on: lib32-gcc libxshmfence
+# Description: X shared memory fences, 32-bit (for Steam)
+
+. "$port/../../desktop/libxshmfence/Pkgfile"
+name=lib32-libxshmfence
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd libxshmfence-$version
+	lib32_configure
+	make
+	make DESTDIR=$PKG install
+	lib32_tidy
+}

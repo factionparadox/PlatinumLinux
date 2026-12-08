@@ -1,4 +1,4 @@
-# Depends on: libdrm libx11 libxext libxfixes libxshmfence libxxf86vm libxrandr libxdamage xcb-util-keysyms mako pyyaml llvm libclc spirv-llvm-translator
+# Depends on: libdrm libx11 libxext libxfixes libxshmfence libxxf86vm libxrandr libxdamage xcb-util-keysyms mako pyyaml llvm libclc spirv-llvm-translator glslang
 # Description: OpenGL for the Intel graphics (iris), with llvmpipe as the software fallback
 # URL: https://mesa3d.org
 
@@ -18,7 +18,10 @@ build() {
 	meson setup .. --prefix=/usr --buildtype=release -D platforms=x11 \
 		-D gallium-drivers=$gallium -D vulkan-drivers=$vulkan -D valgrind=disabled \
 		-D video-codecs=all -D libunwind=disabled -D glx=dri -D egl=enabled \
-		-D gbm=enabled -D gles1=disabled $(meson_use llvm)
+		-D gbm=enabled -D gles1=disabled $(meson_use llvm) \
+		-D install-mesa-clc=true -D install-precomp-compiler=true
 	ninja
 	DESTDIR=$PKG ninja install
+	# (mesa_clc and vtn_bindgen2 are installed for lib32-mesa, which
+	# borrows them rather than needing a 32-bit LLVM)
 }

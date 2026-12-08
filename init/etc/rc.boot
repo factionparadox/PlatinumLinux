@@ -33,6 +33,11 @@ step "Devices"
 udevadm trigger --type=subsystems --action=add
 udevadm trigger --type=devices --action=add
 udevadm settle --timeout=10
+# drivers that no device asks for (uinput, for Steam's controllers): one
+# name per line in /etc/modules-load.d/*.conf
+for f in /etc/modules-load.d/*.conf; do
+	[ -f "$f" ] && grep -v '^[[:space:]]*[#;]' "$f" | xargs -r modprobe -a 2>/dev/null
+done
 
 step "Disks"
 # the kernel left / read-only so it can be checked first (the live USB

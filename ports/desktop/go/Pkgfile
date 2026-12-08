@@ -1,0 +1,58 @@
+# Depends on:
+# Description: The Go compiler, compiled from source all the way up from Go 1.4
+# URL: https://go.dev
+
+# Go is written in Go, so it can only be compiled by an older Go. Go 1.4
+# was the last one written in C: this recipe compiles it with gcc, then
+# each newer Go with the one before (each needs a recent enough one) up to
+# the current release. No prebuilt Go is ever downloaded.
+#
+# Platinum's changes: telemetry starts off rather than collecting locally;
+# modules come straight from their authors (GOPROXY=direct) rather than
+# Google's mirror; and go never downloads a newer toolchain by itself.
+
+name=go
+version=1.27.5
+release=1
+_chain="1.17.13 1.20.14 1.22.12 1.24.13"
+# (named without .tar.gz so pkgmk leaves them packed: they all unpack to go/)
+source=(go1.4::https://dl.google.com/go/go1.4-bootstrap-20171003.tar.gz
+        go1.17.13::https://dl.google.com/go/go1.17.13.src.tar.gz
+        go1.20.14::https://dl.google.com/go/go1.20.14.src.tar.gz
+        go1.22.12::https://dl.google.com/go/go1.22.12.src.tar.gz
+        go1.24.13::https://dl.google.com/go/go1.24.13.src.tar.gz
+        go$version::https://dl.google.com/go/go$version.src.tar.gz)
+
+build() {
+	export GOCACHE=$SRC/cache GOPATH=$SRC/gopath GOTOOLCHAIN=local
+	# every tarball unpacks to go/: give each its own folder
+	for t in 1.4 $_chain $version; do
+		mv go$t go$t.tar.gz
+		mkdir go$t
+		tar xzf go$t.tar.gz -C go$t
+	done
+
+	# Go 1.4, from C. Its C is from 2014: tell gcc to read it as old C
+	# (today's gcc would refuse it), and leave cgo out
+	(cd go1.4/go/src && CC="gcc -std=gnu89 -fpermissive -w" CGO_ENABLED=0 ./make.bash)
+	boot=$SRC/go1.4/go
+
+	for v in $_chain; do
+		(cd go$v/go/src && CGO_ENABLED=0 GOROOT_BOOTSTRAP=$boot ./make.bash)
+		boot=$SRC/go$v/go
+	done
+
+	cd go$version/go
+	sed -i 's/return "local", time.Time{} \/\/ default/return "off", time.Time{} \/\/ default/' \
+		src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go
+	sed -i -e 's|^GOPROXY=.*|GOPROXY=direct|' -e 's|^GOTOOLCHAIN=.*|GOTOOLCHAIN=local|' go.env
+	(cd src && GOROOT_BOOTSTRAP=$boot GOROOT_FINAL=/usr/lib/go ./make.bash)
+
+	install -d $PKG/usr/lib/go $PKG/usr/bin
+	cp -a bin pkg src lib misc api go.env VERSION $PKG/usr/lib/go/
+	rm -rf $PKG/usr/lib/go/pkg/obj $PKG/usr/lib/go/pkg/bootstrap
+	find $PKG/usr/lib/go/src -name testdata -prune -exec rm -rf {} +
+	ln -s ../lib/go/bin/go $PKG/usr/bin/go
+	ln -s ../lib/go/bin/gofmt $PKG/usr/bin/gofmt
+	install -Dm644 LICENSE $PKG/usr/share/licenses/go/LICENSE
+}

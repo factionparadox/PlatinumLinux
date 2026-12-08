@@ -1,0 +1,14 @@
+# Depends on: lib32-libxext libxxf86vm
+# Description: X video mode extension library, 32-bit (for Steam)
+
+. "$port/../../desktop/libxxf86vm/Pkgfile"
+name=lib32-libxxf86vm
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd libXxf86vm-$version
+	lib32_configure
+	make
+	make DESTDIR=$PKG install
+	lib32_tidy
+}

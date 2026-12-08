@@ -143,13 +143,20 @@ Linux From Scratch: always installed, never listed as a need.
 .I desktop
 X, Mesa, sound, networking and the programs you use.
 .TP
+.I lib32
+The 32-bit libraries Steam needs, and the 32-bit compiler that makes
+them, all in
+.IR /usr/lib32 .
+Nothing here is built unless you install
+.BR steam .
+.TP
 .I platinum
 The kernel, the init, the desktop and the look.
 .TP
 .I local
 Your own recipes. Git ignores this folder, so updates never touch it.
 .PP
-Each of the first three has an
+The core, desktop and platinum tiers each have an
 .I ORDER
 file listing Platinum's base programs.
 .SH ENVIRONMENT

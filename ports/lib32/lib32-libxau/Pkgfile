@@ -1,0 +1,14 @@
+# Depends on: lib32-gcc libxau
+# Description: X authorisation library, 32-bit (for Steam)
+
+. "$port/../../desktop/libxau/Pkgfile"
+name=lib32-libxau
+
+build() {
+	. /usr/share/platinum/lib32.env
+	cd libXau-$version
+	lib32_configure
+	make
+	make DESTDIR=$PKG install
+	lib32_tidy
+}

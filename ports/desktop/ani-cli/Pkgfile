@@ -1,0 +1,15 @@
+# Depends on: fzf mpv curl ffmpeg
+# Description: Search for anime and watch it in mpv, from the terminal
+# URL: https://github.com/pystardust/ani-cli
+
+name=ani-cli
+version=5.2
+release=1
+source=(https://github.com/pystardust/ani-cli/archive/v5.2/ani-cli-5.2.tar.gz)
+
+build() {
+	cd ani-cli-$version
+	install -Dm755 ani-cli $PKG/usr/bin/ani-cli
+	install -Dm644 ani-cli.1 $PKG/usr/share/man/man1/ani-cli.1
+	install -Dm644 LICENSE $PKG/usr/share/licenses/ani-cli/LICENSE
+}
