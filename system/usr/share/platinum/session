@@ -46,9 +46,9 @@ xss-lock -- platinum-lock &
 platinum-index &
 
 [ -x "$HOME/.config/platinum/session" ] && . "$HOME/.config/platinum/session"
-st -c platinum-home -t Home -e platinum-home &
+platina -c platinum-home -t Home -e platinum-home &
 # on the live USB, the installer waits on a card of its own
 if [ "$PLATINUM_LIVE" = yes ]; then
-	(sleep 2; exec st -c platinum-install -t "Install Platinum" -e doas platinum-install) &
+	(sleep 2; exec platina -c platinum-install -t "Install Platinum" -e doas platinum-install) &
 fi
 exec platinum-wm

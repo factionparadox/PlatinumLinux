@@ -22,6 +22,14 @@ desktop.
   drop to and from other programs (XDND), rename in place, Get Info, and
   the shared freedesktop.org Trash with Put Away. Still growing; Thunar
   stays the default until it can do everything Thunar does for you.
+- **platina** (ours, `platina/`) is the terminal: xterm-compatible
+  (256 colours and truecolour, mouse, the alternate screen, bracketed
+  paste), 10,000 lines of scrollback behind a Mac OS 9 scroll bar, select
+  with the mouse (double-click a word, triple-click a line), Ctrl+Shift+C
+  and V for the clipboard, and a right-click menu for Copy, Paste, Clear
+  Scrollback and text size. Box-drawing and block characters are drawn
+  rather than taken from the font, so lines meet and half-block pictures
+  have no seams. suckless st stays installed as a spare.
 - **platinum-desktop** (ours, `desktop-picture/`) puts a PNG or JPEG behind
   the cards and on Discovery's desktop: fit (the whole picture, its edges
   carried out to a screen of another shape), fill, centre or tile.
@@ -130,7 +138,7 @@ flags, `platinum flags edit` changes them.
 | `system/usr/bin/platinum-install` | the installer |
 | `kernel/` | what the kernel must have built in, and its driver list |
 | `initramfs/` | the live USB's start-up |
-| `wm/`, `menu/`, `lock/`, `theme/`, `sound/` | the desktop |
+| `wm/`, `menu/`, `lock/`, `platina/`, `discovery/`, `desktop-picture/`, `theme/`, `sound/` | the desktop |
 
 ## Keys
 

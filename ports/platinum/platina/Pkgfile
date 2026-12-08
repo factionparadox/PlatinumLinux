@@ -1,0 +1,18 @@
+# Depends on: libx11 libxft fontconfig freetype fonts-platinum
+description="platina: Platinum's terminal. xterm-compatible, with scrollback, a Mac OS 9 scroll bar and contextual menu, and drawn box and block characters"
+url="https://github.com/factionparadox/PlatinumLinux"
+packager="Platinum Linux"
+maintainer="Platinum Linux"
+
+name=platina
+version=0.1
+release=1
+source=()
+PKGMK_GROUPS=()
+
+build() {
+	cp -r ${PLATINUM:-/platinum}/platina platina && cd platina
+	make clean >/dev/null 2>&1 || true
+	make CFLAGS="$CFLAGS"
+	make DESTDIR=$PKG PREFIX=/usr install
+}

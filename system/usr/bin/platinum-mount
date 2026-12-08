@@ -14,4 +14,4 @@ case "$(lsblk -no FSTYPE "$dev")" in
 	vfat|exfat|ntfs*) opts="uid=$(id -u),gid=$(id -g),umask=022" ;;
 	*) opts="" ;;
 esac
-doas /bin/mount ${opts:+-o "$opts"} "$dev" "$mnt" && exec st -e mc "$mnt"
+doas /bin/mount ${opts:+-o "$opts"} "$dev" "$mnt" && exec platina -e mc "$mnt"

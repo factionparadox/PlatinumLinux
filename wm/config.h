@@ -16,7 +16,7 @@ static const int   statusevery  = 30;   /* seconds between status refreshes */
 static const int   floatborder  = 1;    /* px border around floating dialogs */
 
 /* Programs */
-#define TERM "st"
+#define TERM "platina"
 static const char *termcmd[]   = { TERM, NULL };
 static const char *homecmd[]   = { TERM, "-c", "platinum-home", "-t", "Home", "-e", "platinum-home", NULL };
 static const char *browsercmd[]= { "firefox", NULL };

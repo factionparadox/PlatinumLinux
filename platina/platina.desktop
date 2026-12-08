@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal
+Comment=Platinum's terminal
+Exec=platina
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
