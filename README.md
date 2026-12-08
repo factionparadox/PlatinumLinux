@@ -228,9 +228,9 @@ Mac OS 9 Platinum:
 
 - **ChicagoFLF** (public domain, Robin Casady) for the bar, menus and GTK
 - **Fira Mono** (SIL OFL) in the terminal
-- **Little Blue**, the penguin fastfetch shows: a little blue penguin,
-  the smallest kind, drawn in Platinum's greys and lavender
-  (`theme/fastfetch-penguin.py`)
+- **Azur**, Platinum's penguin, as fastfetch shows him: a little blue
+  penguin chick, the smallest kind, with platinum-blue eyes, drawn in
+  Platinum's greys and lavender (`theme/fastfetch-penguin.py`)
 - **ClassicPlatinumStreamlined** GTK theme and **RetroismIcons** from
   [linux-retroism](https://github.com/diinki/linux-retroism) (MIT), for GTK 3 and GTK 4
 - **The classic Mac cursors** (arrow, wristwatch, counting hand, I-beam) from
