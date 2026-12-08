@@ -44,7 +44,6 @@ if [ -f /etc/platinum/cmdline ] && { [ ! -f "$conf" ] || head -n1 "$conf" | grep
 		printf 'firmware Firmware settings\n'
 	} > "$conf.new" && mv "$conf.new" "$conf"
 fi
-rm -f "$dir/nutyx.efi" "$dir/nutyx.img" "$dir/nutyx-old.efi" "$dir/nutyx-old.img"
 sync
 [ "$mounted" = yes ] && umount "$esp"
 echo "The kernel is in place."

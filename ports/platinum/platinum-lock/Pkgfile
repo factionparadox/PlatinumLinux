@@ -1,15 +1,11 @@
 # Depends on: libx11 libxext libxrandr
 description="platinum-lock: Platinum's lock screen, an OS 9-style password dialog"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=platinum-lock
 version=1.0
 release=1
 source=()
-makedepends=(pam xorgproto xorg-libx11 xorg-libxft xorg-libxinerama xorg-fontconfig)
-PKGMK_GROUPS=()
 
 build() {
 	cp -r ${PLATINUM:-/platinum}/lock lock && cd lock

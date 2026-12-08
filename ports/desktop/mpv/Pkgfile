@@ -1,18 +1,11 @@
 # Depends on: ffmpeg libass libplacebo luajit mesa alsa-lib pulseaudio pipewire libx11 libxext libxinerama libxrandr libxscrnsaver libxpresent libva
-description="mpv, the video and music player (NuTyX carries none)"
+description="mpv, the video and music player"
 url="https://mpv.io"
-packager="Platinum Linux"
-maintainer="the mpv developers"
 
-# 0.41: 0.42 wants a newer libplacebo than NuTyX has
 name=mpv
 version=0.41.0
 release=1
 source=(https://github.com/mpv-player/mpv/archive/v$version/mpv-$version.tar.gz)
-makedepends=(meson ninja ffmpeg libplacebo libass luajit uchardet libarchive lcms2
-             libva libvdpau pipewire alsa-lib mesa libjpeg-turbo
-             xorg-libx11 xorg-libxext xorg-libxinerama xorg-libxrandr xorg-libxpresent xorg-libxscrnsaver)
-run=(ffmpeg libplacebo libass luajit)
 
 build() {
 	cd mpv-$version

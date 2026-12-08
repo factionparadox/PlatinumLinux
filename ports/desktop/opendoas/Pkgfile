@@ -1,15 +1,11 @@
 # Depends on:
 description="doas: run a command as root (OpenBSD's, ported); Platinum's sudo"
 url="https://github.com/Duncaen/OpenDoas"
-packager="Platinum Linux"
-maintainer="Duncan Overbruck"
 
 name=opendoas
 version=6.8.2
 release=1
 source=(https://github.com/Duncaen/OpenDoas/releases/download/v$version/opendoas-$version.tar.xz)
-makedepends=(pam bison m4)
-PKGMK_GROUPS=()
 
 build() {
 	cd opendoas-$version

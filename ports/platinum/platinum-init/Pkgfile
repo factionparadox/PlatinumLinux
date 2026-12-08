@@ -1,14 +1,11 @@
 # Depends on:
 description="platinum-init: Platinum's PID 1, one small C file; with halt, poweroff and reboot"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=platinum-init
 version=1.0
 release=1
 source=()
-makedepends=(gcc make)
 
 build() {
 	F=${PLATINUM:-/platinum}

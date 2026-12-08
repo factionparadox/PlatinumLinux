@@ -1,14 +1,11 @@
 # Depends on:
 description="Firmware for the Intel audio DSP (Sound Open Firmware): without it a Core Ultra laptop has no sound"
 url="https://github.com/thesofproject/sof-bin"
-packager="Platinum Linux"
-maintainer="The Sound Open Firmware project"
 
 name=sof-bin
 version=2026.09
 release=1
 source=(https://github.com/thesofproject/sof-bin/releases/download/v$version/sof-bin-$version.tar.gz)
-PKGMK_GROUPS=()
 
 build() {
 	cd sof-bin-$version

@@ -1,8 +1,6 @@
 # Depends on:
 description="The CachyOS kernel (BORE scheduler), cut down to the Framework 13 Pro and what plugs into it"
 url="https://github.com/CachyOS/linux"
-packager="Platinum Linux"
-maintainer="The Linux kernel developers; CachyOS"
 
 name=linux-cachyos
 version=7.3.7
@@ -10,9 +8,7 @@ release=2
 _tag=cachyos-$version-$release
 source=(https://github.com/CachyOS/linux/releases/download/$_tag/$_tag.tar.gz
         0001-bore-cachy.patch config.cachyos)
-makedepends=(bc cpio perl flex bison elfutils openssl zstd xz kmod python)
 # one package: the kernel and its modules belong together
-PKGMK_GROUPS=()
 
 build() {
 	F=${PLATINUM:-/platinum}

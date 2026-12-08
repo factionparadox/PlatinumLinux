@@ -1,15 +1,11 @@
 # Depends on: libx11 libxft fontconfig freetype
 description="st, the suckless terminal, in Platinum's font and colours"
 url="https://st.suckless.org"
-packager="Platinum Linux"
-maintainer="suckless.org"
 
 name=platinum-st
 version=0.9.3
 release=1
 source=(https://dl.suckless.org/st/st-$version.tar.gz)
-makedepends=(xorgproto xorg-libx11 xorg-libxft xorg-fontconfig freetype ncurses)
-PKGMK_GROUPS=()
 
 build() {
 	cd st-$version

@@ -1,14 +1,11 @@
 # Depends on: libx11 libpng libjpeg-turbo platinum-theme
 description="platinum-desktop: puts a picture behind the cards (fit, fill, centre or tile)"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=platinum-desktop
 version=1.0
 release=1
 source=()
-PKGMK_GROUPS=()
 
 build() {
 	cp -r ${PLATINUM:-/platinum}/desktop-picture desktop-picture && cd desktop-picture

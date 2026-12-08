@@ -1,8 +1,6 @@
 # Depends on: freetype fonts-platinum
 description="Startup: Platinum's boot loader. A Platinum window listing the kernels, saying what it loads and with which options"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=startup
 version=1.0
@@ -10,8 +8,6 @@ release=1
 # gnu-efi is only the headers and the start-up code Startup links against:
 # built here, not installed
 source=(https://github.com/ncroxon/gnu-efi/archive/refs/tags/4.0.4.tar.gz)
-makedepends=(gcc make freetype pkgconf fonts-platinum)
-PKGMK_GROUPS=()
 nostrip=1
 
 build() {

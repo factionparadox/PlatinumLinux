@@ -1,17 +1,11 @@
 # Depends on:
 description="Platinum Linux itself: its scripts and settings, the session, power policy, the platinum helper"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=platinum-base
 version=1.0
 release=1
 source=()
-run=(platinum-init opendoas platinum-wm platinummenu platinum-lock platina platinum-st platinum-theme
-     fonts-platinum xss-lock xclip sof-bin alsa-ucm-conf mpv mc tmux scrot firefox vesktop pipewire fastfetch acpid
-     wpa-supplicant dhcpcd xorg-server xorg-xinit)
-PKGMK_GROUPS=()
 
 build() {
 	cp -a ${PLATINUM:-/platinum}/system/. $PKG/

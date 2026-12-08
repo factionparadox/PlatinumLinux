@@ -1,8 +1,6 @@
 # Depends on:
 description="Mac OS 8/9 system sounds (startup chime, Wild Eep, Sosumi, Quack, Droplet, Indigo) from the Bondi sound theme, and platinum-bell, which plays the alert for every X bell"
 url="https://github.com/garrisonr/omarchy-bondi-theme"
-packager="Platinum Linux"
-maintainer="Richard Garrison (Bondi); Platinum Linux (platinum-bell)"
 
 # The sounds are Apple's, collected by the Bondi theme. They're fetched
 # when you build, for your own machine; this repository doesn't carry them.
@@ -12,9 +10,6 @@ version=20261012
 release=1
 _commit=c6e0f6cbbbaf21b6fb374280a90736cdffebb907
 source=(https://github.com/garrisonr/omarchy-bondi-theme/archive/$_commit.tar.gz)
-makedepends=(xorgproto xorg-libx11)
-run=(pipewire)
-PKGMK_GROUPS=()
 
 build() {
 	local t=$PKG/usr/share/sounds/platinum s=omarchy-bondi-theme-$_commit/sounds/bondi/stereo

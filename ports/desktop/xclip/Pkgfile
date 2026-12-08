@@ -1,15 +1,11 @@
 # Depends on: libxmu
 description="Copies to and from the X clipboard from the command line (screenshots go there)"
 url="https://github.com/astrand/xclip"
-packager="Platinum Linux"
-maintainer="Peter Åstrand"
 
 name=xclip
 version=0.13
 release=1
 source=(https://github.com/astrand/xclip/archive/$version/xclip-$version.tar.gz)
-makedepends=(xorgproto xorg-libx11 xorg-libxmu autoconf automake)
-PKGMK_GROUPS=()
 
 build() {
 	cd xclip-$version

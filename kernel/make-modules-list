@@ -5,7 +5,7 @@ The drivers Platinum's kernel carries: everything a Framework 13 Pro
 (Intel Core Ultra 300) and its expansion cards can use, what you might
 plug into it over USB or Thunderbolt, every filesystem, networking, and
 what a virtual machine needs. Picked by folder from a distribution
-kernel's module tree (NuTyX's), so new drivers in those folders come
+kernel's module tree, so new drivers in those folders come
 along when the list is made again. The linux-cachyos port hands the list
 to the kernel's localmodconfig, which drops every driver not on it.
 """

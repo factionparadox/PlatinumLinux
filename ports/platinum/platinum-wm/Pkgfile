@@ -1,15 +1,11 @@
 # Depends on: libx11 libxft libxinerama fontconfig
 description="platinum-wm: Platinum's window manager. Full-screen cards in stacks, under a menu bar"
 url="https://github.com/factionparadox/PlatinumLinux"
-packager="Platinum Linux"
-maintainer="Platinum Linux"
 
 name=platinum-wm
 version=1.0
 release=1
 source=()
-makedepends=(xorgproto xorg-libx11 xorg-libxft xorg-libxinerama xorg-fontconfig)
-PKGMK_GROUPS=()
 
 build() {
 	cp -r ${PLATINUM:-/platinum}/wm wm && cd wm

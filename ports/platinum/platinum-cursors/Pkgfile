@@ -1,8 +1,6 @@
 # Depends on: xcursorgen
 description="The classic Mac OS cursors (arrow, wristwatch, counting hand, I-beam) as an X cursor theme, from classic-mac-cursors"
 url="https://github.com/zenwheel/classic-mac-cursors"
-packager="Platinum Linux"
-maintainer="Scott Jann (zenwheel)"
 
 # The cursor pictures are Apple's, taken from the Mac OS 'CURS' resources
 # by classic-mac-cursors. They're fetched when you build, for your own
@@ -13,8 +11,6 @@ release=1
 _commit=3abbd978abfbd0a97fbbdc33b906842f46ac0a2c
 source=(https://github.com/zenwheel/classic-mac-cursors/archive/$_commit.tar.gz
         render-curs.py)
-makedepends=(python xorg-xcursorgen)
-PKGMK_GROUPS=()
 
 build() {
 	cd classic-mac-cursors-$_commit

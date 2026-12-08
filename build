@@ -50,8 +50,8 @@ run_stage() {
 	[ $# -gt 0 ] || stage_done "$s"
 }
 
-# A work folder from the NuTyX version of Platinum (or anything older than
-# this layout) is cleared before building, keeping only the downloads.
+# A work folder in an older layout is cleared before building, keeping
+# only the downloads.
 WORK_FORMAT=lfs-1
 check_work_format() {
 	[ "$(cat "$WORK/.format" 2>/dev/null)" = "$WORK_FORMAT" ] && return 0
