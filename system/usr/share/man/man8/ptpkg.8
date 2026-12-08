@@ -9,24 +9,27 @@ ptpkg \- Platinum's package manager
 .SH DESCRIPTION
 .B ptpkg
 (say it pee-tee-pkg: Pt for platinum, pkg for port package) installs,
-updates and removes programs on Platinum Linux. It works the CRUX way: a
-program's recipe, its
-.IR port ,
-is a folder holding a
-.IR Pkgfile ;
-.BR pkgmk (8)
-compiles a port into a package; and
+updates and removes programs on Platinum Linux. Every program has a
+recipe, its
+.IR port :
+a folder holding a
+.IR Pkgfile .
+.B ptpkg
+works out what a program needs, compiles that first, in the right
+order, and keeps track of what is installed and why. It hands each port to
+.BR pkgmk (8),
+Platinum's package maker, which compiles it into a package, and the
+package to
 .BR pkgadd (8),
+which unpacks it onto the system.
+.BR pkgadd ,
 .BR pkgrm (8)
 and
 .BR pkginfo (8)
-install, remove and list packages.
+come from CRUX's pkgutils; they put files in place, take them away and
+remember which file belongs to what.
 .PP
-What
-.B ptpkg
-adds is what CRUX leaves to you: working out what a program needs, and
-compiling that first, in the right order. It reads each Pkgfile's first
-line, which names the recipes it needs:
+A Pkgfile names the recipes it needs on its first line:
 .PP
 .EX
 # Depends on: glib libx11 pango

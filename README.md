@@ -43,14 +43,15 @@ Pro** (Core Ultra 300); a few settings retune it for any x86-64 computer
   up onto the menu bar and hold it there: platinum-wm brings up the next
   card, then the next, every second and a half. Move down onto the card you
   want and drop.
-- **ptpkg** (ours) is the package manager: CRUX's ports and tools with
-  dependencies worked out for you. Each Pkgfile's first line says what it
-  needs (`# Depends on: glib libx11`, as in CRUX); `ptpkg install mpv`
-  compiles whatever mpv needs that's missing, in order, then mpv.
-  `ptpkg remove` won't take away something another program needs, and
-  `ptpkg orphans` lists what nothing needs any more. Underneath, **pkgmk**
-  (ours) compiles a port into a package and **pkgadd/pkgrm/pkginfo** (from
-  CRUX) install, remove and list them.
+- **ptpkg** (ours) is the package manager. It works out what a program
+  needs, compiles that first, in order, and keeps track of what's
+  installed and why. Each Pkgfile's first line says what it needs
+  (`# Depends on: glib libx11`); `ptpkg install mpv` compiles whatever mpv
+  needs that's missing, then mpv. `ptpkg remove` won't take away something
+  another program needs, and `ptpkg orphans` lists what nothing needs any
+  more. Underneath, **pkgmk** (ours) compiles a port into a package, and
+  pkgadd, pkgrm and pkginfo (CRUX's pkgutils) unpack, remove and list the
+  files.
 - **platinum-init**: our own init in C. It runs one boot script, keeps the
   desktop running on the first console, and shuts down cleanly. No systemd,
   no OpenRC; udev is taken from systemd's source on its own.

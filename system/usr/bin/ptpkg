@@ -1,11 +1,11 @@
 #!/bin/bash
 # ptpkg: Platinum's package manager ("Pt" for platinum, "pkg" for port package;
-# say it pee-tee-pkg). CRUX's way of doing things (a port is
-# a folder with a Pkgfile; pkgmk compiles it, pkgadd/pkgrm/pkginfo install,
-# remove and list), plus what CRUX leaves to you: working out what a
-# program needs and building that first.
+# say it pee-tee-pkg). A port is a folder with a Pkgfile. ptpkg works out
+# what a program needs and builds that first, in order; pkgmk (ours)
+# compiles each port into a package, and pkgadd/pkgrm/pkginfo (CRUX's
+# pkgutils) put its files in place, take them away and list them.
 #
-# A Pkgfile says what it needs on its first line, as CRUX's do:
+# A Pkgfile says what it needs on its first line:
 #     # Depends on: glib libx11 pango
 # Core programs (ports/core) are always there and never listed. Your own
 # recipes go in ports/local/NAME: git ignores that folder, so updates
