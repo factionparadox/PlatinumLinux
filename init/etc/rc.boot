@@ -49,6 +49,10 @@ rm -f /fastboot
 mount -o remount,rw / 2>/dev/null
 mount -a -t nonfs,noproc,nosysfs,nodevtmpfs,nodevpts,notmpfs,nocgroup2,noefivarfs
 mnt tmpfs /tmp mode=1777,nosuid,nodev
+# X runs as you, so it can't make its socket folders root's itself
+mkdir -p -m 1777 /tmp/.X11-unix /tmp/.ICE-unix
+# where platinum-mount puts USB sticks
+mkdir -p /media/usb
 swapon -a 2>/dev/null
 # compressed swap in memory first; the disk's swap (for hibernating) after it
 if [ -e /sys/block/zram0 ] || modprobe zram 2>/dev/null; then

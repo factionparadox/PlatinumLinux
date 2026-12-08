@@ -2146,10 +2146,11 @@ static char *
 seltext(void)
 {
 	size_t cap = 256, len = 0;
-	char *s = xmalloc(cap);
+	char *s;
 	int y;
 	if (!sel.on)
 		return NULL;
+	s = xmalloc(cap);
 	for (y = sel.nb.y; y <= sel.ne.y; y++) {
 		int n, x, x0 = y == sel.nb.y ? sel.nb.x : 0, x1, last;
 		Cell *l = lineat(y, &n);

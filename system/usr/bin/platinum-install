@@ -318,7 +318,7 @@ b "Your user"
 if ! chroot "$r" getent group "$gid" >/dev/null; then
 	chroot "$r" groupadd -g "$gid" "$user" 2>/dev/null || chroot "$r" groupadd -g "$gid" "u$gid"
 fi
-chroot "$r" useradd -M -u "$uid" -g "$gid" -G wheel,video,audio,input -s /bin/bash -d "/home/$user" "$user"
+chroot "$r" useradd -M -u "$uid" -g "$gid" -G wheel,video,audio,input,render -s /bin/bash -d "/home/$user" "$user"
 hash=$(printf '%s' "$p1" | openssl passwd -6 -stdin)
 chroot "$r" usermod -p "$hash" "$user"
 grep -q "^$user:[$]6[$]" "$r/etc/shadow" || die "couldn't set your password"
@@ -374,7 +374,9 @@ mount "$esp" "$r/boot/efi"
 disk=/dev/$(lsblk -no PKNAME "$esp")
 num=$(cat "/sys/class/block/$(basename "$esp")/partition")
 for n in $(efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Platinum\b.*/\1/p'); do efibootmgr -q -b "$n" -B; done
-common="ro init=/usr/bin/platinum-init quiet loglevel=3 $resume"
+# rootwait: the NVMe drive is found in the background, after the kernel
+# could otherwise look for / (there is no initramfs to wait for it)
+common="ro rootwait init=/usr/bin/platinum-init quiet loglevel=3${resume:+ $resume resumewait}"
 # Linux's options, which platinum-boot copies into Startup's list
 printf '# Linux options for Startup; run platinum-boot after changing them\nroot=PARTUUID=%s rootfstype=ext4 %s\n' \
 	"$rootpart" "$common" > "$r/etc/platinum/cmdline"
@@ -397,7 +399,7 @@ cleanup
 echo
 b "Platinum is installed."
 say "Take the USB stick out. When Platinum starts, type your password at the"
-say "lock screen. If it ever won't start, pick \"Platinum (previous kernel)\" from"
+say "lock screen. If it ever won't start, pick \"Platinum (no boot loader)\" from"
 say "the boot menu (F12 at power-on)."
 echo
 if yesno "Restart now?"; then /usr/bin/platinum-init reboot; fi

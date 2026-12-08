@@ -28,6 +28,7 @@
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -150,8 +151,10 @@ int main(int argc, char **argv)
 	/* Started by an initramfs that didn't bring /dev along (some initramfs
 	 * switches root without it): mount the device folder ourselves, and
 	 * talk to the console rather than wherever the initramfs pointed us */
-	if (access("/dev/console", F_OK) < 0)
+	if (access("/dev/console", F_OK) < 0) {
+		mkdir("/dev", 0755);
 		mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID, "mode=0755");
+	}
 	{
 		int fd = open("/dev/console", O_RDWR | O_NOCTTY);
 		if (fd >= 0) {

@@ -801,7 +801,8 @@ savestate(void)
 			        s->view, s->sort, s->collapsed, s->path);
 	}
 	for (i = n - 1; i >= 0; i--) {
-		s = findsaved(order[i]->path);
+		if (!(s = findsaved(order[i]->path)))
+			continue;
 		fprintf(f, "%d %d %d %d %d %d %d 1\t%s\n", s->x, s->y, s->w, s->h,
 		        s->view, s->sort, s->collapsed, s->path);
 	}

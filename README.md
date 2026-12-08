@@ -116,8 +116,9 @@ a card of its own. It installs over a system you already have:
   is, and Platinum uses your folder in it as the same user who owns it now.
   It refuses to erase a partition that has home folders on it.
 - an existing swap partition, or a swap file it makes, for hibernation
-- "Platinum" goes first in the boot order, with "Platinum (previous
-  kernel)" after it
+- "Platinum" (Startup) goes first in the boot order, with "Platinum (no
+  boot loader)" after it, which starts the kernel directly if Startup
+  ever breaks
 
 ## Keeping it up to date
 

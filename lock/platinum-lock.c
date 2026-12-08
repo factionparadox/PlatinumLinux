@@ -440,6 +440,22 @@ run(void)
 	}
 }
 
+/* the live USB: its user has no password, so a lock could never open */
+static int
+live(void)
+{
+	FILE *f = fopen("/etc/platinum.conf", "r");
+	char line[256];
+	int yes = 0;
+	if (!f)
+		return 0;
+	while (fgets(line, sizeof line, f))
+		if (!strncmp(line, "PLATINUM_LIVE=", 14))
+			yes = !strncmp(line + 14, "\"yes\"", 5) || !strncmp(line + 14, "yes", 3);
+	fclose(f);
+	return yes;
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -447,6 +463,8 @@ main(int argc, char *argv[])
 		puts("platinum-lock 1.0");
 		return 0;
 	}
+	if (live())
+		return 0;
 	whoami();
 	if (!(dpy = XOpenDisplay(NULL)))
 		die("can't open the display");

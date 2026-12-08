@@ -7,8 +7,9 @@ w() { [ -w "$1" ] && echo "$2" > "$1" 2>/dev/null; }
 # Your home folder: made from Platinum's defaults the first time
 h="/home/$PLATINUM_USER"
 if [ -n "$PLATINUM_USER" ] && [ ! -d "$h" ]; then
-	cp -a /usr/share/platinum/skel "$h"
-	chown -R "$PLATINUM_USER:$PLATINUM_USER" "$h"; chmod 700 "$h"
+	mkdir -p "$h"
+	[ -d /etc/skel ] && cp -a /etc/skel/. "$h"/
+	chown -R "$PLATINUM_USER:" "$h"; chmod 700 "$h"
 fi
 
 # CPU: let the chip pick its speed, leaning towards saving power
