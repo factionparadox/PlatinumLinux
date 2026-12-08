@@ -1,6 +1,6 @@
-# Draws Platinum's fastfetch penguin from the pixel grid below, two
-# pixels to a character cell (an upper half block: foreground = top pixel,
-# background = bottom pixel).
+# Draws Little Blue, Platinum's penguin (fastfetch's logo), from the pixel grid
+# below, two pixels to a character cell (an upper half block: foreground = top
+# pixel, background = bottom pixel). He's a little blue penguin, the smallest kind.
 #   python3 theme/fastfetch-penguin.py > system/usr/share/platinum/fastfetch-logo.txt
 # D grey, W white, K black, Y lavender (beak, feet), P purple (belly patch), C pink (cheeks),
 # . nothing.

@@ -1,0 +1,20 @@
+# Depends on: openssl zlib
+# Description: CUPS's library only (no printing service): Vesktop's Electron won't start without libcups.so.2
+# URL: https://openprinting.github.io/cups/
+
+name=libcups
+version=2.4.20
+release=1
+source=(https://github.com/OpenPrinting/cups/releases/download/v$version/cups-$version-source.tar.gz
+        https://www.linuxfromscratch.org/patches/blfs/svn/cups-$version-upstream_fix-1.patch)
+
+build() {
+	cd cups-$version
+	# builds without Avahi (DNS-SD)
+	patch -Np1 -i $SRC/cups-$version-upstream_fix-1.patch
+	./configure --prefix=/usr --libdir=/usr/lib --with-tls=openssl --with-dnssd=no \
+		--disable-libusb --disable-pam --disable-dbus --without-rcdir
+	make libs
+	make BUILDROOT=$PKG install-libs
+	make BUILDROOT=$PKG -C cups install-headers
+}

@@ -1,0 +1,18 @@
+# Depends on:
+# Description: NSPR, Mozilla's portable runtime, which NSS needs
+# URL: https://firefox-source-docs.mozilla.org/nspr/
+
+name=nspr
+version=4.41
+release=1
+source=(https://archive.mozilla.org/pub/nspr/releases/v$version/src/nspr-$version.tar.gz)
+
+build() {
+	cd nspr-$version/nspr
+	# no compat scripts, no static libraries (as BLFS)
+	sed -i '/^RELEASE/s|^|#|' pr/src/misc/Makefile.in
+	sed -i 's|$(LIBRARY) ||' config/rules.mk
+	./configure --prefix=/usr --with-mozilla --with-pthreads --enable-64bit
+	make
+	make DESTDIR=$PKG install
+}

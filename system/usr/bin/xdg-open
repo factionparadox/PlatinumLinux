@@ -1,0 +1,21 @@
+#!/bin/bash
+# xdg-open, Platinum's way: what programs like Vesktop call to open a link
+# or a file. Web links go to Firefox, discord: links to Vesktop, files and
+# folders to platinum-open.
+[ $# -eq 1 ] || { echo "usage: xdg-open { file | URL }" >&2; exit 1; }
+case "$1" in
+	http://*|https://*|ftp://*)
+		exec firefox "$1" ;;
+	discord:*)
+		exec vesktop "$1" ;;
+	file://*)
+		p=${1#file://}
+		p=${p#localhost}
+		# %20 and the like back into characters
+		p=$(printf '%b' "$(printf '%s' "$p" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')")
+		exec platinum-open "$p" ;;
+	[a-zA-Z]*://*)
+		echo "xdg-open: nothing opens $1" >&2; exit 3 ;;
+	*)
+		exec platinum-open "$1" ;;
+esac

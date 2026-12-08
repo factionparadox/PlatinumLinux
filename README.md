@@ -10,7 +10,8 @@ desktop.
   as a **port** (a recipe in `ports/`), for this laptop's CPU
   (`-march=x86-64-v3 -mtune=pantherlake`). No distribution's package server
   anywhere: only each program's own tarball, checked against a checksum.
-  Firefox and the Intel firmware come ready-made from Mozilla and kernel.org.
+  Firefox, Vesktop and the Intel firmware come ready-made from Mozilla,
+  Vesktop's developers and kernel.org.
 - **USE flags**: one line in `/etc/platinum/use` turns features on (word)
   or off (-word) for every program; `/etc/platinum/use.d/<program>` for
   one. A changed flag recompiles only what uses it.
@@ -152,8 +153,8 @@ flags, `platinum flags edit` changes them.
 | Super+E, Ctrl+Super+H | Home card |
 | Super+Space | search apps and files |
 | Super+T / W / V | terminal / Firefox / mpv |
-| Super+F | Thunar, the file manager |
-| Super+D | Discovery, Platinum's own Finder (in progress) |
+| Super+F | Discovery, Platinum's own Finder (F for Finder) |
+| Super+D | Vesktop (Discord) |
 | Ctrl+Super+N | Wi-Fi |
 | Ctrl+Super+M | mount or unmount a USB stick |
 | Super+Q | close card (or the dialog on top) |
@@ -161,6 +162,19 @@ flags, `platinum flags edit` changes them.
 | Super+Shift+Z | hibernate (saves to swap, powers off) |
 | Super+Shift+S | screenshot a region |
 | Ctrl+Super+Shift+Esc | log out |
+
+Thunar has no key of its own: find it with Super+Space.
+
+In platina:
+
+| Keys | Action |
+|---|---|
+| Ctrl+Shift+A / C / V | select all / copy / paste |
+| Shift+Insert, middle click | paste the selection |
+| Shift+PgUp / PgDn | scroll back / forward a page |
+| Shift+Home / End | top / bottom of the scrollback |
+| Ctrl+Shift+Plus / Minus / 0 | bigger / smaller / actual-size text |
+| right click | Copy, Paste, Select All, Clear Scrollback, Reset, text size |
 
 Change any of these in `wm/config.h`, then `sudo ./build platinum platinum-wm` and `sudo ./build again` for a new ISO (or `platinum rebuild platinum-wm` on the laptop).
 
@@ -170,6 +184,9 @@ Mac OS 9 Platinum:
 
 - **ChicagoFLF** (public domain, Robin Casady) for the bar, menus and GTK
 - **Fira Mono** (SIL OFL) in the terminal
+- **Little Blue**, the penguin fastfetch shows: a little blue penguin,
+  the smallest kind, drawn in Platinum's greys and lavender
+  (`theme/fastfetch-penguin.py`)
 - **ClassicPlatinumStreamlined** GTK theme and **RetroismIcons** from
   [linux-retroism](https://github.com/diinki/linux-retroism) (MIT), for GTK 3 and GTK 4
 - **The classic Mac cursors** (arrow, wristwatch, counting hand, I-beam) from

@@ -189,3 +189,8 @@ mousepad
 ristretto
 glu
 mupdf
+nspr
+nss
+libcups
+libxkbcommon
+vesktop

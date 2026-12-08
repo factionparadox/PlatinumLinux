@@ -9,7 +9,7 @@ version=1.0
 release=1
 source=()
 run=(platinum-init opendoas platinum-wm platinummenu platinum-lock platina platinum-st platinum-theme
-     fonts-platinum xss-lock xclip sof-bin alsa-ucm-conf mpv mc tmux scrot firefox pipewire fastfetch acpid
+     fonts-platinum xss-lock xclip sof-bin alsa-ucm-conf mpv mc tmux scrot firefox vesktop pipewire fastfetch acpid
      wpa-supplicant dhcpcd xorg-server xorg-xinit)
 PKGMK_GROUPS=()
 
