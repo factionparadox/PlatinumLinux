@@ -210,11 +210,9 @@ doesn't carry them. Don't pass on an ISO that includes them.
 
 ## Status
 
-The new from-source build (LFS 13.1) is written and its first stages are
-tested; the full build runs on the computer doing it. The NuTyX version
-before it was tested end to end in a virtual machine.
-
-Not testable in a virtual machine, so unproven until it runs on the laptop:
-the BORE kernel booting the real hardware, Wi-Fi, sound, the touchpad,
-sleep and hibernate, brightness, and Intel's graphics and video drivers on
-Panther Lake. The fingerprint reader isn't supported yet.
+The full from-source build runs end to end and makes a 1.2 GB ISO. On the
+laptop, the USB stick starts: Startup, the kernel, and the live USB's
+start-up finding the stick and its image. The rest is next to be tried on
+the real hardware: the desktop on Panther Lake's graphics, Wi-Fi, sound,
+the touchpad, sleep and hibernate, brightness, and installing to the disk.
+The fingerprint reader isn't supported yet.
