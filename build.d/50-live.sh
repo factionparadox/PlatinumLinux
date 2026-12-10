@@ -13,6 +13,8 @@ stage_live() {
 	rm -rf "$ROOTFS/tmp/initramfs"
 	mkdir -p "$ROOTFS"/tmp/initramfs/{bin,dev,proc,sys,run,newroot}
 	install -m755 "$REPO/initramfs/init" "$ROOTFS/tmp/initramfs/init"
+	# the fault locator, for when the stick can't be found or opened
+	install -m755 "$REPO/system/usr/bin/fault" "$ROOTFS/tmp/initramfs/bin/fault"
 	in_chroot "
 		set -e
 		cd /tmp/initramfs

@@ -1,0 +1,345 @@
+.TH FAULT 1 "December 2026" "Platinum Linux" "Platinum Linux"
+.nh
+.SH NAME
+fault \- Platinum's fault locator
+.SH SYNOPSIS
+.B fault
+.RB [ \-q ]
+.RB [ \-s ]
+.RB [ \-w ]
+.RI [ letter ...]
+.br
+.B fault \-u
+.I why
+.RB [ \-s ]
+.SH DESCRIPTION
+.B fault
+checks the machine in the order it starts, a section at a time, and says
+what's wrong with a code for each fault: a letter for the section, a
+number for the fault. A code always means the same thing; this page lists
+them all, with what to do. It only looks: it never changes anything.
+.PP
+A
+.I fault
+stops something working; a
+.I note
+is worth knowing, but nothing's broken.
+.PP
+It runs by itself:
+.IP \(bu 2
+when the live USB's start-up can't find or open the system (section U);
+.IP \(bu 2
+when the desktop ends within 20 seconds of starting, on the first console,
+followed by a login prompt;
+.IP \(bu 2
+when the boot's disk check fails, before the repair shell;
+.IP \(bu 2
+at every boot from the boot menu's
+.I fault locator
+entry, which waits for a key before the desktop starts.
+.PP
+Each of those saves its report to the USB stick (installed, to the EFI
+partition) as
+.IR FAULTS.TXT ,
+which any computer can read. Run as root, it also keeps the latest in
+.IR /var/log/platinum/faults.txt .
+Run it as root for the full picture
+.RB ( "doas fault" ):
+the kernel log, which several checks read, needs root.
+.SH OPTIONS
+.TP
+.I letter
+Check only these sections (U is checked only with \-u).
+.TP
+.B \-q
+Print only the sections with faults.
+.TP
+.B \-s
+Save the report as FAULTS.TXT where another computer can read it.
+.TP
+.B \-w
+Wait for a key at the end.
+.TP
+.BI \-u " why"
+The live USB's start-up stopped, for the reason given: check the USB stick
+(section U) instead.
+.SH EXIT STATUS
+0 when there are no faults (notes don't count), 1 when there are.
+.SH U: USB STICK
+Only from the live USB's start-up, before the system exists.
+.TP
+.B U-01
+No USB disk is seen at all: the stick isn't detected.
+Try another port, not a hub; or write the stick again.
+.TP
+.B U-02
+No disks of any kind are seen.
+The kernel lacks the drivers for the USB or NVMe controller: kernel/platinum.config.
+.TP
+.B U-03
+The kernel can't read ISO 9660, the stick's file system.
+Add CONFIG_ISO9660_FS=y to kernel/platinum.config.
+.TP
+.B U-04
+The kernel can't open the system image (squashfs).
+Add CONFIG_SQUASHFS=y.
+.TP
+.B U-05
+The kernel can't lay memory over the image (overlay).
+Add CONFIG_OVERLAY_FS=y.
+.TP
+.B U-06
+USB disks are there, but none is labelled PLATINUM.
+The stick was written badly, or is another stick. Write the ISO with dd to the whole stick (/dev/sdX, not /dev/sdX1).
+.TP
+.B U-07
+The stick has no boot/platinum.sfs.
+The stick is incomplete: check the ISO's sha256sum, then write it again.
+.TP
+.B U-08
+The stick is found but won't mount.
+It may be damaged: write it again, or use another.
+.TP
+.B U-09
+Under 2 GB of memory.
+The live USB keeps every change in memory and needs 2 GB.
+.SH B: BOOT
+.TP
+.B B-01
+The boot stopped at a step and never finished.
+The step named is where to look: its messages are on the first console, and in dmesg.
+.TP
+.B B-02
+No drivers for the running kernel (/lib/modules/VERSION is missing).
+The kernel and its modules don't match: platinum update, or reinstall the linux-cachyos port.
+.TP
+.B B-03
+udev isn't running.
+Devices get no drivers and no permissions. Look for its messages in dmesg.
+.TP
+.B B-04
+The system disk is read-only.
+The disk check or the remount failed: see dmesg, and run fsck from the live USB.
+.TP
+.B B-05
+/tmp isn't writable by everyone.
+chmod 1777 /tmp
+.TP
+.B B-06
+(note) The clock is years out.
+Downloads and certificates will fail. Set the date, then hwclock --systohc.
+.TP
+.B B-07
+(note) Started with nomodeset.
+The graphics drivers are off, from the boot menu's "no graphics drivers" entry.
+.TP
+.B B-08
+(note) The kernel log can't be read.
+Run doas fault: several checks need root.
+.SH D: DISKS
+.TP
+.B D-01
+The system disk (or, live, the memory it runs in) is 95% full.
+Installed: platinum leftovers lists what nothing needs any more. Live: restart.
+.TP
+.B D-02
+/tmp is 95% full.
+X and the desktop can't make their files.
+.TP
+.B D-03
+A disk in /etc/fstab isn't mounted.
+mount -a says why.
+.TP
+.B D-04
+Live: the stick isn't mounted at /run/platinum/iso.
+The installer can't copy the system from it.
+.SH G: GRAPHICS
+.TP
+.B G-01
+No graphics card on PCI.
+.TP
+.B G-02
+No driver took the graphics card.
+The screen runs on the basic display (simpledrm): slow, no acceleration.
+.TP
+.B G-03
+Neither xe nor i915 is in this kernel.
+Add them to kernel/modules.list.
+.TP
+.B G-04
+Graphics firmware is missing.
+A fault when the driver failed for it, a note when it can do without. The linux-firmware recipe chooses what goes in.
+.TP
+.B G-05
+The graphics firmware didn't start (GuC, HuC, DMC).
+The driver's own words follow.
+.TP
+.B G-06
+No /dev/dri/card*.
+X has no screen to draw on: neither the driver nor the basic display started.
+.TP
+.B G-07
+/dev/dri belongs to the wrong group.
+card* should be video, renderD* render. udev's rules didn't run (see B-03).
+.TP
+.B G-08
+Mesa's drivers are missing.
+No OpenGL: reinstall mesa.
+.SH W: WI-FI
+.TP
+.B W-01
+(note) No Wi-Fi card on PCI.
+A USB one may still work.
+.TP
+.B W-02
+No driver took the Wi-Fi card, or iwlwifi isn't in this kernel.
+Add iwlwifi, iwlmvm and iwlmld to kernel/modules.list.
+.TP
+.B W-03
+Wi-Fi firmware is missing: none of the versions the driver can use is there.
+The linux-firmware recipe chooses what goes in.
+.TP
+.B W-04
+The card is there, but no Wi-Fi interface came up.
+See W-02 and W-03.
+.TP
+.B W-05
+Wi-Fi is switched off.
+By the airplane-mode key or a switch; or by rfkill: rfkill unblock wifi.
+.TP
+.B W-06
+wpa_supplicant isn't running.
+Nothing can join a network. The line to start it is shown.
+.TP
+.B W-07
+(note) No Wi-Fi network saved yet.
+platinum-wifi, or Wi-Fi in the menu bar.
+.TP
+.B W-08
+dhcpcd isn't running.
+A network joined gets no address.
+.TP
+.B W-09
+(note) Not connected to a network.
+.SH X: X SERVER
+.TP
+.B X-01
+The X server isn't installed.
+.TP
+.B X-02
+Xorg.wrap isn't setuid root.
+X can't start as you: chmod 4755 /usr/libexec/Xorg.wrap
+.TP
+.B X-03
+/etc/X11/Xwrapper.config is missing.
+X refuses to start from the console.
+.TP
+.B X-04
+startx, xinit or xauth is missing.
+.TP
+.B X-05
+/tmp/.X11-unix is missing, or not mode 1777.
+X can't make its socket.
+.TP
+.B X-06
+A stale /tmp/.X0-lock.
+X died without tidying up: remove it and /tmp/.X11-unix/X0.
+.TP
+.B X-07
+X's screen driver (modesetting) is missing.
+.TP
+.B X-08
+X's keyboard and mouse driver (libinput) is missing.
+.TP
+.B X-09
+The keyboard layouts (xkeyboard-config) are missing.
+.TP
+.B X-10
+X stopped with a fatal error.
+Its reason, and its last errors from Xorg.0.log, follow.
+.TP
+.B X-11
+(note) X reported errors last time it ran.
+They follow; not all of them matter.
+.SH S: SESSION
+.TP
+.B S-01
+(note) No desktop user in /etc/platinum.conf.
+The first console is a login prompt.
+.TP
+.B S-02
+The desktop's user doesn't exist.
+Fix PLATINUM_USER in /etc/platinum.conf.
+.TP
+.B S-03
+The user isn't in the video, input, render or audio group.
+usermod -aG with the groups named, then restart.
+.TP
+.B S-04
+The user's home folder is missing, or belongs to someone else.
+.TP
+.B S-05
+/usr/share/platinum/session is missing or not executable.
+Reinstall platinum-base.
+.TP
+.B S-06
+/etc/profile.d/platinum.sh is missing.
+The session stops at its first line: reinstall platinum-base.
+.TP
+.B S-07
+Programs the session runs are missing.
+They're named: ptpkg install them.
+.TP
+.B S-08
+The ChicagoFLF font is missing (a note for Fira Mono).
+fonts-platinum.
+.TP
+.B S-09
+(note) The en_GB.UTF-8 locale isn't built.
+.TP
+.B S-10
+The desktop ended seconds after it started.
+The other faults found say why; S-11 and X-10 usually do.
+.TP
+.B S-11
+(note) The session's last complaints, from ~/.cache/xsession.log.
+.SH A: SOUND
+.TP
+.B A-01
+(note) No sound hardware on PCI.
+.TP
+.B A-02
+The sound hardware has no working driver.
+Usually its firmware is missing (named): the sof-bin recipe provides it.
+.TP
+.B A-03
+PipeWire or WirePlumber isn't installed.
+.SH P: POWER
+.TP
+.B P-01
+(note) No battery found.
+.TP
+.B P-02
+The battery is under 10% and discharging.
+.TP
+.B P-03
+acpid isn't running.
+The lid and the power button do nothing.
+.TP
+.B P-04
+(note) No CPU frequency driver.
+The processor can't slow down to save power.
+.SH FILES
+.TP
+.I /run/platinum/faults.txt
+The latest report.
+.TP
+.I /run/platinum/boot-step
+The boot's last step, or
+.I done
+(B-01).
+.TP
+.I /run/platinum/desktop-failed
+How many seconds the desktop lasted, when it didn't really start (S-10).
+.SH SEE ALSO
+platinum-init(8), platinum-linux(7), dmesg(1)

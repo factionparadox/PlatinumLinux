@@ -41,6 +41,7 @@ if [ -f /etc/platinum/cmdline ] && { [ ! -f "$conf" ] || head -n1 "$conf" | grep
 		printf 'entry Platinum | \\EFI\\platinum\\vmlinuz.efi | %s\n' "$opts"
 		printf 'entry Platinum (previous kernel) | \\EFI\\platinum\\vmlinuz-old.efi | %s\n' "$opts"
 		printf 'entry Platinum (no graphics drivers) | \\EFI\\platinum\\vmlinuz.efi | %s nomodeset\n' "$opts"
+		printf 'entry Platinum fault locator (check everything, then start) | \\EFI\\platinum\\vmlinuz.efi | %s platinum.fault\n' "$opts"
 		printf 'firmware Firmware settings\n'
 	} > "$conf.new" && mv "$conf.new" "$conf"
 fi

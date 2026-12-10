@@ -5,7 +5,9 @@
 PATH=/usr/bin:/usr/sbin:/bin:/sbin
 . /etc/platinum.conf 2>/dev/null
 
-step() { printf ' \033[1m*\033[0m %s\n' "$*"; }
+# each step is also written down, so the fault locator can say where a
+# boot that never finished stopped
+step() { printf ' \033[1m*\033[0m %s\n' "$*"; echo "$*" > /run/platinum/boot-step 2>/dev/null; }
 have() { command -v "$1" >/dev/null 2>&1; }
 mnt()  { mountpoint -q "$2" || { mkdir -p "$2"; mount -t "$1" -o "$3" "$1" "$2"; }; }
 
@@ -18,7 +20,8 @@ mnt devpts   /dev/pts gid=5,mode=620
 mnt tmpfs    /dev/shm mode=1777,nosuid,nodev
 mnt cgroup2  /sys/fs/cgroup nosuid,noexec,nodev
 [ -d /sys/firmware/efi/efivars ] && mnt efivarfs /sys/firmware/efi/efivars nosuid,noexec,nodev
-mkdir -p /run/lock /run/user
+mkdir -p /run/lock /run/user /run/platinum
+echo "Kernel filesystems" > /run/platinum/boot-step
 # the links every Unix program expects in /dev
 ln -sfn /proc/self/fd /dev/fd
 ln -sfn /proc/self/fd/0 /dev/stdin
@@ -47,6 +50,7 @@ if [ ! -e /fastboot ] && [ -b "$rootdev" ]; then
 	fsck -T -a / ; rc=$?
 	if [ "$rc" -ge 4 ]; then
 		echo "The system disk has errors fsck couldn't fix. Fix them, then type exit."
+		have fault && fault -s
 		sulogin || sh
 	fi
 fi
@@ -136,10 +140,17 @@ have dhcpcd && dhcpcd -q -b
 # shell waits on the second console (Ctrl+Alt+F2) and on the serial port.
 # Anyone who can change the command line could equally boot with
 # init=/bin/sh, and the live USB's user has doas without a password anyway.
-if [ "$PLATINUM_LIVE" = yes ] || grep -qw platinum.rescue /proc/cmdline; then
+if [ "$PLATINUM_LIVE" = yes ] || grep -qwE 'platinum\.(rescue|fault)' /proc/cmdline; then
 	for t in tty2 ttyS0; do
 		[ -e /dev/$t ] || continue
 		(while :; do setsid /usr/bin/agetty --autologin root --noclear $t 115200 linux; sleep 1; done) &
 	done
+fi
+echo done > /run/platinum/boot-step
+
+# The fault locator's boot menu entry (platinum.fault): check everything
+# now the boot is done, and wait for a key before the desktop starts
+if grep -qw platinum.fault /proc/cmdline && have fault; then
+	fault -s -w </dev/tty1 >/dev/tty1 2>&1
 fi
 exit 0

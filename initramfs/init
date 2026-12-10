@@ -20,6 +20,8 @@ done
 fail() {
 	echo
 	echo "Platinum's live USB couldn't start: $*"
+	# the fault locator: what's wrong, saved to the stick if it can be
+	[ -x /bin/fault ] && /bin/fault -u "$*" -s
 	echo "Here's a shell (busybox). Type exit to try again."
 	sh
 }

@@ -81,14 +81,23 @@ starts the desktop for the user named in
 on the first console, without a login prompt (the lock screen stands in
 for one). If there's no such user, it gives a login prompt instead. If
 the desktop ends within 20 seconds of starting, it didn't really start:
-the end of its log
-.RI ( ~/.cache/xsession.log )
-and the X server's errors go on the screen, followed by a login prompt.
+the fault locator,
+.BR fault (1),
+checks the machine and says why on the screen, followed by a login prompt.
 .PP
 On the live USB, or with
 .B platinum.rescue
+or
+.B platinum.fault
 on the kernel's command line, a root shell waits on the second console
-(Ctrl+Alt+F2).
+(Ctrl+Alt+F2). With
+.B platinum.fault
+(the boot menu's
+.I fault locator
+entry),
+.B fault
+checks everything at the end of the boot and waits for a key before the
+desktop starts.
 .SH STOPPING
 .I rc.shutdown
 saves the random seed and the clock, asks every program to close, stops

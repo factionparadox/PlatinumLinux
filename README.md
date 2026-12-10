@@ -164,6 +164,15 @@ a card of its own. It installs over a system you already have:
   boot loader)" after it, which starts the kernel directly if Startup
   ever breaks
 
+If something won't start, Platinum says why. **`fault`**, the fault
+locator, checks the machine in the order it starts (the USB stick, the
+boot, disks, graphics, Wi-Fi, X, the session, sound, power) and gives each
+fault a code that always means the same thing (`G-04`: graphics firmware
+missing). It runs by itself when the live USB can't find its stick or the
+desktop doesn't start, and from the boot menu's "fault locator" entry; it
+saves its report to the USB stick as `FAULTS.TXT`, so any other computer
+can read it. `man fault` lists every code and what to do about it.
+
 ## Keeping it up to date
 
 `platinum update` fetches Platinum's latest recipes into

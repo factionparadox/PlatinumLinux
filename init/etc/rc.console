@@ -7,26 +7,24 @@
 # on your login shell. Without a user, it's an ordinary login prompt.
 #
 # If the desktop ends within 20 seconds of starting, it didn't really
-# start: the end of its logs goes on the screen, and a login prompt
-# follows, so there's something to work with rather than a loop.
+# start: the fault locator (fault) checks the machine and says why, and a
+# login prompt follows, so there's something to work with, not a loop.
 . /etc/platinum.conf 2>/dev/null
 if [ -n "$PLATINUM_USER" ] && id "$PLATINUM_USER" >/dev/null 2>&1; then
 	started=$(date +%s)
 	# tty1 becomes the controlling terminal of a new session; -w waits for
 	# it, so this carries on only when the desktop ends
 	setsid -c -w /usr/bin/platinum-session "$PLATINUM_USER" </dev/tty1 >/dev/tty1 2>&1
-	[ $(( $(date +%s) - started )) -ge 20 ] && exit 0
+	[ $(( $(date +%s) - started )) -ge 20 ] && { rm -f /run/platinum/desktop-failed; exit 0; }
 
-	home=$(getent passwd "$PLATINUM_USER" | cut -d: -f6)
+	# it didn't really start: the fault locator says why (and saves its
+	# report where another computer can read it), then a login prompt
+	echo $(( $(date +%s) - started )) > /run/platinum/desktop-failed
 	{
-		printf '\n\033[1mThe desktop did not start.\033[0m The end of %s/.cache/xsession.log:\n\n' "$home"
-		tail -n 15 "$home/.cache/xsession.log" 2>/dev/null
-		if [ -f "$home/.local/share/xorg/Xorg.0.log" ]; then
-			printf '\nThe X server'"'"'s errors (%s/.local/share/xorg/Xorg.0.log):\n\n' "$home"
-			grep -F '(EE)' "$home/.local/share/xorg/Xorg.0.log" | tail -n 10
-		fi
-		printf '\nTo try again: startx /usr/share/platinum/session\n\n'
-	} >/dev/tty1 2>&1
+		printf '\n\033[1mThe desktop did not start.\033[0m\n'
+		/usr/bin/fault -s
+		printf 'To try again once it is fixed: startx /usr/share/platinum/session\n\n'
+	} </dev/tty1 >/dev/tty1 2>&1
 	# the live USB's user has no password, so it gets in without one
 	if [ "$PLATINUM_LIVE" = yes ]; then
 		exec /usr/bin/agetty --noclear --autologin "$PLATINUM_USER" tty1 linux

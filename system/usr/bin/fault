@@ -1,0 +1,454 @@
+#!/bin/sh
+# fault: Platinum's fault locator.
+#
+# Checks the machine in the order it starts: the USB stick (from the live
+# USB's start-up), the boot, the disks, the graphics, the Wi-Fi, the X
+# server, the session, sound and power. Every fault it finds has a code
+# (G-05, W-03 ...) that always means the same thing; man fault lists them
+# all, with what to do. It only looks: it never changes anything.
+#
+#   fault            check everything
+#   fault G W        check only these (the letters below)
+#   fault -q         print only what's wrong
+#   fault -s         also save the report to the USB stick (or, installed,
+#                    the EFI partition) as FAULTS.TXT, to read on any computer
+#   fault -w         wait for a key at the end (when it runs on its own)
+#   fault -u WHY     the live USB's start-up couldn't find or open the
+#                    system: check that (run by the initramfs)
+#
+# It runs by itself when the live USB can't start, when the desktop
+# doesn't, and at every boot from the "fault locator" boot menu entry.
+# Run it as root for the full picture: the kernel log needs root.
+#
+# Written in plain sh for busybox as much as for bash: the initramfs has
+# nothing else.
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+
+quiet= save= wait= usb= why= only=
+while [ $# -gt 0 ]; do
+	case $1 in
+		-q) quiet=1 ;;
+		-s) save=1 ;;
+		-w) wait=1 ;;
+		-u) usb=1; why=${2:-}; [ $# -gt 1 ] && shift ;;
+		-h|--help) sed -n '2,21s/^# \{0,1\}//p' "$0"; exit 0 ;;
+		[A-Za-z]) only="$only$(echo "$1" | tr a-z A-Z)" ;;
+		*) echo "fault: unknown option $1 (fault -h)" >&2; exit 2 ;;
+	esac
+	shift
+done
+
+# ------------------------------------------------------------ output
+if [ -t 1 ]; then B=$(printf '\033[1m') R=$(printf '\033[1;31m') Y=$(printf '\033[33m') G=$(printf '\033[32m') N=$(printf '\033[0m')
+else B= R= Y= G= N=; fi
+report=/run/platinum/faults.txt
+[ -d /run/platinum ] || mkdir -p /run/platinum 2>/dev/null || report=/tmp/faults.txt
+: > "$report" 2>/dev/null || report=/dev/null
+# everything goes to the screen (with colour) and the report (without)
+ESC=$(printf '\033')
+say() { printf '%s\n' "$*"; printf '%s\n' "$*" | sed "s/$ESC\[[0-9;]*m//g" >> "$report"; }
+
+faults=0 notes=0
+sec= secname= lines= secfaults=0 secnotes=0
+begin() { sec=$1 secname=$2 lines= secfaults=0 secnotes=0; }
+# fault CODE "what's wrong" ["more" ...]: a fault stops something working
+fault() { local c=$1; shift; secfaults=$((secfaults + 1)); faults=$((faults + 1)); add "$R$c$N" "$@"; }
+# note CODE "..." ["more" ...]: worth knowing, but nothing's broken
+note()  { local c=$1; shift; secnotes=$((secnotes + 1)); notes=$((notes + 1)); add "$Y$c$N" "$@"; }
+add() {
+	local c=$1 first=1; shift
+	for l in "$@"; do
+		if [ "$first" = 1 ]; then lines="$lines$c  $l
+"; first=; else lines="$lines      $l
+"; fi
+	done
+}
+# more lines under the last fault or note (several lines of text at once)
+more() {
+	while IFS= read -r l; do [ -n "$l" ] && lines="$lines      $l
+"; done <<-EOF
+	$1
+	EOF
+}
+# a section's line: its letter, its name, dots, then ok or what was found
+end() {
+	local dots name
+	name="$secname ......................"
+	name=$(printf '%.20s' "$name")
+	if [ $secfaults = 0 ] && [ $secnotes = 0 ]; then
+		[ -z "$quiet" ] && say "  $B$sec$N  $name ${G}ok$N"
+		return
+	fi
+	[ -n "$quiet" ] && [ $secfaults = 0 ] && return
+	local first=1
+	printf '%s' "$lines" | while IFS= read -r l; do
+		if [ "$first" = 1 ]; then say "  $B$sec$N  $name $l"; first=
+		else say "                          $l"; fi
+	done
+}
+want() { [ -z "$only" ] || case $only in *$1*) return 0 ;; *) return 1 ;; esac; }
+
+# ------------------------------------------------------------ helpers
+have()   { command -v "$1" >/dev/null 2>&1; }
+running() { pidof "$@" >/dev/null 2>&1; }
+loaded() { [ -d "/sys/module/$1" ]; }
+kver=$(uname -r)
+kmods=/lib/modules/$kver
+modfile() { [ -d "$kmods" ] && find "$kmods" -name "$1.ko*" 2>/dev/null | grep -q .; }
+kernlog=$(dmesg 2>/dev/null)
+[ -n "$kernlog" ] || kernlog_note=1
+# PCI devices of a class (0x03: display, 0x0280: Wi-Fi, 0x0401/0x0403: sound)
+pci() { for d in /sys/bus/pci/devices/*; do case $(cat "$d/class" 2>/dev/null) in $1*) echo "$d" ;; esac; done; }
+pciname() { echo "$(cat "$1/vendor" 2>/dev/null | cut -c3-):$(cat "$1/device" 2>/dev/null | cut -c3-) at ${1##*/}"; }
+driver() { [ -e "$1/driver" ] && basename "$(readlink "$1/driver")"; }
+# firmware the kernel asked for and didn't get, for the drivers named
+fwmissing() { printf '%s\n' "$kernlog" | grep -E "$1" | grep -iE 'firmware|fw' | grep -iE 'fail|error|missing|not found|unable' |
+	sed -n 's/.*[Dd]irect firmware load for \([^ ]*\) failed.*/\1/p; s/.*[Ff]irmware \([^ ]*\) not found.*/\1/p' | sort -u; }
+fwhave() { [ -e "/lib/firmware/$1" ] || [ -e "/lib/firmware/$1.zst" ] || [ -e "/lib/firmware/$1.xz" ]; }
+cmdline=$(cat /proc/cmdline 2>/dev/null)
+oncmd() { case " $cmdline " in *" $1 "*|*" $1="*) return 0 ;; esac; return 1; }
+perm() { stat -c %a "$1" 2>/dev/null; }
+grp()  { stat -c %G "$1" 2>/dev/null; }
+[ -f /etc/platinum.conf ] && . /etc/platinum.conf
+
+say ""
+say "${B}FAULT LOCATOR$N   Platinum Linux, kernel $kver, $(date '+%Y-%m-%d %H:%M' 2>/dev/null)"
+[ -n "$why" ] && say "  The live USB's start-up stopped: $why"
+say ""
+
+# ============================================================ U: USB stick
+# (only from the live USB's start-up, before the system exists)
+if [ -n "$usb" ]; then
+	begin U "USB stick"
+	label=PLATINUM
+	for a in $cmdline; do case $a in platinum.label=*) label=${a#*=} ;; esac; done
+	fs() { grep -qw "$1" /proc/filesystems; }
+	fs iso9660  || fault U-03 "this kernel can't read the stick (no iso9660)"
+	fs squashfs || fault U-04 "this kernel can't open the system image (no squashfs)"
+	fs overlay  || fault U-05 "this kernel can't lay memory over the image (no overlay)"
+	disks=$(ls /sys/block 2>/dev/null | grep -vE '^(loop|ram|zram)')
+	if [ -z "$disks" ]; then
+		fault U-02 "no disks seen at all, not even the laptop's own" "the kernel lacks the drivers for its USB or NVMe controller"
+	elif ! findfs LABEL="$label" >/dev/null 2>&1; then
+		usbs=
+		for d in $disks; do readlink "/sys/block/$d" | grep -q /usb && usbs="$usbs $d"; done
+		if [ -z "$usbs" ]; then
+			fault U-01 "no USB disk seen: the stick isn't detected" "try another port (not a hub), or rewrite the stick"
+		else
+			found=$(blkid 2>/dev/null | sed 's/^\([^:]*\):.*LABEL="\([^"]*\)".*/\1 "\2"/;t;s/:.*/ (no label)/' | tr '\n' ' ')
+			fault U-06 "no disk labelled $label (the stick isn't a Platinum stick, or was written badly)" \
+				"disks: ${found:-none}" "write the ISO again with dd, to the whole stick (sdX, not sdX1)"
+		fi
+	else
+		dev=$(findfs LABEL="$label")
+		mkdir -p /tmp/faultiso
+		if mount -o ro "$dev" /tmp/faultiso 2>/dev/null; then
+			[ -f /tmp/faultiso/boot/platinum.sfs ] || fault U-07 "$dev has no boot/platinum.sfs: the stick is incomplete" "write the ISO again, and check its sha256sum first"
+			umount /tmp/faultiso
+		elif mountpoint -q /iso 2>/dev/null; then :
+		else fault U-08 "$dev is there but won't mount: the stick may be damaged" "write the ISO again, or try another stick"; fi
+	fi
+	mem=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
+	[ "${mem:-0}" -lt 2048 ] && fault U-09 "only ${mem} MB of memory: the live USB needs 2 GB"
+	end
+fi
+
+# ============================================================ B: boot
+if [ -z "$usb" ] && want B; then
+	begin B "Boot"
+	step=$(cat /run/platinum/boot-step 2>/dev/null)
+	[ -n "$step" ] && [ "$step" != done ] && fault B-01 "the boot stopped at \"$step\" and didn't finish"
+	[ -d "$kmods" ] || fault B-02 "no drivers for this kernel ($kmods is missing)" "the kernel and its modules don't match: platinum update, or reinstall the kernel"
+	running udevd systemd-udevd || fault B-03 "udev isn't running: devices get no drivers or permissions"
+	if [ "$PLATINUM_LIVE" != yes ]; then
+		( : > /var/.faultcheck ) 2>/dev/null && rm -f /var/.faultcheck || fault B-04 "the system disk is read-only" "the boot's disk check or remount failed: see dmesg"
+	fi
+	[ "$(perm /tmp)" = 1777 ] || fault B-05 "/tmp isn't writable by everyone (mode $(perm /tmp))"
+	year=$(date +%Y)
+	[ "$year" -lt 2026 ] && note B-06 "the clock says $year: downloads and certificates will fail" "set it in the firmware, or: hwclock --systohc after setting date"
+	oncmd nomodeset && note B-07 "started with nomodeset: graphics drivers are off (the boot menu's \"no graphics drivers\" entry)"
+	[ -n "$kernlog_note" ] && note B-08 "can't read the kernel log: run fault as root (doas fault) for the full picture"
+	end
+fi
+
+# ============================================================ D: disks
+if [ -z "$usb" ] && want D; then
+	begin D "Disks"
+	use=$(df -P / 2>/dev/null | awk 'NR == 2 { sub("%", "", $5); print $5 }')
+	if [ "${use:-0}" -ge 95 ]; then
+		if [ "$PLATINUM_LIVE" = yes ]; then fault D-01 "the live USB's memory is ${use}% full: programs can't save anything" "restart to empty it"
+		else fault D-01 "the system disk is ${use}% full" "platinum leftovers lists what nothing needs any more"; fi
+	fi
+	use=$(df -P /tmp 2>/dev/null | awk 'NR == 2 { sub("%", "", $5); print $5 }')
+	[ "${use:-0}" -ge 95 ] && fault D-02 "/tmp is ${use}% full: X and the desktop can't make their files"
+	if [ -f /etc/fstab ]; then
+		grep -v '^[[:space:]]*#' /etc/fstab | while read -r src mp type opts rest; do
+			[ -n "$mp" ] || continue
+			case $type in swap|proc|sysfs|devpts|tmpfs|devtmpfs) continue ;; esac
+			case ,$opts, in *,noauto,*) continue ;; esac
+			mountpoint -q "$mp" 2>/dev/null || echo "$mp ($src)"
+		done > /tmp/.faultfstab 2>/dev/null
+		while read -r l; do fault D-03 "not mounted: $l" "mount -a shows why"; done < /tmp/.faultfstab
+		rm -f /tmp/.faultfstab
+	fi
+	[ "$PLATINUM_LIVE" = yes ] && ! mountpoint -q /run/platinum/iso 2>/dev/null &&
+		fault D-04 "the USB stick isn't mounted at /run/platinum/iso: the installer can't copy the system"
+	end
+fi
+
+# ============================================================ G: graphics
+if [ -z "$usb" ] && want G; then
+	begin G "Graphics"
+	gpus=$(pci 0x03)
+	if [ -z "$gpus" ]; then
+		fault G-01 "no graphics card on PCI"
+	else
+		nodriver=
+		for d in $gpus; do
+			drv=$(driver "$d")
+			if [ -z "$drv" ] && ! oncmd nomodeset; then
+				nodriver=1
+				if [ "$(cat "$d/vendor")" = 0x8086 ] && ! modfile xe && ! modfile i915; then
+					fault G-03 "the Intel graphics driver isn't in this kernel" "neither xe nor i915 was built: add them to kernel/modules.list"
+				else
+					fault G-02 "no driver took the graphics card ($(pciname "$d"))" "the screen runs on the basic display: slow, no acceleration, wrong resolution possible"
+				fi
+			fi
+		done
+		missing=
+		for f in $(fwmissing 'i915|xe '); do fwhave "$f" || missing="$missing $f"; done
+		failed=$(printf '%s\n' "$kernlog" | grep -E '(xe|i915) [0-9a-f:.]+: .*(GuC|HuC|DMC|GSC|firmware).*(fail|error)' | tail -n 2 | sed 's/^\[[^]]*\] //')
+		if [ -n "$missing" ] && [ -n "$failed$nodriver" ]; then
+			fault G-04 "graphics firmware missing:$missing" "the linux-firmware recipe leaves it out: rebuild it"
+		elif [ -n "$missing" ]; then
+			note G-04 "the graphics driver asked for firmware it can do without:$missing"
+		fi
+		if [ -n "$failed" ]; then fault G-05 "the graphics driver's firmware didn't start:"; more "$failed"; fi
+	fi
+	if ! ls /dev/dri/card* >/dev/null 2>&1; then
+		fault G-06 "no /dev/dri/card*: X has no screen to draw on" "neither the graphics driver nor the basic display (simpledrm) started"
+	else
+		for c in /dev/dri/card*; do
+			[ "$(grp "$c")" = video ] || fault G-07 "$c belongs to group $(grp "$c"), not video: X can't open it" "udev's rules didn't run (see B-03)"
+		done
+		for c in /dev/dri/renderD*; do
+			[ -e "$c" ] || continue
+			[ "$(grp "$c")" = render ] || fault G-07 "$c belongs to group $(grp "$c"), not render"
+		done
+	fi
+	ls /usr/lib/dri/*_dri.so >/dev/null 2>&1 || ls /usr/lib/libgallium*.so >/dev/null 2>&1 ||
+		fault G-08 "Mesa's drivers are missing (/usr/lib/dri): no OpenGL, X falls back to slow drawing"
+	end
+fi
+
+# ============================================================ W: Wi-Fi
+if [ -z "$usb" ] && want W; then
+	begin W "Wi-Fi"
+	cards=$(pci 0x0280)
+	[ -z "$cards" ] && note W-01 "no Wi-Fi card on PCI (a USB one may still work)"
+	for d in $cards; do
+		[ -n "$(driver "$d")" ] && continue
+		if [ "$(cat "$d/vendor")" = 0x8086 ] && ! modfile iwlwifi; then
+			fault W-02 "the Intel Wi-Fi driver isn't in this kernel" "iwlwifi wasn't built: add it (and iwlmvm, iwlmld) to kernel/modules.list"
+		else
+			fault W-02 "no driver took the Wi-Fi card ($(pciname "$d"))"
+		fi
+	done
+	missing=
+	# drivers try their newest firmware first: misses only matter if none loaded
+	if ! printf '%s\n' "$kernlog" | grep -qE 'iwlwifi.*loaded firmware version|mt79.*(WM|HW/SW) Firmware Version'; then
+		for f in $(fwmissing 'iwlwifi|mt79|ath1|rtw'); do fwhave "$f" || missing="$missing $f"; done
+	fi
+	if [ -n "$missing" ]; then
+		fault W-03 "Wi-Fi firmware missing:$missing" "the linux-firmware recipe leaves it out: rebuild it"
+	elif printf '%s\n' "$kernlog" | grep -qE 'iwlwifi.*(no suitable firmware|failed to load firmware)'; then
+		fault W-03 "the Wi-Fi driver found none of the firmware versions it can use" \
+			"$(printf '%s\n' "$kernlog" | grep -E 'iwlwifi.*no suitable firmware' | tail -n 1 | sed 's/^\[[^]]*\] //')"
+	fi
+	wifi=
+	for n in /sys/class/net/*/wireless; do [ -d "$n" ] && { wifi=${n%/wireless}; wifi=${wifi##*/}; break; }; done
+	if [ -n "$cards" ] && [ -z "$wifi" ]; then
+		fault W-04 "no Wi-Fi interface: the card is there but never came up (see W-02, W-03)"
+	fi
+	for r in /sys/class/rfkill/rfkill*; do
+		[ -d "$r" ] || continue
+		[ "$(cat "$r/type" 2>/dev/null)" = wlan ] || continue
+		[ "$(cat "$r/hard" 2>/dev/null)" = 1 ] && fault W-05 "Wi-Fi is switched off by the airplane-mode key or a switch"
+		[ "$(cat "$r/soft" 2>/dev/null)" = 1 ] && fault W-05 "Wi-Fi is switched off (rfkill)" "rfkill unblock wifi"
+	done
+	if [ -n "$wifi" ]; then
+		running wpa_supplicant || fault W-06 "wpa_supplicant isn't running: nothing can join a network" "doas wpa_supplicant -B -i $wifi -c /etc/wpa_supplicant/wpa_supplicant.conf"
+		[ -r /etc/wpa_supplicant/wpa_supplicant.conf ] && ! grep -q "network=" /etc/wpa_supplicant/wpa_supplicant.conf &&
+			note W-07 "no Wi-Fi network saved yet" "platinum-wifi, or Wi-Fi in the menu bar"
+		ip -4 addr show dev "$wifi" 2>/dev/null | grep -q inet || note W-09 "$wifi isn't connected to a network"
+	fi
+	have dhcpcd && ! running dhcpcd && fault W-08 "dhcpcd isn't running: a network joined gets no address"
+	end
+fi
+
+# ============================================================ X: X server
+if [ -z "$usb" ] && want X; then
+	begin X "X server"
+	xorg=
+	for x in /usr/libexec/Xorg /usr/bin/Xorg; do [ -x "$x" ] && { xorg=$x; break; }; done
+	[ -n "$xorg" ] || fault X-01 "the X server isn't installed"
+	if [ -e /usr/libexec/Xorg.wrap ]; then
+		case $(stat -c '%u %a' /usr/libexec/Xorg.wrap 2>/dev/null) in
+			"0 4"*) ;;
+			*) fault X-02 "Xorg.wrap isn't setuid root: X can't start as you" "doas chmod 4755 /usr/libexec/Xorg.wrap" ;;
+		esac
+	fi
+	[ -f /etc/X11/Xwrapper.config ] || fault X-03 "/etc/X11/Xwrapper.config is missing: X refuses to start from the console"
+	for p in startx xinit xauth; do have $p || fault X-04 "$p is missing"; done
+	[ -f /usr/lib/xorg/modules/drivers/modesetting_drv.so ] || fault X-07 "X's screen driver (modesetting) is missing"
+	[ -f /usr/lib/xorg/modules/input/libinput_drv.so ] || fault X-08 "X's keyboard and mouse driver (libinput) is missing"
+	[ -f /usr/share/X11/xkb/symbols/gb ] || fault X-09 "the keyboard layouts (xkeyboard-config) are missing"
+	[ "$(perm /tmp/.X11-unix)" = 1777 ] || fault X-05 "/tmp/.X11-unix is missing or not 1777: X can't make its socket"
+	if [ -f /tmp/.X0-lock ]; then
+		pid=$(tr -d ' ' < /tmp/.X0-lock)
+		[ -n "$pid" ] && [ ! -d "/proc/$pid" ] && fault X-06 "a stale /tmp/.X0-lock (X died without tidying up)" "doas rm /tmp/.X0-lock /tmp/.X11-unix/X0"
+	fi
+	# what X itself said
+	home=
+	[ -n "$PLATINUM_USER" ] && home=$(getent passwd "$PLATINUM_USER" 2>/dev/null | cut -d: -f6)
+	[ -z "$home" ] && [ -n "$PLATINUM_USER" ] && home=/home/$PLATINUM_USER
+	xlog=
+	for l in "$home/.local/share/xorg/Xorg.0.log" /var/log/Xorg.0.log; do [ -f "$l" ] && { xlog=$l; break; }; done
+	if [ -n "$xlog" ]; then
+		errs=$(grep -F '(EE)' "$xlog" | sed 's/^\[[^]]*\] //; s/^(EE) *//; s/(EE) *$//' |
+			grep -vE '^$|^Please (also check|consult)|^Fatal server error:$|^$' | tail -n 6)
+		if grep -q 'Fatal server error' "$xlog"; then
+			fatal=$(grep -A1 'Fatal server error' "$xlog" | tail -n 1 | sed 's/^\[[^]]*\] //; s/^(EE) *//; s/(EE) *$//')
+			fault X-10 "X stopped: $fatal" "its last errors, from $xlog:"
+			more "$errs"
+		elif [ -n "$errs" ]; then
+			note X-11 "X reported errors last time, from $xlog:"
+			more "$errs"
+		fi
+	fi
+	end
+fi
+
+# ============================================================ S: session
+if [ -z "$usb" ] && want S; then
+	begin S "Session"
+	u=$PLATINUM_USER
+	if [ -z "$u" ]; then
+		note S-01 "no desktop user in /etc/platinum.conf: the first console is a login prompt"
+	elif ! id "$u" >/dev/null 2>&1; then
+		fault S-02 "the desktop's user, $u, doesn't exist" "fix PLATINUM_USER in /etc/platinum.conf"
+	else
+		home=$(getent passwd "$u" | cut -d: -f6)
+		out=
+		for g in video input render audio; do
+			id -nG "$u" | tr ' ' '\n' | grep -qx $g || out="$out${out:+,}$g"
+		done
+		[ -n "$out" ] && fault S-03 "$u isn't in the groups X needs: $out" "doas usermod -aG $out $u, then restart"
+		if [ ! -d "$home" ]; then fault S-04 "$u's home folder, $home, is missing"
+		elif [ "$(stat -c %U "$home")" != "$u" ]; then fault S-04 "$home belongs to $(stat -c %U "$home"), not $u" "doas chown -R $u: $home"; fi
+		if [ -f /run/platinum/desktop-failed ]; then
+			fault S-10 "the desktop ended $(cat /run/platinum/desktop-failed) seconds after it started"
+		fi
+		slog=$home/.cache/xsession.log
+		if [ -f "$slog" ]; then
+			errs=$(grep -iE 'error|cannot|can.t|unable|not found|failed|fatal|refused|giving up|segmentation|aborted|no such|denied' "$slog" |
+				grep -vE '^\s*$' | tail -n 6)
+			if [ -n "$errs" ]; then note S-11 "the session's last complaints, from $slog:"; more "$errs"; fi
+		fi
+	fi
+	[ -x /usr/share/platinum/session ] || fault S-05 "/usr/share/platinum/session is missing or not executable"
+	[ -f /etc/profile.d/platinum.sh ] || fault S-06 "/etc/profile.d/platinum.sh is missing: the session stops at its first line"
+	gone=
+	for p in platinum-session platinum-wm platina platinum-desktop dbus-run-session xrdb setxkbmap xsetroot xset xss-lock platinum-lock doas; do
+		have $p || gone="$gone $p"
+	done
+	[ -n "$gone" ] && fault S-07 "programs the session runs are missing:$gone"
+	if have fc-list; then
+		fc-list 2>/dev/null | grep -qi chicago || fault S-08 "the ChicagoFLF font is missing: the menu bar and titles fall back to another"
+		fc-list 2>/dev/null | grep -qi 'fira mono' || note S-08 "the Fira Mono font is missing: the terminal falls back to another"
+	fi
+	have locale && ! locale -a 2>/dev/null | grep -qiE '^en_GB\.utf-?8$' && note S-09 "the en_GB.UTF-8 locale isn't built: some programs fall back to plain ASCII"
+	end
+fi
+
+# ============================================================ A: sound
+if [ -z "$usb" ] && want A; then
+	begin A "Sound"
+	cards=$(pci 0x0401; pci 0x0403)
+	if [ -z "$cards" ]; then
+		note A-01 "no sound hardware on PCI"
+	elif ! grep -q ':' /proc/asound/cards 2>/dev/null; then
+		missing=
+		for f in $(fwmissing 'sof|snd'); do fwhave "$f" || missing="$missing $f"; done
+		if [ -n "$missing" ]; then fault A-02 "no sound card: its firmware is missing:$missing" "the sof-bin recipe provides it"
+		else fault A-02 "the sound hardware has no working driver" "$(printf '%s\n' "$kernlog" | grep -iE 'sof|snd_hda|snd_sof' | grep -iE 'fail|error' | tail -n 1 | sed 's/^\[[^]]*\] //')"; fi
+	fi
+	have pipewire || fault A-03 "PipeWire isn't installed: no sound for any program"
+	have wireplumber || fault A-03 "WirePlumber isn't installed: PipeWire can't find the speakers"
+	end
+fi
+
+# ============================================================ P: power
+if [ -z "$usb" ] && want P; then
+	begin P "Power"
+	bat=
+	for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && { bat=$b; break; }; done
+	if [ -z "$bat" ]; then
+		note P-01 "no battery found"
+	else
+		cap=$(cat "$bat/capacity" 2>/dev/null)
+		[ "$(cat "$bat/status" 2>/dev/null)" = Discharging ] && [ "${cap:-100}" -lt 10 ] &&
+			fault P-02 "the battery is at $cap% and discharging"
+	fi
+	have acpid && ! running acpid && fault P-03 "acpid isn't running: the lid and power button do nothing"
+	[ -d /sys/devices/system/cpu/cpu0/cpufreq ] || note P-04 "no CPU frequency driver: the processor can't slow down to save power"
+	end
+fi
+
+# ------------------------------------------------------------ the end
+say ""
+if [ $faults = 0 ]; then
+	say "  ${G}No faults.$N${notes:+ }$( [ $notes -gt 0 ] && echo "$notes note$( [ $notes = 1 ] || echo s).")"
+else
+	say "  $R$faults fault$( [ $faults = 1 ] || echo s)$N$( [ $notes -gt 0 ] && echo ", $notes note$( [ $notes = 1 ] || echo s)"). man fault explains each code."
+fi
+
+# the report, saved where another computer can read it
+if [ -n "$save" ] && [ "$report" != /dev/null ]; then
+	part=
+	if [ -n "$usb" ] || [ "$PLATINUM_LIVE" = yes ]; then
+		part=$(findfs LABEL=PLATINUMEFI 2>/dev/null)
+		where="the USB stick"
+	else
+		part=$(findfs PARTLABEL="EFI system partition" 2>/dev/null || findmnt -no SOURCE /boot/efi 2>/dev/null)
+		[ -n "$part" ] || part=$(blkid -t PARTTYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b -o device 2>/dev/null | head -n 1)
+		where="the EFI partition"
+	fi
+	saved=
+	if [ -n "$part" ]; then
+		m=/tmp/.faultsave
+		mkdir -p "$m"
+		if mountpoint -q /boot/efi 2>/dev/null && [ "$(findmnt -no SOURCE /boot/efi 2>/dev/null)" = "$part" ]; then
+			cp "$report" /boot/efi/FAULTS.TXT 2>/dev/null && saved=1
+		elif mount -t vfat "$part" "$m" 2>/dev/null; then
+			cp "$report" "$m/FAULTS.TXT" 2>/dev/null && saved=1
+			sync; umount "$m"
+		fi
+		rmdir "$m" 2>/dev/null
+	fi
+	if [ -n "$saved" ]; then say "  Saved to $where as FAULTS.TXT (readable on any computer)."
+	else say "  Couldn't save to $where; the report is in $report."; fi
+fi
+if [ -z "$save" ] && [ "$report" != /dev/null ]; then
+	[ "$(id -u)" = 0 ] && mkdir -p /var/log/platinum 2>/dev/null && cp "$report" /var/log/platinum/faults.txt 2>/dev/null
+fi
+say ""
+
+if [ -n "$wait" ]; then
+	printf 'Press any key to carry on. '
+	stty -icanon -echo 2>/dev/null
+	dd bs=1 count=1 2>/dev/null >/dev/null
+	stty icanon echo 2>/dev/null
+	echo
+fi
+[ $faults = 0 ]

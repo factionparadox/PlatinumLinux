@@ -19,6 +19,7 @@ stage_iso() {
 	default 1
 	entry Platinum Linux $PLATINUM_VERSION | \\EFI\\platinum\\vmlinuz.efi | $live quiet loglevel=3
 	entry Platinum without graphics drivers (if the screen stays black) | \\EFI\\platinum\\vmlinuz.efi | $live nomodeset quiet loglevel=3
+	entry Platinum fault locator (check everything, then start) | \\EFI\\platinum\\vmlinuz.efi | $live platinum.fault loglevel=3
 	entry Platinum with a rescue shell | \\EFI\\platinum\\vmlinuz.efi | $live platinum.rescue console=tty0 console=ttyS0,115200
 	firmware Firmware settings
 	EOF
