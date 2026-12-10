@@ -79,7 +79,16 @@ if it's there and executable: add your own steps there.
 starts the desktop for the user named in
 .IR /etc/platinum.conf ,
 on the first console, without a login prompt (the lock screen stands in
-for one). If there's no such user, it gives a login prompt instead.
+for one). If there's no such user, it gives a login prompt instead. If
+the desktop ends within 20 seconds of starting, it didn't really start:
+the end of its log
+.RI ( ~/.cache/xsession.log )
+and the X server's errors go on the screen, followed by a login prompt.
+.PP
+On the live USB, or with
+.B platinum.rescue
+on the kernel's command line, a root shell waits on the second console
+(Ctrl+Alt+F2).
 .SH STOPPING
 .I rc.shutdown
 saves the random seed and the clock, asks every program to close, stops

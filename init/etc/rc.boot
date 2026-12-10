@@ -114,10 +114,15 @@ if have dbus-daemon; then
 	dbus-daemon --system
 fi
 have acpid && acpid >/dev/null 2>&1
-# the Wi-Fi card, whatever udev named it (wlp0s20f3 and the like, not wlan0)
+# the Wi-Fi card, whatever udev named it (wlp0s20f3 and the like, not
+# wlan0). Its driver loads its firmware after udev has settled, so give it
+# up to 5 seconds to appear
 wifi=
-for d in /sys/class/net/*/wireless; do
-	[ -d "$d" ] && { wifi=${d%/wireless}; wifi=${wifi##*/}; break; }
+for i in 1 2 3 4 5 6 7 8 9 10; do
+	for d in /sys/class/net/*/wireless; do
+		[ -d "$d" ] && { wifi=${d%/wireless}; wifi=${wifi##*/}; break 2; }
+	done
+	sleep 0.5
 done
 if have wpa_supplicant && [ -n "$wifi" ]; then
 	wpa_supplicant -B -i "$wifi" -c /etc/wpa_supplicant/wpa_supplicant.conf >/dev/null
@@ -126,11 +131,12 @@ have dhcpcd && dhcpcd -q -b
 
 [ -x /etc/platinum/rc.local ] && /etc/platinum/rc.local
 
-# Rescue: with platinum.rescue on the kernel's command line (press e in
-# the boot menu, or add it to the boot entry), a root shell waits on the
-# second console (Ctrl+Alt+F2) and on the serial port. Anyone who can
-# change the command line could equally boot with init=/bin/sh.
-if grep -qw platinum.rescue /proc/cmdline; then
+# Rescue: on the live USB, or with platinum.rescue on the kernel's command
+# line (press e in the boot menu, or add it to the boot entry), a root
+# shell waits on the second console (Ctrl+Alt+F2) and on the serial port.
+# Anyone who can change the command line could equally boot with
+# init=/bin/sh, and the live USB's user has doas without a password anyway.
+if [ "$PLATINUM_LIVE" = yes ] || grep -qw platinum.rescue /proc/cmdline; then
 	for t in tty2 ttyS0; do
 		[ -e /dev/$t ] || continue
 		(while :; do setsid /usr/bin/agetty --autologin root --noclear $t 115200 linux; sleep 1; done) &
