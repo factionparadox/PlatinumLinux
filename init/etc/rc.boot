@@ -143,7 +143,9 @@ have dhcpcd && dhcpcd -q -b
 if [ "$PLATINUM_LIVE" = yes ] || grep -qwE 'platinum\.(rescue|fault)' /proc/cmdline; then
 	for t in tty2 ttyS0; do
 		[ -e /dev/$t ] || continue
-		(while :; do setsid /usr/bin/agetty --autologin root --noclear $t 115200 linux; sleep 1; done) &
+		# most laptops list a serial port that isn't wired to anything
+		[ $t = ttyS0 ] && ! stty -F /dev/ttyS0 >/dev/null 2>&1 && continue
+		(while :; do setsid /usr/sbin/agetty --autologin root --noclear $t 115200 linux; sleep 1; done) &
 	done
 fi
 echo done > /run/platinum/boot-step

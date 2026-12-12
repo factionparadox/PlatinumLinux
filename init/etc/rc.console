@@ -27,7 +27,7 @@ if [ -n "$PLATINUM_USER" ] && id "$PLATINUM_USER" >/dev/null 2>&1; then
 	} </dev/tty1 >/dev/tty1 2>&1
 	# the live USB's user has no password, so it gets in without one
 	if [ "$PLATINUM_LIVE" = yes ]; then
-		exec /usr/bin/agetty --noclear --autologin "$PLATINUM_USER" tty1 linux
+		exec /usr/sbin/agetty --noclear --autologin "$PLATINUM_USER" tty1 linux
 	fi
 fi
-exec /usr/bin/agetty --noclear tty1 linux
+exec /usr/sbin/agetty --noclear tty1 linux

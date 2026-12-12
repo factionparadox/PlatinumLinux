@@ -12,7 +12,8 @@ build() {
 	chown -R root:root $PKG
 	find $PKG -type d -exec chmod 755 {} +
 	find $PKG -type f -exec chmod 644 {} +
-	chmod 755 $PKG/usr/bin/* $PKG/usr/lib/platinum/* $PKG/etc/platinum/rc.local $PKG/etc/acpi/*.sh
+	chmod 755 $PKG/usr/bin/* $PKG/usr/lib/platinum/* $PKG/etc/platinum/rc.local $PKG/etc/acpi/*.sh \
+		$PKG/usr/share/platinum/session
 	# doas refuses a rules file anyone else could change
 	chmod 400 $PKG/etc/doas.conf
 	chmod 600 $PKG/etc/wpa_supplicant/wpa_supplicant.conf

@@ -104,6 +104,8 @@ driver() { [ -e "$1/driver" ] && basename "$(readlink "$1/driver")"; }
 # firmware the kernel asked for and didn't get, for the drivers named
 fwmissing() { printf '%s\n' "$kernlog" | grep -E "$1" | grep -iE 'firmware|fw' | grep -iE 'fail|error|missing|not found|unable' |
 	sed -n 's/.*[Dd]irect firmware load for \([^ ]*\) failed.*/\1/p; s/.*[Ff]irmware \([^ ]*\) not found.*/\1/p' | sort -u; }
+# a long list of names, shortened: first ... last (N files)
+short() { set -- $1; if [ $# -le 2 ]; then echo "$*"; else eval "last=\${$#}"; echo "$1 ... $last ($# files)"; fi; }
 fwhave() { [ -e "/lib/firmware/$1" ] || [ -e "/lib/firmware/$1.zst" ] || [ -e "/lib/firmware/$1.xz" ]; }
 cmdline=$(cat /proc/cmdline 2>/dev/null)
 oncmd() { case " $cmdline " in *" $1 "*|*" $1="*) return 0 ;; esac; return 1; }
@@ -115,6 +117,10 @@ say ""
 say "${B}FAULT LOCATOR$N   Platinum Linux, kernel $kver, $(date '+%Y-%m-%d %H:%M' 2>/dev/null)"
 [ -n "$why" ] && say "  The live USB's start-up stopped: $why"
 say ""
+
+# log lines that look alarming but aren't: Xorg's legend, xkbcomp's
+# reassurance, and libinput declining a touchpad's old mouse node
+benign() { grep -vE '\(WW\) warning, \(EE\) error|Markers:|Errors from xkbcomp are not fatal|Failed to create a device for /dev/input/mouse|PreInit returned 2 for|^[[:space:]]*$'; }
 
 # ============================================================ U: USB stick
 # (only from the live USB's start-up, before the system exists)
@@ -163,6 +169,7 @@ if [ -z "$usb" ] && want B; then
 	if [ "$PLATINUM_LIVE" != yes ]; then
 		( : > /var/.faultcheck ) 2>/dev/null && rm -f /var/.faultcheck || fault B-04 "the system disk is read-only" "the boot's disk check or remount failed: see dmesg"
 	fi
+	[ -x /usr/sbin/agetty ] || [ -x /sbin/agetty ] || fault B-09 "agetty is missing: no console can show a login prompt"
 	[ "$(perm /tmp)" = 1777 ] || fault B-05 "/tmp isn't writable by everyone (mode $(perm /tmp))"
 	year=$(date +%Y)
 	[ "$year" -lt 2026 ] && note B-06 "the clock says $year: downloads and certificates will fail" "set it in the firmware, or: hwclock --systohc after setting date"
@@ -219,9 +226,9 @@ if [ -z "$usb" ] && want G; then
 		for f in $(fwmissing 'i915|xe '); do fwhave "$f" || missing="$missing $f"; done
 		failed=$(printf '%s\n' "$kernlog" | grep -E '(xe|i915) [0-9a-f:.]+: .*(GuC|HuC|DMC|GSC|firmware).*(fail|error)' | tail -n 2 | sed 's/^\[[^]]*\] //')
 		if [ -n "$missing" ] && [ -n "$failed$nodriver" ]; then
-			fault G-04 "graphics firmware missing:$missing" "the linux-firmware recipe leaves it out: rebuild it"
+			fault G-04 "graphics firmware missing: $(short "$missing")" "the linux-firmware recipe leaves it out: rebuild it"
 		elif [ -n "$missing" ]; then
-			note G-04 "the graphics driver asked for firmware it can do without:$missing"
+			note G-04 "the graphics driver asked for firmware it can do without: $(short "$missing")"
 		fi
 		if [ -n "$failed" ]; then fault G-05 "the graphics driver's firmware didn't start:"; more "$failed"; fi
 	fi
@@ -246,21 +253,22 @@ if [ -z "$usb" ] && want W; then
 	begin W "Wi-Fi"
 	cards=$(pci 0x0280)
 	[ -z "$cards" ] && note W-01 "no Wi-Fi card on PCI (a USB one may still work)"
-	for d in $cards; do
-		[ -n "$(driver "$d")" ] && continue
-		if [ "$(cat "$d/vendor")" = 0x8086 ] && ! modfile iwlwifi; then
-			fault W-02 "the Intel Wi-Fi driver isn't in this kernel" "iwlwifi wasn't built: add it (and iwlmvm, iwlmld) to kernel/modules.list"
-		else
-			fault W-02 "no driver took the Wi-Fi card ($(pciname "$d"))"
-		fi
-	done
 	missing=
 	# drivers try their newest firmware first: misses only matter if none loaded
 	if ! printf '%s\n' "$kernlog" | grep -qE 'iwlwifi.*loaded firmware version|mt79.*(WM|HW/SW) Firmware Version'; then
 		for f in $(fwmissing 'iwlwifi|mt79|ath1|rtw'); do fwhave "$f" || missing="$missing $f"; done
 	fi
+	for d in $cards; do
+		[ -n "$(driver "$d")" ] && continue
+		if [ "$(cat "$d/vendor")" = 0x8086 ] && ! modfile iwlwifi; then
+			fault W-02 "the Intel Wi-Fi driver isn't in this kernel" "iwlwifi wasn't built: add it (and iwlmvm, iwlmld) to kernel/modules.list"
+		elif [ -z "$missing" ]; then
+			fault W-02 "no driver took the Wi-Fi card ($(pciname "$d"))"
+		fi
+	done
 	if [ -n "$missing" ]; then
-		fault W-03 "Wi-Fi firmware missing:$missing" "the linux-firmware recipe leaves it out: rebuild it"
+		fault W-03 "the Wi-Fi card's driver gave up: none of its firmware is in /lib/firmware" \
+			"it asked for $(short "$missing")" "the linux-firmware recipe leaves it out, or its links are missing"
 	elif printf '%s\n' "$kernlog" | grep -qE 'iwlwifi.*(no suitable firmware|failed to load firmware)'; then
 		fault W-03 "the Wi-Fi driver found none of the firmware versions it can use" \
 			"$(printf '%s\n' "$kernlog" | grep -E 'iwlwifi.*no suitable firmware' | tail -n 1 | sed 's/^\[[^]]*\] //')"
@@ -268,7 +276,7 @@ if [ -z "$usb" ] && want W; then
 	wifi=
 	for n in /sys/class/net/*/wireless; do [ -d "$n" ] && { wifi=${n%/wireless}; wifi=${wifi##*/}; break; }; done
 	if [ -n "$cards" ] && [ -z "$wifi" ]; then
-		fault W-04 "no Wi-Fi interface: the card is there but never came up (see W-02, W-03)"
+		fault W-04 "no Wi-Fi interface: the card is there but never came up (see W-02 or W-03)"
 	fi
 	for r in /sys/class/rfkill/rfkill*; do
 		[ -d "$r" ] || continue
@@ -316,7 +324,7 @@ if [ -z "$usb" ] && want X; then
 	for l in "$home/.local/share/xorg/Xorg.0.log" /var/log/Xorg.0.log; do [ -f "$l" ] && { xlog=$l; break; }; done
 	if [ -n "$xlog" ]; then
 		errs=$(grep -F '(EE)' "$xlog" | sed 's/^\[[^]]*\] //; s/^(EE) *//; s/(EE) *$//' |
-			grep -vE '^$|^Please (also check|consult)|^Fatal server error:$|^$' | tail -n 6)
+			grep -vE '^$|^Please (also check|consult)|^Fatal server error:$' | benign | tail -n 6)
 		if grep -q 'Fatal server error' "$xlog"; then
 			fatal=$(grep -A1 'Fatal server error' "$xlog" | tail -n 1 | sed 's/^\[[^]]*\] //; s/^(EE) *//; s/(EE) *$//')
 			fault X-10 "X stopped: $fatal" "its last errors, from $xlog:"
@@ -352,7 +360,7 @@ if [ -z "$usb" ] && want S; then
 		slog=$home/.cache/xsession.log
 		if [ -f "$slog" ]; then
 			errs=$(grep -iE 'error|cannot|can.t|unable|not found|failed|fatal|refused|giving up|segmentation|aborted|no such|denied' "$slog" |
-				grep -vE '^\s*$' | tail -n 6)
+				benign | tail -n 6)
 			if [ -n "$errs" ]; then note S-11 "the session's last complaints, from $slog:"; more "$errs"; fi
 		fi
 	fi
@@ -380,7 +388,7 @@ if [ -z "$usb" ] && want A; then
 	elif ! grep -q ':' /proc/asound/cards 2>/dev/null; then
 		missing=
 		for f in $(fwmissing 'sof|snd'); do fwhave "$f" || missing="$missing $f"; done
-		if [ -n "$missing" ]; then fault A-02 "no sound card: its firmware is missing:$missing" "the sof-bin recipe provides it"
+		if [ -n "$missing" ]; then fault A-02 "no sound card: its firmware is missing: $(short "$missing")" "the sof-bin recipe provides it"
 		else fault A-02 "the sound hardware has no working driver" "$(printf '%s\n' "$kernlog" | grep -iE 'sof|snd_hda|snd_sof' | grep -iE 'fail|error' | tail -n 1 | sed 's/^\[[^]]*\] //')"; fi
 	fi
 	have pipewire || fault A-03 "PipeWire isn't installed: no sound for any program"

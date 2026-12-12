@@ -136,6 +136,10 @@ The graphics drivers are off, from the boot menu's "no graphics drivers" entry.
 .B B-08
 (note) The kernel log can't be read.
 Run doas fault: several checks need root.
+.TP
+.B B-09
+agetty is missing.
+No console can show a login prompt.
 .SH D: DISKS
 .TP
 .B D-01
@@ -196,8 +200,8 @@ No driver took the Wi-Fi card, or iwlwifi isn't in this kernel.
 Add iwlwifi, iwlmvm and iwlmld to kernel/modules.list.
 .TP
 .B W-03
-Wi-Fi firmware is missing: none of the versions the driver can use is there.
-The linux-firmware recipe chooses what goes in.
+The Wi-Fi driver gave up: none of the firmware versions it can use is in /lib/firmware.
+It names what it asked for. The linux-firmware recipe chooses what goes in, and makes the links (iwlwifi-*.ucode at the top, pointing into intel/iwlwifi) that drivers ask for by name.
 .TP
 .B W-04
 The card is there, but no Wi-Fi interface came up.
